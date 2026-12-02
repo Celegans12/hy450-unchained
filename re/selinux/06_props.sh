@@ -1,0 +1,2 @@
+#!/bin/bash
+python3 <project>/re/selinux/propctx.py persist.sys.power_package persist.sys.power_class persist.sys.hotelserver_run persist.vendor.dbgserver persist.screenoff.enable 'ctl.qw' 'ctl.stop$qw' persist.vendor.updatecustompq sys.sensors persist.sys.finish_burn_hdcpkey wfdsink.enable.hdcp persist.bluetooth.a2dp.sink hotack.update.running hotack.vaf.runend vendor.audio.btsco.pcm_support ro.serialno hotack.adb.root persist.appupdate.enable

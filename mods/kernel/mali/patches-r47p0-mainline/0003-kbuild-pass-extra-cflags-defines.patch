@@ -1,0 +1,17 @@
+kbuild: pass the Makefile's -DCONFIG_MALI_* defines (EXTRA_CFLAGS) via ccflags-y on current kernels
+
+diff -ruN a/drivers/gpu/arm/midgard/Kbuild b/drivers/gpu/arm/midgard/Kbuild
+--- a/drivers/gpu/arm/midgard/Kbuild	2026-12-02 11:37:03.020043175 +0100
++++ b/drivers/gpu/arm/midgard/Kbuild	2026-12-02 11:37:03.067570893 +0100
+@@ -141,6 +141,11 @@
+     -I$(src)/../../../base \
+     -I$(src)/../../../../include
+ 
++# Linux dropped EXTRA_CFLAGS support; the out-of-tree Makefile still passes the -DCONFIG_MALI_* defines in it.
++ifneq ($(KBUILD_EXTMOD),)
++ccflags-y += $(EXTRA_CFLAGS)
++endif
++
+ subdir-ccflags-y += $(ccflags-y)
+ 
+ #

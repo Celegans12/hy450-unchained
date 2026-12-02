@@ -1,0 +1,4 @@
+#!/system/bin/sh
+# Replaces the vendor systemmixservice (binder softwinner.systemmix): an unauthenticated root
+# file read/write/delete/mount/setprop gateway that nothing in the firmware uses (2026-12-02).
+exit 0

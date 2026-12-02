@@ -1,0 +1,15 @@
+# Never commit these
+*.pk8
+*.pem
+*.jks
+*.keystore
+keys/
+backup*/
+*.img
+*.fex
+*.zip
+*.apk
+*.idsig
+*.ko
+*.tar.xz
+*.dtb

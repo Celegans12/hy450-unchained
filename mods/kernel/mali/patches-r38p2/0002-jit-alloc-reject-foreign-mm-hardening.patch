@@ -1,0 +1,20 @@
+--- a/kernel/drivers/gpu/arm/midgard/mali_kbase_softjobs.c
++++ b/kernel/drivers/gpu/arm/midgard/mali_kbase_softjobs.c
+@@ -972,6 +972,17 @@
+ 			jit_info_copy_size_for_jit_version[kctx->jit_version];
+ 	WARN_ON(jit_info_user_copy_size > sizeof(*info));
+ 
++	/* Backport from r43p0: like the alloc/import ioctls and mmap, refuse
++	 * JIT allocation requests coming from a process (e.g. a forked child
++	 * using an inherited fd) other than the one that created the context.
++	 */
++	if (!kbase_mem_allow_alloc(kctx)) {
++		dev_dbg(kbdev->dev, "Invalid attempt to allocate JIT memory by %s/%d for ctx %d_%d",
++			current->comm, current->pid, kctx->tgid, kctx->id);
++		ret = -EINVAL;
++		goto fail;
++	}
++
+ 	/* For backwards compatibility, and to prevent reading more than 1 jit
+ 	 * info struct on jit version 1
+ 	 */

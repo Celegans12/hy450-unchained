@@ -1,0 +1,298 @@
+Linux 6.18 API compatibility: timers, hrtimer_setup(_on_stack), shrinker_alloc, fence ops, FOP_UNSIGNED_OFFSET, void remove, void dma_set_max_seg_size, no driver page migration; DVFS hook only with Arm DVFS
+
+diff -ruN a/drivers/gpu/arm/midgard/backend/gpu/mali_kbase_pm_metrics.c b/drivers/gpu/arm/midgard/backend/gpu/mali_kbase_pm_metrics.c
+--- a/drivers/gpu/arm/midgard/backend/gpu/mali_kbase_pm_metrics.c	2026-12-02 11:30:25.892000000 +0100
++++ b/drivers/gpu/arm/midgard/backend/gpu/mali_kbase_pm_metrics.c	2026-12-02 11:37:02.877861154 +0100
+@@ -377,7 +377,9 @@
+ 	util_cl_share[0] = (100 * diff->busy_cl[0]) / busy;
+ 	util_cl_share[1] = (100 * diff->busy_cl[1]) / busy;
+ 
++#if defined(CONFIG_MALI_MIDGARD_DVFS) || defined(CONFIG_AMLOGIC_MODIFY)
+ 	kbase_platform_dvfs_event(kbdev, utilisation, util_gl_share, util_cl_share);
++#endif
+ #else
+ 	/* Note that, at present, we don't pass protected-mode time to the
+ 	 * platform here. It's unlikely to be useful, however, as the platform
+diff -ruN a/drivers/gpu/arm/midgard/device/mali_kbase_device.c b/drivers/gpu/arm/midgard/device/mali_kbase_device.c
+--- a/drivers/gpu/arm/midgard/device/mali_kbase_device.c	2026-12-02 11:30:26.127000000 +0100
++++ b/drivers/gpu/arm/midgard/device/mali_kbase_device.c	2026-12-02 11:37:02.877772261 +0100
+@@ -295,7 +295,11 @@
+ 
+ 	/* There is no limit for Mali, so set to max. */
+ 	if (kbdev->dev->dma_parms)
++#if KERNEL_VERSION(6, 12, 0) <= LINUX_VERSION_CODE
++		dma_set_max_seg_size(kbdev->dev, UINT_MAX);
++#else
+ 		err = dma_set_max_seg_size(kbdev->dev, UINT_MAX);
++#endif
+ 	if (err)
+ 		goto dma_set_mask_failed;
+ 
+diff -ruN a/drivers/gpu/arm/midgard/mali_kbase_core_linux.c b/drivers/gpu/arm/midgard/mali_kbase_core_linux.c
+--- a/drivers/gpu/arm/midgard/mali_kbase_core_linux.c	2026-12-02 11:30:26.307000000 +0100
++++ b/drivers/gpu/arm/midgard/mali_kbase_core_linux.c	2026-12-02 11:37:02.877656643 +0100
+@@ -805,7 +805,9 @@
+ 	}
+ 
+ 	filp->private_data = kfile;
++#if KERNEL_VERSION(6, 12, 0) > LINUX_VERSION_CODE
+ 	filp->f_mode |= FMODE_UNSIGNED_OFFSET;
++#endif
+ 
+ 	return 0;
+ 
+@@ -2420,6 +2422,9 @@
+ }
+ 
+ static const struct file_operations kbase_fops = {
++#if KERNEL_VERSION(6, 12, 0) <= LINUX_VERSION_CODE
++	.fop_flags = FOP_UNSIGNED_OFFSET,
++#endif
+ 	.owner = THIS_MODULE,
+ 	.open = kbase_open,
+ 	.flush = kbase_flush,
+@@ -6359,9 +6364,20 @@
+ MODULE_DEVICE_TABLE(of, kbase_dt_ids);
+ #endif
+ 
++#if KERNEL_VERSION(6, 11, 0) <= LINUX_VERSION_CODE
++static void kbase_platform_device_remove_void(struct platform_device *pdev)
++{
++	kbase_platform_device_remove(pdev);
++}
++#endif
++
+ static struct platform_driver kbase_platform_driver = {
+ 	.probe = kbase_platform_device_probe,
++#if KERNEL_VERSION(6, 11, 0) <= LINUX_VERSION_CODE
++	.remove = kbase_platform_device_remove_void,
++#else
+ 	.remove = kbase_platform_device_remove,
++#endif
+ 	.shutdown = kbase_platform_device_shutdown,
+ 	.driver = {
+ 		   .name = KBASE_DRV_NAME,
+diff -ruN a/drivers/gpu/arm/midgard/mali_kbase_defs.h b/drivers/gpu/arm/midgard/mali_kbase_defs.h
+--- a/drivers/gpu/arm/midgard/mali_kbase_defs.h	2026-12-02 11:30:26.351000000 +0100
++++ b/drivers/gpu/arm/midgard/mali_kbase_defs.h	2026-12-02 11:37:02.873382347 +0100
+@@ -548,7 +548,11 @@
+ 	u8 group_id;
+ 	spinlock_t pool_lock;
+ 	struct list_head page_list;
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++	struct shrinker *reclaim;
++#else
+ 	struct shrinker reclaim;
++#endif
+ 	atomic_t isolation_in_progress_cnt;
+ 
+ 	struct kbase_mem_pool *next_pool;
+@@ -1986,7 +1990,11 @@
+ 
+ 	struct kbase_mem_pool_group mem_pools;
+ 
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++	struct shrinker *reclaim;
++#else
+ 	struct shrinker reclaim;
++#endif
+ 	struct list_head evict_list;
+ 	atomic_t evict_nents;
+ 
+diff -ruN a/drivers/gpu/arm/midgard/mali_kbase_fence_ops.c b/drivers/gpu/arm/midgard/mali_kbase_fence_ops.c
+--- a/drivers/gpu/arm/midgard/mali_kbase_fence_ops.c	2026-12-02 11:30:26.372000000 +0100
++++ b/drivers/gpu/arm/midgard/mali_kbase_fence_ops.c	2026-12-02 11:37:02.876468436 +0100
+@@ -89,7 +89,10 @@
+ 					       .get_driver_name = kbase_fence_get_driver_name,
+ 					       .get_timeline_name = kbase_fence_get_timeline_name,
+ 					       .enable_signaling = kbase_fence_enable_signaling,
+-					       .fence_value_str = kbase_fence_fence_value_str };
++#if KERNEL_VERSION(6, 13, 0) > LINUX_VERSION_CODE
++					       .fence_value_str = kbase_fence_fence_value_str
++#endif
++};
+ #endif /* MALI_USE_CSF */
+ 
+ KBASE_EXPORT_TEST_API(kbase_fence_ops);
+diff -ruN a/drivers/gpu/arm/midgard/mali_kbase_mem_linux.c b/drivers/gpu/arm/midgard/mali_kbase_mem_linux.c
+--- a/drivers/gpu/arm/midgard/mali_kbase_mem_linux.c	2026-12-02 11:30:26.498000000 +0100
++++ b/drivers/gpu/arm/midgard/mali_kbase_mem_linux.c	2026-12-02 11:37:02.876270668 +0100
+@@ -656,6 +656,15 @@
+ 	return ret;
+ }
+ 
++static inline struct kbase_context *kbase_shrinker_to_kctx(struct shrinker *s)
++{
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++	return s->private_data;
++#else
++	return container_of(s, struct kbase_context, reclaim);
++#endif
++}
++
+ /**
+  * kbase_mem_evictable_reclaim_count_objects - Count number of pages in the
+  * Ephemeral memory eviction list.
+@@ -667,7 +676,7 @@
+ static unsigned long kbase_mem_evictable_reclaim_count_objects(struct shrinker *s,
+ 							       struct shrink_control *sc)
+ {
+-	struct kbase_context *kctx = container_of(s, struct kbase_context, reclaim);
++	struct kbase_context *kctx = kbase_shrinker_to_kctx(s);
+ 	int evict_nents = atomic_read(&kctx->evict_nents);
+ 	unsigned long nr_freeable_items;
+ 
+@@ -717,7 +726,7 @@
+ 	struct kbase_mem_phy_alloc *tmp;
+ 	unsigned long freed = 0;
+ 
+-	kctx = container_of(s, struct kbase_context, reclaim);
++	kctx = kbase_shrinker_to_kctx(s);
+ 
+ 	mutex_lock(&kctx->jit_evict_lock);
+ 
+@@ -766,13 +775,25 @@
+ 	INIT_LIST_HEAD(&kctx->evict_list);
+ 	mutex_init(&kctx->jit_evict_lock);
+ 
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++	kctx->reclaim = shrinker_alloc(0, "mali-mem");
++	if (!kctx->reclaim)
++		return -ENOMEM;
++	kctx->reclaim->count_objects = kbase_mem_evictable_reclaim_count_objects;
++	kctx->reclaim->scan_objects = kbase_mem_evictable_reclaim_scan_objects;
++	kctx->reclaim->seeks = DEFAULT_SEEKS;
++	kctx->reclaim->private_data = kctx;
++	shrinker_register(kctx->reclaim);
++#else
+ 	kctx->reclaim.count_objects = kbase_mem_evictable_reclaim_count_objects;
+ 	kctx->reclaim.scan_objects = kbase_mem_evictable_reclaim_scan_objects;
+ 	kctx->reclaim.seeks = DEFAULT_SEEKS;
+ 	/* Kernel versions prior to 3.1 :
+ 	 * struct shrinker does not define batch
+ 	 */
+-#if KERNEL_VERSION(6, 0, 0) > LINUX_VERSION_CODE
++#endif
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++#elif KERNEL_VERSION(6, 0, 0) > LINUX_VERSION_CODE
+ 	register_shrinker(&kctx->reclaim);
+ #else
+ 	register_shrinker(&kctx->reclaim, "mali-mem");
+@@ -782,7 +803,11 @@
+ 
+ void kbase_mem_evictable_deinit(struct kbase_context *kctx)
+ {
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++	shrinker_free(kctx->reclaim);
++#else
+ 	unregister_shrinker(&kctx->reclaim);
++#endif
+ }
+ 
+ /**
+diff -ruN a/drivers/gpu/arm/midgard/mali_kbase_mem_pool.c b/drivers/gpu/arm/midgard/mali_kbase_mem_pool.c
+--- a/drivers/gpu/arm/midgard/mali_kbase_mem_pool.c	2026-12-02 11:30:26.507000000 +0100
++++ b/drivers/gpu/arm/midgard/mali_kbase_mem_pool.c	2026-12-02 11:37:02.874638450 +0100
+@@ -480,7 +480,11 @@
+ 
+ 	CSTD_UNUSED(sc);
+ 
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++	pool = s->private_data;
++#else
+ 	pool = container_of(s, struct kbase_mem_pool, reclaim);
++#endif
+ 
+ 	kbase_mem_pool_lock(pool);
+ 	if (pool->dont_reclaim && !pool->dying) {
+@@ -502,7 +506,11 @@
+ 	struct kbase_mem_pool *pool;
+ 	unsigned long freed;
+ 
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++	pool = s->private_data;
++#else
+ 	pool = container_of(s, struct kbase_mem_pool, reclaim);
++#endif
+ 
+ 	kbase_mem_pool_lock(pool);
+ 	if (pool->dont_reclaim && !pool->dying) {
+@@ -544,6 +552,17 @@
+ 	spin_lock_init(&pool->pool_lock);
+ 	INIT_LIST_HEAD(&pool->page_list);
+ 
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++	pool->reclaim = shrinker_alloc(0, "mali-mem-pool");
++	if (!pool->reclaim)
++		return -ENOMEM;
++	pool->reclaim->count_objects = kbase_mem_pool_reclaim_count_objects;
++	pool->reclaim->scan_objects = kbase_mem_pool_reclaim_scan_objects;
++	pool->reclaim->seeks = DEFAULT_SEEKS;
++	pool->reclaim->batch = 0;
++	pool->reclaim->private_data = pool;
++	shrinker_register(pool->reclaim);
++#else
+ 	pool->reclaim.count_objects = kbase_mem_pool_reclaim_count_objects;
+ 	pool->reclaim.scan_objects = kbase_mem_pool_reclaim_scan_objects;
+ 	pool->reclaim.seeks = DEFAULT_SEEKS;
+@@ -551,7 +570,9 @@
+ 	 * struct shrinker does not define batch
+ 	 */
+ 	pool->reclaim.batch = 0;
+-#if KERNEL_VERSION(6, 0, 0) > LINUX_VERSION_CODE
++#endif
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++#elif KERNEL_VERSION(6, 0, 0) > LINUX_VERSION_CODE
+ 	register_shrinker(&pool->reclaim);
+ #else
+ 	register_shrinker(&pool->reclaim, "mali-mem-pool");
+@@ -581,7 +602,11 @@
+ 
+ 	pool_dbg(pool, "terminate()\n");
+ 
++#if KERNEL_VERSION(6, 7, 0) <= LINUX_VERSION_CODE
++	shrinker_free(pool->reclaim);
++#else
+ 	unregister_shrinker(&pool->reclaim);
++#endif
+ 
+ 	kbase_mem_pool_lock(pool);
+ 	pool->max_size = 0;
+diff -ruN a/include/linux/version_compat_defs.h b/include/linux/version_compat_defs.h
+--- a/include/linux/version_compat_defs.h	2026-12-02 11:30:26.724000000 +0100
++++ b/include/linux/version_compat_defs.h	2026-12-02 11:37:02.873092628 +0100
+@@ -356,4 +356,34 @@
+ 
+ #endif /* (KERNEL_VERSION(4, 11, 0) > LINUX_VERSION_CODE) */
+ 
++
++/* ---- Linux 6.18 port (HY450 project) ---- */
++#include <linux/vmalloc.h>
++#if KERNEL_VERSION(6, 12, 0) <= LINUX_VERSION_CODE
++#ifndef no_llseek
++#define no_llseek noop_llseek
++#endif
++#endif
++#if KERNEL_VERSION(6, 15, 0) <= LINUX_VERSION_CODE
++#include <linux/timer.h>
++#include <linux/hrtimer.h>
++#define del_timer(t) timer_delete(t)
++#define del_timer_sync(t) timer_delete_sync(t)
++/* hrtimer_init() is gone; callers set ->function right after, so start with a no-op callback. */
++static inline enum hrtimer_restart kbase_hrtimer_noop(struct hrtimer *t)
++{
++	return HRTIMER_NORESTART;
++}
++#define hrtimer_init(t, c, m) hrtimer_setup((t), kbase_hrtimer_noop, (c), (m))
++#define hrtimer_init_on_stack(t, c, m) hrtimer_setup_on_stack((t), kbase_hrtimer_noop, (c), (m))
++#endif
++#if KERNEL_VERSION(6, 16, 0) <= LINUX_VERSION_CODE
++/* Non-LRU page migration is no longer open to drivers. Page migration support stays off in this build. */
++#if IS_ENABLED(CONFIG_PAGE_MIGRATION_SUPPORT)
++#error "kbase page migration is not supported on Linux >= 6.16"
++#endif
++#define __SetPageMovable(p, ops) do { (void)(p); (void)(ops); } while (0)
++#define __ClearPageMovable(p) do { (void)(p); } while (0)
++#endif
++
+ #endif /* _VERSION_COMPAT_DEFS_H_ */

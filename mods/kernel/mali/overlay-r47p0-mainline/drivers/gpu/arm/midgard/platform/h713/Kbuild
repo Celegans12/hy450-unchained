@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0
+# Platform "h713" for mainline Linux (6.18): Arm's generic devicetree platform files (copied in by the build
+# script from platform/devicetree, which are unmodified Arm code in the Nest r47p0 tree) + the two fault counters
+# the Amlogic-patched core expects. Clocks, resets, regulator and power domain come from the mainline DT node.
+mali_kbase-y += \
+    platform/$(MALI_PLATFORM_DIR)/mali_kbase_config_devicetree.o \
+    platform/$(MALI_PLATFORM_DIR)/mali_kbase_runtime_pm.o \
+    platform/$(MALI_PLATFORM_DIR)/mali_kbase_clk_rate_trace.o \
+    platform/$(MALI_PLATFORM_DIR)/mali_kbase_h713.o

@@ -1,0 +1,2 @@
+obj-m := hy450fix.o
+ccflags-y := -Wall

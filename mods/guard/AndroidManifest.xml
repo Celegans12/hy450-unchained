@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.hy450.guard"
+    android:sharedUserId="android.uid.system"
+    android:versionCode="4"
+    android:versionName="2.1">
+
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="23" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE" />
+    <uses-permission android:name="android.permission.REBOOT" />
+    <uses-permission android:name="android.permission.DEVICE_POWER" />
+    <uses-permission android:name="android.permission.WRITE_DREAM_STATE" />
+    <uses-permission android:name="android.permission.GET_TASKS" />
+    <uses-permission android:name="android.permission.REAL_GET_TASKS" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <application android:label="HY450 Guard" android:allowBackup="false">
+        <activity android:name=".MainActivity" android:label="HY450 Guard" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Power-key menu. Started by the vendor framework (system_server, same uid) through
+             persist.sys.power_class, so it does not need to be exported. -->
+        <activity android:name=".PowerActivity" android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"
+            android:excludeFromRecents="true" android:launchMode="singleTask" />
+
+        <activity android:name=".KeystoneActivity" android:exported="false" android:label="Keystone" />
+        <activity android:name=".PictureSoundActivity" android:exported="false" android:label="Picture and sound" />
+        <!-- HDMI auto-switch (opt-in, started at boot when enabled). -->
+        <service android:name=".AutoSwitchService" android:exported="false" />
+        <!-- Sleep timer alarms (our own PendingIntents only). -->
+        <receiver android:name=".SleepTimer" android:exported="false" />
+
+        <!-- Applies our own signed A/B OTA via update_engine. The service is private; adb reaches it
+             through OtaReceiver, which requires android.permission.DUMP (held by the adb shell,
+             not by ordinary apps). -->
+        <service android:name=".OtaService" android:exported="false" />
+        <receiver android:name=".OtaReceiver" android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="org.hy450.guard.APPLY_OTA" />
+                <action android:name="org.hy450.guard.CANCEL_OTA" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Re-apply at boot and whenever a package is added/replaced (e.g. by an OTA or the dropper). -->
+        <receiver android:name=".GuardReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <action android:name="android.intent.action.PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.PACKAGE_CHANGED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

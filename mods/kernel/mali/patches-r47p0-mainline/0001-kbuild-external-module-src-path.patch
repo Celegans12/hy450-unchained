@@ -1,0 +1,17 @@
+kbuild: make \ absolute via KBUILD_EXTMOD for external builds on Linux >= 6.10
+
+diff -ruN a/drivers/gpu/arm/midgard/Kbuild b/drivers/gpu/arm/midgard/Kbuild
+--- a/drivers/gpu/arm/midgard/Kbuild	2026-12-02 11:30:25.665000000 +0100
++++ b/drivers/gpu/arm/midgard/Kbuild	2026-12-02 11:34:26.768383873 +0100
+@@ -20,7 +20,11 @@
+ 
+ # make $(src) as absolute path if it is not already, by prefixing $(srctree)
+ # This is to prevent any build issue due to wrong path.
++ifeq ($(KBUILD_EXTMOD),)
+ src:=$(if $(patsubst /%,,$(src)),$(srctree)/$(src),$(src))
++else
++src:=$(if $(patsubst /%,,$(src)),$(KBUILD_EXTMOD),$(src))
++endif
+ 
+ #
+ # Prevent misuse when Kernel configurations are not present by default

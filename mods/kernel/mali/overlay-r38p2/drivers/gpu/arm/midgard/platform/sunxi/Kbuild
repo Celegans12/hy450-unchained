@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0
+# Allwinner H713 (sun50iw12p1) glue for Mali-G31, rebuilt from the stock r20p0 module's behaviour.
+mali_kbase-y += platform/$(MALI_PLATFORM_DIR)/mali_kbase_config_sunxi.o

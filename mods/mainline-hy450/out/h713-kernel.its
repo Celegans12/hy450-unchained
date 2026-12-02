@@ -1,0 +1,43 @@
+/dts-v1/;
+
+/ {
+	description = "H713 arm64 kernel (6.18.38) + DTB (hy450)";
+	#address-cells = <1>;
+
+	images {
+		kernel {
+			description = "Linux 6.18.38";
+			data = /incbin/("/work/mainline/build/out/Image.gz");
+			type = "kernel";
+			arch = "arm64";
+			os = "linux";
+			compression = "gzip";
+			load = <0x48000000>;
+			entry = <0x48000000>;
+			hash-1 {
+				algo = "sha256";
+			};
+		};
+
+		fdt-1 {
+			description = "sun50i-h713-hy450";
+			data = /incbin/("/work/mainline/build/out/sun50i-h713-hy450.dtb");
+			type = "flat_dt";
+			arch = "arm64";
+			compression = "none";
+			hash-1 {
+				algo = "sha256";
+			};
+		};
+	};
+
+	configurations {
+		default = "conf-sun50i-h713-hy450";
+
+		conf-sun50i-h713-hy450 {
+			description = "hy450 (sun50i-h713-hy450)";
+			kernel = "kernel";
+			fdt = "fdt-1";
+		};
+	};
+};

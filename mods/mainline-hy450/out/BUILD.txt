@@ -1,0 +1,9 @@
+HY450 test boot files, built 2026-12-02T09:37:48+01:00 in the h713-build container (Ubuntu 24.04, clang 20.1.8)
+project: efc7719 Mon Nov 23 01:49:03 2026 +0100 + local HY450 board (boards/hy450, kernel patch 0900, hy450_defconfig, fragment h713_hy450test)
+submodules:
+ 287dca2fe892e9a911dbcdffc071e5995fac1a99 mainline/external/arm-trusted-firmware (heads/sun50i-h713)
+ 269dfa22fcbbe5ced352c337495ba8dd0bbf82e6 mainline/external/sunxi-tools (heads/h713)
+ 65d41a80b8b8936d506f73daf2e38752e5e0ad3d mainline/external/u-boot (heads/h713-hy310)
+kernel: Linux 6.18.38 + 376 series patches; tree linux-6.18.38-fcb6fffb1c7c8c2f3a379b9c4a7717b6f6fa4869b49cfc9995449cb0aef35d71; 51 modules in ~/build/h713/mainline/build/modroot.*
+U-Boot: hy450 base + role hy450test (= host + ENV_IS_NOWHERE, no saveenv, no power gate)
+NOTHING HERE HAS RUN ON HARDWARE. Do not write any of it to the eMMC.

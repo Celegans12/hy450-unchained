@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/*
+ * MagCubic HY450 projector (stock Android 11 Projector.20250731, kernel 5.4.99 #539; board string
+ * h716m-tuna_p3, sold as "H726" by AndroidPCtv; the SoC is an H713 / sun50iw12p1).
+ *
+ * The HY310's tree. Read offline on 2026-12-02 from one unit's stock device tree (vendor_boot), its
+ * eMMC backup and read-only queries on the running stock system; NOTHING of this file has run on the
+ * hardware yet. What makes this board an HY310 and what differs:
+ *
+ *  Same as the HY310 (verified board):
+ *  - display firmware: vendor:/etc/display/mips/display.bin is 0x132b18 bytes, SHA-256
+ *    16c74a28...47472ee9 - U-Boot's h713_mips_fw_revs[] row "HY310 (QZ713 V3.1)", byte for byte. So the
+ *    dtsi's elog addresses, the HDCP wait site and (expected) the AFBD handoff words are the HY310's.
+ *  - panel: panel_config.ini ProjectID 48 (0x30), 1920x1080 dual port, HTotal 2128, VTotal 1120,
+ *    143.0016 MHz, Hsync 44 / Vsync 5, HBP 88 / VBP 20, InvDCLK 1, SSC on (step 10) - the HY310's raster.
+ *    Stock tvtop: panel_power_en PH19, panel_gpio_0 PH16, panel_bl_en PB5 (lamp + fan rail),
+ *    panel_pwm_ch 2 (PB4) at 25 kHz - the HY310's lines.
+ *  - DRAM: DDR3 792 MHz, PHY tuning tpr11/tpr12 0x44340000/0x6666 - the HY310's (boot0, both copies).
+ *  - fan: stock pwm-fan on PWM0 with fg-gpio PH17 (tacho), fan-power PB5, fg-warn 1000 rpm x 8 s;
+ *    ntc_num 0 (no temperature input) - the board manager's fan0 as in the dtsi/HY310.
+ *  - focus motor: stock motor_ctr ENABLED, PH4..PH7, limiter PH14 active high, half-step tables
+ *    cw 01 09 08 0a 02 06 04 05 - as on the HY310 (and unlike the HY320, where it is disabled).
+ *  - Wi-Fi: AIC8800D80 on SDIO, wlan_regon PM1, hostwake PM0 - the dtsi's.
+ *  - power key PL4, IR on PL9 (cir_param), as on the HY310/HY320.
+ *
+ *  Different:
+ *  - DRAM size 2 GiB: boot0 para1 0x1104 / para2 0x08000000 (HY310 0x10f4 / 0x04000000). U-Boot's
+ *    dram_sun50iw12.c derives the size from para1 (one more row bit: 2048 MiB) and passes it to Linux in
+ *    the memory node; the SID clamp for chip id 0x0040 on DDR3 is 3072 MiB. Nothing to do here.
+ *  - accelerometer: a Sensortek part at 0x18 on twi1, ID register 0x87 - the vendor driver's chipinfo
+ *    reads "stk8ba53" (Sensortek's name for 0x87); the HY320's "STK8BA58" reads the same 0x87. So the
+ *    HY320's stk8ba50/"sensortek,stk8ba58" support (kernel 0341) applies; stock node stk8ba58@18,
+ *    irq PB0, stk,direction 2, stk,prj_pianzhou 1 (mounted so that the tilt sign follows z).
+ *    The stock tree also lists kxtj3@0x0e, lsm6dsr@0x6b and lsm6dsv@0x6a: none of them is fitted
+ *    (kxtj3 and lsm6dsr bind without a chip under stock, measured 2026-12-02); not described here.
+ *  - CPU speed bin: SID chipid 0x0040, bin 0xa -> the stock OPP column 0x000a0040 (1416 MHz @1.06 V,
+ *    1512 MHz @1.10 V). The dtsi's OPP table is the project's own (0055 drops 1416 MHz).
+ *  - thermal: this chip's THS calibration sits in the vendor's packed 12-bit layout at SID+0x2c
+ *    (ft 31.2 C, sensor0 0x8cb, sensor1 0x8d5); SID+0x14, which the dtsi's THS node reads, is 0 here.
+ *    See wiki/vendor-driver-source.md. Left as the dtsi has it until the THS driver question is settled.
+ *
+ *  Unknown until the first boot: the HDMI socket's receiver port (the dtsi default 0 is the HY310's;
+ *  the HY320's is 1), whether PB4's PWM dims anything (it does not on the HY310), the AFBD handoff words.
+ */
+
+#include "sun50i-h713-hy310.dts"
+
+/ {
+	model = "MagCubic HY450";
+	compatible = "magcubic,hy450", "allwinner,sun50i-h713";
+};
+
+/*
+ * The accelerometer: the HY320's description (0342), whose chip reads the same ID 0x87. No interrupt,
+ * as on the HY310/HY320: h713-keystone clocks the buffer with an hrtimer trigger. Axes and sign are
+ * unmeasured (stock: direction 2, prj_pianzhou 1).
+ */
+&twi1 {
+	accelerometer@18 {
+		compatible = "sensortek,stk8ba58";
+	};
+};

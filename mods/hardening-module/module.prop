@@ -1,0 +1,6 @@
+id=hy450_hardening
+name=HY450 Hardening
+version=v1.3
+versionCode=4
+author=projector mods
+description=Systemless hardening for the Magcubic HY450: removes the vendor root backdoors (wifi su, qw, hotel_server/replace_file root scripts, adbd root switch, dbgserver), hides the dropper/updaters/telemetry apps, disables the factory test app, trims the auto-grant permission whitelists, drops the factory-remote keys, locks /dev/block/mmcblk0, blocks malware/OTA/telemetry hosts and IPs, firewalls the unauthenticated casting remote control and the 14035 console, throttles at 90 C instead of 105 C, fixes the accelerometer IRQ storm and uses our own OTA key. Options in /data/adb/hy450.

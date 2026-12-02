@@ -1,0 +1,3 @@
+#!/system/bin/sh
+# Replaces the vendor "qw" superuser daemon (started as root by qw.rc). Exits immediately.
+exit 0

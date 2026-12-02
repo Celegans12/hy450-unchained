@@ -1,0 +1,50 @@
+127.0.0.1       localhost
+::1             ip6-localhost
+
+# --- HY450 hardening: vendor dropper / OTA / telemetry / geolocation endpoints ---
+# StoreOS dropper, app store, kill switch, install telemetry
+0.0.0.0 store-api.aodintech.com
+0.0.0.0 ota-api.aodintech.com
+0.0.0.0 pb-api.aodintech.com
+0.0.0.0 faq.aodintech.com
+0.0.0.0 aodintech.com
+0.0.0.0 www.aodintech.com
+# Vendor OTA (plain HTTP) and its file host
+0.0.0.0 ota.triplesai.com
+0.0.0.0 otaapi.triplesai.com
+0.0.0.0 triplesai.com
+0.0.0.0 ota.hanychx.com
+0.0.0.0 appstore.hanychx.com
+0.0.0.0 hanychx.com
+0.0.0.0 package-1254066680.file.myqcloud.com
+# Legacy HY OTA / device hive
+0.0.0.0 bigbigcloud.cn
+# IP geolocation used by StoreOS
+0.0.0.0 api.ipdatacloud.com
+# Telemetry seen in BADBOX research
+0.0.0.0 stat.visionular.cn
+0.0.0.0 dxp.baidu.com
+0.0.0.0 hmma.baidu.com
+# NOT blocked on purpose: server.mphotool.com (screen-casting licence activation; blocking
+# may break AirPlay/DLNA casting). Add it here if casting is not needed.
+# --- v1.3 additions (2026-12-01) ---
+# Telemetry / ads found in static RE of EventUploadService, ExpandSDK, StoreOS v46
+0.0.0.0 event-api.aodintech.com
+0.0.0.0 euads-o.api.leiniao.com
+0.0.0.0 leiniao.com
+0.0.0.0 develop.waxrain.com
+# Community IoCs (HY300 Pro+ silentsdk / proxy families; not present in our images)
+0.0.0.0 pixelpioneerss.com
+0.0.0.0 api.pixelpioneerss.com
+0.0.0.0 thedynamicleap.com
+0.0.0.0 smartinnovate.net
+0.0.0.0 net2fast.com
+0.0.0.0 srafx.com
+0.0.0.0 syslogcollector.com
+0.0.0.0 sda-1.xyz
+0.0.0.0 ishanghd.com
+0.0.0.0 api.kookjar.com
+0.0.0.0 hgsdkszns.com
+0.0.0.0 codedevapp.com
+# server.mphotool.com stays resolvable (casting licence); its plain-HTTP APK updater
+# (port 8680) is blocked by the firewall in service.sh instead.

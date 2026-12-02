@@ -1,0 +1,2 @@
+V=~/ota-work/apctv/vmx/vmlinux
+gdb -q -batch -nx -ex "x/s 0xc115a762" -ex "x/s 0xc1163454" -ex "x/s 0xc116345f" -ex "x/s 0xc116346c" -ex "x/s 0xc1163478" -ex "x/s 0xc1163487" -ex "x/s 0xc11634a0" -ex "x/s 0xc1163497" -ex "x/s 0xc1163253" -ex "x/s 0xc1163687" -ex "ptype /o struct gpio_desc" -ex "ptype struct switch_desc" -ex "ptype struct ntc_desc" -ex "print jiffies" -ex "info symbol 0xc1403d00" -ex "info symbol 0xc146b110" -ex "ptype pwm_apply_state" $V 2>&1

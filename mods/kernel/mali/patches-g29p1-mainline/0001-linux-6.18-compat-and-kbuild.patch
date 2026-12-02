@@ -1,0 +1,77 @@
+Linux 6.18: EXTRA_CFLAGS via ccflags-y, timer_delete, hrtimer_setup(_on_stack), no driver page migration, no fence_value_str
+
+diff -ruN a/drivers/gpu/arm/bifrost/Kbuild b/drivers/gpu/arm/bifrost/Kbuild
+--- a/drivers/gpu/arm/bifrost/Kbuild	2026-12-02 11:28:49.671909997 +0100
++++ b/drivers/gpu/arm/bifrost/Kbuild	2026-12-02 11:54:18.652087470 +0100
+@@ -148,6 +148,11 @@
+     -I$(src)/../../../base \
+     -I$(src)/../../../../include
+ 
++# Linux dropped EXTRA_CFLAGS support; the out-of-tree Makefile still passes the -DCONFIG_MALI_* defines in it.
++ifneq ($(KBUILD_EXTMOD),)
++ccflags-y += $(EXTRA_CFLAGS)
++endif
++
+ subdir-ccflags-y += $(ccflags-y)
+ 
+ #
+diff -ruN a/drivers/gpu/arm/bifrost/mali_kbase_fence_ops.c b/drivers/gpu/arm/bifrost/mali_kbase_fence_ops.c
+--- a/drivers/gpu/arm/bifrost/mali_kbase_fence_ops.c	2026-12-02 11:28:49.685852429 +0100
++++ b/drivers/gpu/arm/bifrost/mali_kbase_fence_ops.c	2026-12-02 11:54:18.654542731 +0100
+@@ -81,7 +81,9 @@
+ 					       .get_driver_name = kbase_fence_get_driver_name,
+ 					       .get_timeline_name = kbase_fence_get_timeline_name,
+ 					       .enable_signaling = kbase_fence_enable_signaling,
++#if KERNEL_VERSION(6, 13, 0) > LINUX_VERSION_CODE
+ 					       .fence_value_str = kbase_fence_fence_value_str,
++#endif
+ 					       .release = kbase_fence_release };
+ #else
+ extern const struct dma_fence_ops kbase_fence_ops; /* silence checker warning */
+@@ -89,7 +91,10 @@
+ 					       .get_driver_name = kbase_fence_get_driver_name,
+ 					       .get_timeline_name = kbase_fence_get_timeline_name,
+ 					       .enable_signaling = kbase_fence_enable_signaling,
+-					       .fence_value_str = kbase_fence_fence_value_str };
++#if KERNEL_VERSION(6, 13, 0) > LINUX_VERSION_CODE
++					       .fence_value_str = kbase_fence_fence_value_str
++#endif
++};
+ #endif /* MALI_USE_CSF */
+ 
+ KBASE_EXPORT_TEST_API(kbase_fence_ops);
+diff -ruN a/include/linux/version_compat_defs.h b/include/linux/version_compat_defs.h
+--- a/include/linux/version_compat_defs.h	2026-12-02 11:28:49.699965818 +0100
++++ b/include/linux/version_compat_defs.h	2026-12-02 11:54:18.652200933 +0100
+@@ -425,4 +425,31 @@
+ #endif
+ }
+ 
++
++/* ---- Linux 6.18 port (HY450 project) ---- */
++#include <linux/vmalloc.h>
++#if KERNEL_VERSION(6, 15, 0) <= LINUX_VERSION_CODE
++#include <linux/timer.h>
++#include <linux/hrtimer.h>
++#ifndef del_timer
++#define del_timer(t) timer_delete(t)
++#define del_timer_sync(t) timer_delete_sync(t)
++#endif
++/* hrtimer_init() is gone; callers set ->function right after, so start with a no-op callback. */
++static inline enum hrtimer_restart kbase_hrtimer_noop(struct hrtimer *t)
++{
++	return HRTIMER_NORESTART;
++}
++#define hrtimer_init(t, c, m) hrtimer_setup((t), kbase_hrtimer_noop, (c), (m))
++#define hrtimer_init_on_stack(t, c, m) hrtimer_setup_on_stack((t), kbase_hrtimer_noop, (c), (m))
++#endif
++#if KERNEL_VERSION(6, 16, 0) <= LINUX_VERSION_CODE
++/* Non-LRU page migration is no longer open to drivers; kbase page migration stays off in this build. */
++#if IS_ENABLED(CONFIG_PAGE_MIGRATION_SUPPORT)
++#error "kbase page migration is not supported on Linux >= 6.16"
++#endif
++#define __SetPageMovable(p, ops) do { (void)(p); (void)(ops); } while (0)
++#define __ClearPageMovable(p) do { (void)(p); } while (0)
++#endif
++
+ #endif /* _VERSION_COMPAT_DEFS_H_ */

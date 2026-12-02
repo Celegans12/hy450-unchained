@@ -1,0 +1,6 @@
+#!/system/bin/sh
+# Replaces the vendor dbgserver (root TCP debug server: i2c, registers, /dev/hidtvreg). It is
+# "disabled" in init, but while SELinux is permissive any app can `setprop ctl.start dbgserver`
+# or persist.vendor.dbgserver=1 (found 2026-12-02). Idles instead of exiting, because init
+# restarts this (non-oneshot) service whenever it exits. Listens on nothing.
+exec sleep 2147483647

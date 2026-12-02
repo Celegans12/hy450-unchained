@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Runtime resource overlay for the Android framework: adds Google's updatable
+     WebView (com.google.android.webview) as an allowed WebView provider, keeping
+     the stock com.android.webview as fallback. Signed with the device's platform
+     key so it may overlay a non-overlayable framework resource. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.hy450.overlay.webview"
+    android:versionCode="2"
+    android:versionName="1.1">
+    <overlay android:targetPackage="android" android:priority="10" />
+    <application android:hasCode="false" android:label="HY450 WebView providers" />
+</manifest>

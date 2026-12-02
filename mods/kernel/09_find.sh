@@ -1,0 +1,1 @@
+pkill -f syncconfig; pkill -f modules_prepare; ls -la --time-style=full-iso ~/kbuild/kdir/.config ~/kbuild/kdir/include/config/auto.conf* ~/kbuild/kdir/include/config/tristate.conf; ls ~/kbuild/stock/kheaders/include/config | grep -v / | head; ls -a ~/kbuild/stock/kheaders/include/config | grep conf

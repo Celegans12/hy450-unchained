@@ -1,0 +1,34 @@
+# Roadmap
+
+Rough order. Dates are when things happened, not promises.
+
+## Done
+- [x] Full audit of the stock firmware: apps, framework, init, kernel, bootloader, drivers (2026-11/12)
+- [x] Malware, adware, telemetry and both updaters disabled; `com.hotack.*` auto-disabled
+- [x] Root backdoors stubbed (`wifi`, `qw`, `systemmixservice`, `hotel_server`, `dbgserver`)
+- [x] Physical-memory nodes and the eMMC node locked; `/oem` read-only (audio HAL fixed to cope)
+- [x] Own OTA signing key; OTA v3 installed (init_on_free on)
+- [x] hy450fix.ko: first self-built kernel module running on the stock kernel
+- [x] Mali kernel driver r38p2 with CVE backports running under the stock GPU userspace
+- [x] Vendor built-in drivers reverse-engineered back to compilable C
+- [x] HY450 board profile for mainline Linux 6.18 (device tree, U-Boot, 2 GB DRAM)
+- [x] Mesa 26.3.1 Panfrost built for Android 17
+- [x] Arm Mali kbase r47p0 and g29p1 ported to Linux 6.18
+- [x] Survey of every public 64-bit Mali-G31 Android driver; Rockchip g15p0 chosen
+
+## In progress
+- [ ] Android 17 (raspberry-vanilla TV template) baseline build on our machine
+- [ ] HY450 device tree for Android: kernel 6.18, Panfrost first, minigbm, drm_hwcomposer
+- [ ] gralloc with mapper 5 + in-process mapper 4 adapter for the closed driver
+
+## Next
+- [ ] First boot over USB FEL into RAM (eMMC untouched); prove 2 GB DRAM, panel, HDMI-in, Wi-Fi, IR
+- [ ] Restore stock CPU/GPU clocks on mainline (1512 / 700 MHz) and soak-test them
+- [ ] Debian first-boot kit; GPU benchmark stock vs Panfrost vs closed driver
+- [ ] Projector pieces for Android: keystone, HDMI input, picture settings, audio, remote, fan/thermal
+- [ ] Publish the reconstructed vendor driver sources after a licence review
+- [ ] Upstream the HY450 board profile
+
+## Won't do
+- Overclocking (the chip family barely holds stock speed under load)
+- Google TV (licensed to certified makers only; Android TV + optional Google apps instead)

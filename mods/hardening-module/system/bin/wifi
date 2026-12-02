@@ -1,0 +1,4 @@
+#!/system/bin/sh
+# Replaces the vendor's disguised setuid-root "su" (/system/bin/wifi). No privileges, does nothing.
+echo "wifi: disabled by HY450 hardening" >&2
+exit 1

@@ -1,0 +1,110 @@
+# HY450 sepolicy.rule - DRAFT v0 (2026-12-02). NOT TESTED ON THE DEVICE.
+# magiskpolicy syntax (verified against the help text in Magisk v31.1 libmagiskpolicy.so).
+# Types/classes/perms checked offline against the July CIL with re/selinux/cilq.py validate.
+# Source of every line: device-audit/research-20261202/avc-*.txt (permissive=1 boot, 2026-12-01).
+# Labels used here that do not exist in stock policy: hy450_sysfs_prj, hy450_sysfs_ro
+# (the module must chcon the nodes, see REPORT.md section 3).
+
+# ---------------------------------------------------------------------------
+# A. Read-only access to /oem (vfat, mount context=oemfs; kept read-only by oem_ro)
+# ---------------------------------------------------------------------------
+# multi_ir: IR remote key tables /oem/keylayout/customer_ir_*.kl  (IR remote buttons)
+allow multi_ir oemfs dir { search getattr open read }
+allow multi_ir oemfs file { read open getattr }
+# lmkd: /oem/etc/lmkd_whitelist (vendor "never kill" list)
+allow lmkd oemfs dir { search getattr }
+allow lmkd oemfs file { read open getattr }
+# tvserver (libtvpq): /oem/panel_config.ini, /oem/etc/tvconfig/pq_*.ini (absent today; lookups only)
+allow tvserver oemfs dir { search getattr open read }
+allow tvserver oemfs file { read open getattr }
+# CEC HAL: path lookup under /oem
+allow hal_tv_cec_default oemfs dir { search getattr }
+allow hal_tv_cec_default oemfs file { read open getattr }
+# kernel (kworker, every ~8 s): /oem/gsensor_data (accelerometer/keystone calibration, string in kernel)
+allow kernel oemfs dir { search getattr }
+allow kernel oemfs file { read open getattr }
+
+# ---------------------------------------------------------------------------
+# B. Audio HAL (hal_audio_default)
+# ---------------------------------------------------------------------------
+# /data/vendor/HBG/remote.txt is a symlink to /vendor/etc/remote.txt (voice-remote config, init.rc:785)
+allow hal_audio_default vendor_data_file lnk_file { read getattr }
+# inotify on /dev (waits for the voice remote's hidraw node / USB audio)
+allow hal_audio_default device dir { read open watch }
+# a "writer" thread reads some default_prop property
+allow hal_audio_default default_prop file { read open getattr map }
+# NOT granted on purpose: tcp_socket create/bind/listen/accept = the :14035 stub sound-trigger
+# console. Denying it is the fix (the module firewalls it today).
+# /oem/audio_config.ini bind mount: the source must be labelled vendor_data_file; stock policy
+# already allows create/read/write/open/getattr/lock/rename/unlink on it (vendor_sepolicy.cil:2031ff).
+# PENDING (seen on an earlier boot, perms unknown): uncomment only if a volume step logs it.
+#allow hal_audio_default vendor_data_file file { append setattr map }
+#allow hal_audio_default device chr_file { read write open ioctl getattr }   # RISKY: any unlabelled node; label hidraw instead
+
+# ---------------------------------------------------------------------------
+# C. tvserver (picture engine, root)
+# ---------------------------------------------------------------------------
+allow tvserver config_prop file { read open getattr map }
+# persist.vendor.updatecustompq (custom PQ one-shot flag; default.prop=1). tvserver is root already.
+allow tvserver vendor_default_prop property_service set
+
+# ---------------------------------------------------------------------------
+# D. Composer / sensors HAL: property reads (low risk)
+# ---------------------------------------------------------------------------
+allow hal_graphics_composer_default system_prop file { read open getattr map }
+allow hal_sensors_default sysfs_sound dir { search }
+allow hal_sensors_default sysfs_sound file { read open getattr }
+# Property WRITES by these HALs are not granted. Preferred: the module sets the values seen in
+# permissive mode with resetprop (sys.sensors, wfdsink.enable.hdcp). Fallback if that is not enough:
+#allow hal_sensors_default system_prop property_service set              # RISK medium: system_prop = all persist.sys.*
+#allow hal_graphics_composer_default system_prop property_service set    # RISK medium (persist.sys.finish_burn_hdcpkey)
+#allow hal_graphics_composer_default default_prop property_service set   # RISK high: default_prop incl. hotack.adb.root
+
+# ---------------------------------------------------------------------------
+# E. New sysfs labels for the projector control nodes
+#    /sys/class/prj/*                         -> hy450_sysfs_prj  (gpios, fan2power, CameraGpio, ...)
+#    /sys/module/rfkill/parameters/code_prj   -> hy450_sysfs_ro
+#    rtc0/hctosys of 7090000.rtc              -> sysfs_rtc (stock type; vendor genfscon has 7000000.rtc)
+# ---------------------------------------------------------------------------
+type hy450_sysfs_prj
+typeattribute hy450_sysfs_prj { fs_type sysfs_type }
+allow hy450_sysfs_prj sysfs filesystem associate
+type hy450_sysfs_ro
+typeattribute hy450_sysfs_ro { fs_type sysfs_type }
+allow hy450_sysfs_ro sysfs filesystem associate
+# Framework (PowerManagerService fan2power = lamp+fan on/off with the screensaver; android.ui gpios at boot)
+allow system_server hy450_sysfs_prj file { read write open getattr }
+# com.hysd.vafocus (system_app): /sys/class/prj/CameraGpio = autofocus camera power
+allow system_app hy450_sysfs_prj file { read write open getattr }
+# Keep everyone who could already write generic sysfs able to use the relabelled prj nodes
+allow { tvserver hal_sensors_default hal_graphics_composer_default hal_power_default vendor_init } hy450_sysfs_prj file { read write open getattr }
+# toofifi (system_app): project code
+allow system_app hy450_sysfs_ro file { read open getattr }
+
+# ---------------------------------------------------------------------------
+# F. system_server / system_app misc
+# ---------------------------------------------------------------------------
+# persist.bluetooth.a2dp.sink (vendor framework toggles "BT speaker" mode)
+allow system_server bluetooth_prop property_service set
+# Guard: stat() of /dev/block/mmcblk0 for its health line (chmod stays in the module; NO setattr)
+allow system_app root_block_device blk_file getattr
+# toofifi reads ro.serialno (device id, probably for casting licence)
+allow system_app serialno_prop file { read open getattr map }
+# usbcastserver lists /dev/bus/usb (wired casting). Listing only; raw device access not granted yet.
+allow system_app usb_device dir { read open search getattr }
+# hotack.vaf.runend (autofocus done -> services.jar / tpjz keystone). Decide after the focus test:
+#allow system_app default_prop property_service set                      # RISK high: hotack.adb.root, persist.appupdate.enable
+
+# ---------------------------------------------------------------------------
+# G. Escape hatch (commented). Per-domain permissive keeps global enforcing for apps while a
+#    vendor daemon is still being profiled. Remove once its denials are covered.
+# ---------------------------------------------------------------------------
+#permissive { tvserver multi_ir }
+
+# ---------------------------------------------------------------------------
+# H. Optional noise suppression for denials that are harmless by design (keep commented while testing)
+# ---------------------------------------------------------------------------
+#dontaudit netd proc_net dir add_name
+#dontaudit netd proc_net file create
+#dontaudit storaged debugfs_mmc file read
+#dontaudit untrusted_app proc_uptime file open

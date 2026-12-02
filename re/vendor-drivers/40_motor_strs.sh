@@ -1,0 +1,8 @@
+#!/bin/bash
+S=<project>/re/vendor-drivers/27_strs.py
+for a in c110088a c1116922 c114cb92 c1162882 c1162898 c11628b1 c11628c7 c11628f8 c1162915 c116291f c1162945 c1162964 c1162971 c116298e c116299e c11629b6 c11629c5 c11629de c11629ee c11629fa c1162a15 c1162a28 c1162a49 c1162a5b c1162a7b c1162a86 c1162aad c1162ad1 c1162af6 c1162b09 c1162b24 c1162b42 c1162b52 c1162b77 c1162b98 c1162ba8 c1162bc4 c1162bd3 c1162be3 c1162bf7 c1162c0a c1162c33 c1162c45 c1162c58 c1162c6c c1162c92 c1162cba c1162cca c1162ce7 c1162d09 c1162d2b c1162d57 c1162d74 c1162d96 c1162db8 c1162de4 c1162df2 c1162dff c1162e10 c1162e2c c1162e55 c1162e88 c1162ebb c1162ef2 c1162f21 c1162f50 c1162f82 c1162fb6 c1162fdf c1163010 c1163037 c1163068 c116309b c11630d8 c11630ed c1164c75 c1167c1c c11887c2 c0eaa6a0 c0eaa6c0 c0eaa6e0; do
+  printf '%s: ' $a; python3 -I $S $a
+done
+echo ---- dyndbg descriptors
+for a in c14d51d8 c14d51f8 c14d5218 c14d5238 c14d5258 c14d5278 c14d5298; do printf '%s: ' $a; python3 -I $S p:$(printf '%x' $((0x$a+4))); done
+nm -n ~/ota-work/apctv/vmx/vmlinux | awk '{a=strtonum("0x"$1)} (a>=0xc0eaa680 && a<0xc0eaa760) || (a>=0xc14063f0 && a<0xc1406400) || (a>=0xc11e7ce0 && a<0xc11e7ce8)'
