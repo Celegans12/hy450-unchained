@@ -3,8 +3,8 @@
 The second half of the own-OS plan: replace the vendor's 32-bit Android 11 with our own 64-bit Android TV 17,
 built from AOSP on top of the [mainline 6.18 kernel](mainline-linux.md). This page explains the choices (AOSP TV
 rather than Google TV, 64-bit only, which template), how the build host came together, and what is still to
-write. The source is synced and the first baseline build is running; **no Android 17 image has run on the
-projector yet.**
+write. The unmodified baseline builds on our machine, our own product `aosp_hy450_tv` **built completely on
+2026-12-02** and the USB-stick image is made; **no Android 17 image has run on the projector yet.**
 
 ## Contents
 
@@ -32,8 +32,11 @@ projector yet.**
 | Mesa 26.3.1 Panfrost for Android 17 (API 37, arm64) | Built, not run ([gpu-drivers.md](gpu-drivers.md)) |
 | Arm Mali kbase r47p0 and g29p1 ported to 6.18 | Built, not loaded ([gpu-drivers.md](gpu-drivers.md)) |
 | AOSP `android-17.0.0_r1` + raspberry-vanilla manifests | Synced, 139 GB |
-| Baseline build of the unmodified Pi 5 TV product | **In progress**: 82 % at the last check |
-| `device/magcubic/hy450` product | Planned, not started |
+| Baseline build of the unmodified Pi 5 TV product | **Built**: 4 h 27 min, 162,748 steps |
+| Android config for the 6.18 kernel | Built: fragment from AOSP's TV config, 0 options lost |
+| `device/magcubic/hy450` product | **Built** (boot, system, vendor images; [mods/android-hy450](../mods/android-hy450/README.md)); not booted |
+| Wi-Fi and Bluetooth (AIC8800) | Modules, firmware and a Bluetooth attach tool in the product, untested |
+| USB-stick image | **Made** from our build by `re/newos/163` (6 GiB, 5 ext4 partitions checked) |
 | Gralloc with stable-C mapper 5 | Planned, sources picked |
 | Projector HALs (keystone, HDMI-in, picture, audio, remote, fan) | Planned |
 
@@ -173,8 +176,9 @@ lunch aosp_rpi5_tv-cp2a-userdebug
 make bootimage systemimage vendorimage -j10
 ```
 
-Status: **in progress, 82 % at the last check on 2026-12-02.** We'll update this section with time, output size and
-any failures when it finishes. Nothing from this build is meant for the projector; it's a Pi 5 image.
+Status: **built on 2026-12-02** in 4 h 27 min (162,748 build steps, -j10), with boot, system and vendor images and
+93 GB in `out/`. No failures once the swap fix was in. Nothing from this build is meant for the projector; it's a
+Pi 5 image, and its only job was proving the host and toolchain.
 
 ## 32-bit or 64-bit
 
@@ -225,6 +229,46 @@ Once the baseline builds, we fork the TV product into our own device directory:
 | EGL props | `ro.hardware.egl=mesa`, `ro.hardware.vulkan=mesa` | As BayLibre's yukawa uses |
 | Video | `ffmpeg_codec2` + V4L2-request | cedrus H.264 / HEVC / VP8 / VP9 |
 | Input, Wi-Fi, BT, audio | From the mainline drivers | AIC8800 Wi-Fi and BT, IR receiver, HDMI audio |
+
+### What the first product builds taught us
+
+The product lives in [`mods/android-hy450/`](../mods/android-hy450/README.md), with the build order and the stick
+layout. Getting to a complete build took six fixes, each now in the tree. Three were compile errors:
+
+- **The Wi-Fi HAL only knows a fixed list of chip names.** `BOARD_WLAN_DEVICE := aic8800` is rejected at analysis
+  time. The AIC8800 works through plain nl80211, so the template's `bcmdhd` stays.
+- **Panfrost needs `libsync`.** `pan_context.c` reaches `android/sync.h` through Mesa's `util/libsync.h`; the
+  generator only linked it to the Pi libraries.
+- **Mesa's own warning flags win.** Panfrost does arithmetic on `void *`; Mesa adds `-Werror=pointer-arith` per
+  target, after our project-wide `-Wno-pointer-arith`. A C-only override (`conlyflags`) comes last and fixes it.
+
+The full image build then stopped three more times, each a rule Android checks while assembling the images:
+
+- **No duplicate SELinux file labels.** Our `file_contexts` repeated `/dev/dri` (already in the Pi policy) and
+  `/dev/dma_heap/system` (already in core). The policy compiler refuses that, 91 minutes into the build.
+- **No duplicate properties.** `ro.hwui.use_vulkan` is set by the core build from `TARGET_USES_VULKAN`; setting it
+  again in `device.mk` fails `vendor/build.prop`. It now comes from `TARGET_USES_VULKAN := false`.
+- **Every init service names its user.** `host_init_verifier` rejects a service that would run as root by
+  default, so the Wi-Fi module loader says `user root` explicitly.
+
+With those, the build finished: a 22 MB `boot.img`, a 2.5 GiB `system.img` and a 384 MiB `vendor.img`, 64-bit only.
+We then checked, in the output and in the source, that the pieces line up without any device properties: Mesa's
+EGL opens the Panfrost render node directly; its GBM pairs our display driver (`sun50i-h713-afbd`, a name Mesa
+doesn't know) with Panfrost through its generic fallback; the gralloc (`minigbm` with `gbm_mesa`) lists Panfrost
+as a GPU with a separate display controller and finds the display node itself; and the kernel has USB storage
+and ext4 built in, so Android's first stage can mount system and vendor from the stick.
+
+Other pieces that are in the product now:
+
+- **Wi-Fi:** the AIC8800 driver opens its firmware by path, not through the kernel's firmware loader. The path is a
+  module parameter, so a `modules.options` file points it at `/vendor/etc/firmware/aic8800D80`.
+- **Bluetooth:** the stock remote is a Bluetooth LE remote, so this matters. The chip's Bluetooth side is H4 on a
+  UART, and Android has no `hciattach`. A small tool of ours (`hy450_btattach`) resets the controller and attaches
+  it to the kernel's `hci_uart`, the way the mainline Debian image does it.
+- **Boot from a USB stick:** our U-Boot reads ext4 from USB but not Android boot images, so the stick's first
+  partition holds an `extlinux.conf` with the kernel, device tree and ramdisk unpacked from `boot.img`.
+- **Clocks:** the first boot keeps the mainline tables (CPU up to 1296 MHz, GPU 600 MHz). Our unit's stock 1512
+  and 700 MHz come back later, one point at a time, after a stable boot and a soak test.
 
 Panfrost comes first for a practical reason: it needs none of the gralloc, kbase and blob-compatibility work, so
 it's the shortest road to a picture on the wall. Expect GLES 3.1 plus most of the 3.2 extras rather than the stock
@@ -334,7 +378,8 @@ Our working notes, unedited:
 - [reverse-engineering.md](../docs/reverse-engineering.md) and [hardware.md](../docs/hardware.md): what the stock
   projector features do
 - Scripts: [re/newos/](../re/newos/) (`129`..`133` Colab, `134`..`139` host setup and sync, `140` baseline build,
-  `141` OOM check, `142` build status, `119`..`122` gralloc research)
+  `141` OOM check, `142` build status, `119`..`122` gralloc research, `148`..`151` Android kernel config and
+  build, `152`..`159` Mesa as Soong modules, `160`..`164` staging, install, product build and the USB-stick image)
 - GPU work: [mods/gpu-android/](../mods/gpu-android/), [mods/kernel/](../mods/kernel/)
 
 External (read 2026-12-02 unless noted):

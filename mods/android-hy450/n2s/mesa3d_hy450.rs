@@ -269,8 +269,17 @@ cc_defaults {{
             srcs.push("src/util/u_gralloc/u_gralloc_imapper5_api.cpp");
         }
 
+        // Panfrost does arithmetic on void pointers (genxml/decode.h); Mesa's per-target -Werror=pointer-arith
+        // -Wgnu-pointer-arith come after the hoisted -Wno-pointer-arith, and conlyflags come after both.
+        let mut conlyflags = Vec::new();
+        if file_name.starts_with("libpan") {
+            conlyflags.push("-Wno-gnu-pointer-arith");
+            conlyflags.push("-Wno-error=pointer-arith");
+        }
+
         module
             .add_prop("defaults", SoongProp::VecStr(vec![String::from(DEFAULTS)]))
+            .extend_prop("conlyflags", conlyflags)?
             .extend_prop("cflags", cflags)?
             .extend_prop("shared_libs", shared_libs)?
             .extend_prop("srcs", srcs)

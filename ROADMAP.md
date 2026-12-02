@@ -20,7 +20,8 @@ Rough order. Dates are when things happened, not promises.
 - [x] Android 17 (raspberry-vanilla TV template) baseline build on our machine
 - [x] HY450 device tree for Android: kernel 6.18 + Android config, Panfrost first, minigbm, drm_hwcomposer, AIC8800 Wi-Fi
 - [x] USB-stick image script (GPT by name, extlinux boot partition for our U-Boot)
-- [ ] First full `aosp_hy450_tv` build
+- [x] First full `aosp_hy450_tv` build (2026-12-02)
+- [ ] First boot on the projector (FEL + USB stick)
 - [ ] gralloc with mapper 5 + in-process mapper 4 adapter for the closed driver
 
 ## Next

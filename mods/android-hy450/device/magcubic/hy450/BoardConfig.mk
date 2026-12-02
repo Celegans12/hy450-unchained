@@ -36,7 +36,7 @@ BOARD_PREBUILT_DTBIMAGE_DIR := $(KERNEL_PATH)/dtb
 BOARD_KERNEL_CMDLINE := console=ttyS0,115200 earlycon androidboot.hardware=hy450 androidboot.verifiedbootstate=orange
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 # First boots run Android from a USB stick (GPT names hy450_system etc.); the eMMC is never touched.
-BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/4101000.usb,soc/4200000.usb,soc/4300000.usb
+BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/4101000.usb,soc/4101400.usb,soc/4200000.usb,soc/4200400.usb,soc/4300000.usb,soc/4300400.usb
 BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/modules/*.ko)
 BOARD_VENDOR_KERNEL_MODULES_LOAD := sun50i-h713-afbd panfrost aic8800_bsp aic8800_fdrv
 # aic8800 reads its firmware from a fixed path (no request_firmware): point it at the vendor copy
@@ -84,3 +84,6 @@ BOARD_HOSTAPD_PRIVATE_LIB := lib_driver_cmd_bcmdhd
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211
 BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_bcmdhd
 WPA_SUPPLICANT_VERSION := VER_0_8_X
+
+# HWUI: GL (skiagl) until vulkan_panfrost is checked; core sysprop_config.mk turns this into ro.hwui.use_vulkan
+TARGET_USES_VULKAN := false

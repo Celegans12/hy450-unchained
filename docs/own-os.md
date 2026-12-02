@@ -473,3 +473,30 @@ Helper scripts: `re/newos/01_facts.sh` .. `05_fel_dram.sh`.
   `/vendor/etc/firmware/aic8800D80`; the `_h_` SDIO firmware comes from the pinned radxa tarball (the 2026
   driver needs it, patches/aic8800/README.md). Loaded with `exec_background` at post-fs. Bluetooth (UART HCI
   through btlpm) is not wired into the Android BT HAL yet.
+- **Bluetooth for Android (2026-12-02, built offline, untested on hardware):** the stock remote is a **BLE
+  remote** (1d5a:c081), so Bluetooth matters (IR is a fallback: `rc-h713-fd02` covers the fd02/ff00 NEC
+  remotes with standard KEY_ codes, which Android's Generic.kl maps). The AIC8800 BT is H4 on UART1
+  (1.5 MBd, RTS/CTS) and the Debian image attaches it with `hciattach` after a raw HCI_Reset (upstream doc 156:
+  hci_uart never resets, and after a warm reboot the first command can be lost). Android has no hciattach, so
+  `device/magcubic/hy450/btattach/hy450_btattach.c` (ours, Apache-2.0) does the same: finds the ttyS on
+  `2500400.serial`, raw 1.5 MBd, HCI_Reset every 100 ms (max 80) until Command Complete, then `TIOCSETD N_HCI`
+  + `HCIUARTSETPROTO H4`, holds the port, resets again on exit. Tested against a fake controller on a pty
+  (answered on try 3). init: `hy450_wifi_load` (modprobe aic8800_fdrv) -> `vendor.hy450.wifi_loaded=1` ->
+  modprobe hci_uart -> service `hy450_btattach` (user bluetooth, CAP_NET_ADMIN). The Pi BT HAL then uses hci0
+  through the HCI user channel. **First-boot check:** UART1 has no `serial1` alias, so its tty is ttyS1 only by
+  probe order (ueventd gives `/dev/ttyS1` to bluetooth).
+
+### Sepolicy notes from the first full build (2026-12-02) [C]
+- The device `file_contexts` must not repeat a path spec that `device/brcm/rpi5/sepolicy` or core sepolicy already has: the build stops with "Multiple same specifications" (it did for `/dev/dri`, 91 min in). Our file is now comment-only.
+- The inherited rpi5 policy labels `/dev/block/mmcblk0p1/3/5/6/7` as boot/userdata/system/metadata and `/dev/block/sda1/3/5/6/7` the same way. On the HY450 `mmcblk0` is the **eMMC** (vendor partitions), and our USB stick uses `sda1..5` (`hy450_boot, system, vendor, metadata, userdata`). Labels only matter when enforcing, so the first permissive boots are fine; before going enforcing, stop importing rpi5's `file_contexts` (or copy the rest of its policy without it) and label `/dev/block/by-name/hy450_*` targets ourselves.
+
+### First aosp_hy450_tv build: done (2026-12-02 23:53) [C build, not booted]
+Four tries; the three failures and fixes: duplicate `/dev/dri` file context (removed ours), duplicate `ro.hwui.use_vulkan` (now `TARGET_USES_VULKAN := false`), init service without `user` (host_init_verifier; `user root`). Output: boot.img v2 22 MB (cmdline: ttyS0 console, permissive, `boot_devices` = all six H713 USB host controllers), system.img 2.5 GiB, vendor.img 384 MiB, arm64 only.
+
+Checked in the output and in source (no device needed):
+- vendor: 57 modules, `modules.load` (afbd, panfrost, aic8800_bsp, aic8800_fdrv), `modules.options` (`aic_fw_path`), 15 firmware files, `hy450_btattach`.
+- Graphics: Mesa EGL apex `libgallium_dri.so` contains Panfrost. EGL on Android opens the Panfrost render node; GBM uses kmsro as fallback for our KMS driver (DRM name `sun50i-h713-afbd`, not in Mesa's list, which is fine); minigbm `gbm_mesa` treats panfrost as a GPU with a separate display controller and finds `/dev/dri/card*`; drm_hwcomposer scans `card*` too. No device properties needed.
+- Kernel: USB EHCI/OHCI, usb-storage, SCSI disk and ext4 are built in, so first-stage init can mount `hy450_system`/`hy450_vendor` from the stick without modules.
+- USB-stick image: `re/newos/163_make_usb_image.sh` -> `~/build/h713/hy450-usb.img` (6 GiB sparse, 5 ext4 partitions verified).
+
+Open for the first boot: whether U-Boot's distro_bootcmd picks the stick (USB is scanned after mmc; the stock eMMC has no extlinux, so it should fall through), ttyS1 = UART1 for BT, SELinux labels (rpi5 ones are wrong for us, permissive for now), audio card names, HDMI-in, keystone.

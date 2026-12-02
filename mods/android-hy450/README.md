@@ -37,6 +37,20 @@ the stick. The eMMC is never written.
 ## Notes
 - The wifi HAL only accepts known `BOARD_WLAN_DEVICE` names; `bcmdhd` is kept, the AIC8800 works through nl80211.
 - Every Panfrost static library needs `libsync` (`util/libsync.h` includes `android/sync.h`).
+- Mesa's per-target `-Werror=pointer-arith -Wgnu-pointer-arith` reject the `void *` arithmetic in
+  `panfrost/genxml/decode.h`. Flags common to all modules get hoisted into the defaults (so they come first and
+  lose), so `n2s/mesa3d_hy450.rs` adds `-Wno-gnu-pointer-arith -Wno-error=pointer-arith` as `conlyflags` on the
+  `libpan*` modules (conlyflags come after cflags).
+- Bluetooth: Android has no `hciattach`, so `btattach/hy450_btattach.c` (ours, Apache-2.0) finds the ttyS on
+  `2500400.serial`, sends raw HCI_Reset until it is answered, then sets the `N_HCI` line discipline with H4 at
+  1.5 MBd + RTS/CTS. Init starts it after `aic8800_fdrv` has loaded (which powers the chip and uploads the patch).
+- `sepolicy/file_contexts` must not repeat a path spec from `device/brcm/rpi5/sepolicy` or core sepolicy (the
+  build fails with "Multiple same specifications"). The inherited rpi5 labels for `mmcblk0p*` and `sda*` do not fit
+  the HY450 (mmcblk0 is the eMMC); fine while permissive, to be replaced before enforcing.
+- Do not set `ro.hwui.use_vulkan` in device.mk: core sets it from `TARGET_USES_VULKAN` (BoardConfig.mk) and a second
+  assignment fails `vendor/build.prop`.
+- Quick checks of single modules: `re/newos/164_aosp_build_targets.sh <modules>` (siso has no `-k`; an unknown
+  module name fails with "unknown target <tree>").
 - The AIC8800 driver opens its firmware by path; `modules.options` points `aic_fw_path` at `/vendor/etc/firmware/aic8800D80`.
 - First boot uses the mainline clock tables (CPU <= 1296 MHz, GPU 600 MHz); the HY450 stock points come later, after a soak test.
 

@@ -25,7 +25,17 @@ on boot
 
 on post-fs
     # Wi-Fi/BT: the driver waits up to 20 s for the chip, so load it in the background (bsp comes in via modules.dep)
-    exec_background u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -d /vendor/lib/modules aic8800_fdrv
+    start hy450_wifi_load
+
+service hy450_wifi_load /vendor/bin/modprobe -d /vendor/lib/modules aic8800_fdrv
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:vendor_modprobe:s0
+
+on property:init.svc.hy450_wifi_load=stopped
+    setprop vendor.hy450.wifi_loaded 1
 
 on property:sys.boot_completed=1
     # the fan and the LED share one switch (PB5); nothing to do here, the board manager owns it

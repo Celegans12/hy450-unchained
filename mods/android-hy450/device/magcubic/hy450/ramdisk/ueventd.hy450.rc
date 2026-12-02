@@ -3,6 +3,8 @@ modalias_handling enabled
 
 # Bluetooth
 /dev/rfkill                     0660   bluetooth  bluetooth
+# UART1 = the AIC8800 Bluetooth HCI (ttyS0 is the console, UART0)
+/dev/ttyS1                      0660   bluetooth  bluetooth
 
 # DMA heaps (minigbm, codec2)
 /dev/dma_heap/system            0444   system     system

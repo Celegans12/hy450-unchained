@@ -1,0 +1,11 @@
+// Copyright (C) 2026 hy450-unchained
+//
+// SPDX-License-Identifier: Apache-2.0
+
+cc_binary {
+    name: "hy450_btattach",
+    vendor: true,
+    srcs: ["hy450_btattach.c"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    init_rc: ["hy450_btattach.rc"],
+}

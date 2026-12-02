@@ -1,0 +1,12 @@
+# AIC8800D80 Bluetooth: H4 on UART1 -> hci0 for the Bluetooth HAL (HCI user channel).
+# Started once aic8800_fdrv is loaded (it powers the chip and uploads the BT patch).
+service hy450_btattach /vendor/bin/hy450_btattach
+    class main
+    user bluetooth
+    group bluetooth net_bt_admin
+    capabilities NET_ADMIN
+    disabled
+
+on property:vendor.hy450.wifi_loaded=1
+    exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -d /vendor/lib/modules hci_uart
+    start hy450_btattach

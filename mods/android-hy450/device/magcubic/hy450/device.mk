@@ -80,7 +80,6 @@ PRODUCT_PACKAGES += \
 PRODUCT_VENDOR_PROPERTIES += \
     ro.hardware.egl=mesa \
     ro.hardware.hwcomposer=drm \
-    ro.hwui.use_vulkan=false \
     debug.hwui.renderer=skiagl
 
 # Health (no battery)
@@ -134,6 +133,9 @@ PRODUCT_COPY_FILES += \
     $(RPI_PATH)/seccomp_policy/mediaswcodec.policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/mediaswcodec.policy
 
 # Soong: our namespace, plus the template's for its generic HALs and overlays
+# Bluetooth attach for the AIC8800 (no hciattach on Android)
+PRODUCT_PACKAGES += hy450_btattach
+
 PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH) $(RPI_PATH)
 
 # Storage
