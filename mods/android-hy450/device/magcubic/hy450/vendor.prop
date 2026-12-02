@@ -1,0 +1,34 @@
+# Audio (placeholder until the first boot shows the ALSA card names)
+persist.vendor.audio.device=hdmi0
+ro.boot.audio.tinyalsa.simulate_input=true
+ro.config.media_vol_default=20
+ro.config.media_vol_steps=25
+
+# Bluetooth
+bluetooth.device.default_name=HY450
+bluetooth.profile.a2dp.source.enabled?=true
+bluetooth.profile.a2dp.sink.enabled?=false
+bluetooth.profile.avrcp.target.enabled?=true
+bluetooth.profile.gatt.enabled?=true
+bluetooth.profile.hid.host.enabled?=true
+
+# Chipset
+ro.soc.manufacturer=Allwinner
+ro.soc.model=H713
+
+# FFmpeg
+persist.vendor.ffmpeg_codec2.rank.audio=16
+persist.vendor.ffmpeg_codec2.rank.video=256
+
+# Graphics: the panel is 1920x1080 and fixed
+vendor.hwc.drm.force_mode=1920x1080
+vendor.hwc.drm.ctm=DRM_OR_IGNORE
+
+# Media
+debug.stagefright.c2inputsurface=-1
+media.c2.hal.selection=aidl
+
+# Wifi
+ro.boot.wificountrycode=00
+wifi.direct.interface=p2p-dev-wlan0
+wifi.interface=wlan0

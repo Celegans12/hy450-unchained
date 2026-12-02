@@ -420,3 +420,56 @@ Scripts `re/newos/119..122`; sources in WSL `~/build/h713/gralloc/{rk-lineage,rk
   builds v0..v2 + applied trees (~13 GB), the unpacked `vendor-fw/hy450-androidpctv` (3.5 GB; the .rar stays).
 
 Helper scripts: `re/newos/01_facts.sh` .. `05_fel_dram.sh`.
+
+## Android device tree, Android kernel config, Panfrost Mesa in Soong (night of 2026-12-02) [C build-level, nothing booted]
+- **Kernel config for Android:** our 6.18 HY450 config was Debian-minimal (no binder, SELinux, eBPF, PSI, memcg,
+  FUSE, dm-verity, DMA-BUF heaps). AOSP 17's `kernel/configs/c/android-6.18/*.config` are **empty placeholders**,
+  so the fragment uses the newest filled set, `b/android-6.12/android-tv-base.config` (Android 16), plus arm64
+  hardening (PAN, KASLR, kCFI, SCS; **no COMPAT**: 64-bit only) and low-RAM extras (PSI, memcg, cpusets, lz4 zram,
+  MGLRU, userfaultfd, DMA-BUF heaps, EROFS). Generator + dry run: `re/newos/149_android_kcfg.sh` (merge +
+  olddefconfig against the real tree; **0 options lost**). 6.18 renames/moves: `CFI_CLANG` -> `CFI`; iptables need
+  `NETFILTER_XTABLES_LEGACY` + `IP(6)_NF_IPTABLES_LEGACY`; `SW_SYNC` needs debugfs (left out). 11 options exist
+  only in the Android Common Kernel (ASHMEM, QUOTA2, UID_SYS_STATS, CPU_FREQ_TIMES, ...): not available on mainline.
+  Fragment installed as `mainline/patches/kernel/board/android.config`; build `re/newos/151_build_android_kernel.sh`
+  (`KERNEL_CONFIG=android`, outputs `Image-android.gz`, the Debian kernel stays as it was).
+- **16 KB pages:** the Pi 5 template sets `TARGET_BOOTS_16K`. Our product doesn't: the Cortex-A53 has no 16 KB
+  granule (TRM: ID_AA64MMFR0_EL1.TGran16 = 0, "not supported"; confirmed on linux-arm-kernel 2016, https://lists.infradead.org/pipermail/linux-arm-kernel/2016-January/398520.html) [S], our kernel is 4 KB, and 4 KB wastes less of 2 GB.
+- **Display path for Android [C source]:** mainline H713 scans out through the tiny KMS driver
+  `sun50i-h713-afbd` (GEM DMA/CMA, XRGB/ARGB + NV12/NV16, adopts the panel the MIPS firmware brought up).
+  Mesa's pipe loader falls back to **kmsro** for any unknown KMS driver name, and kmsro pairs it with the Panfrost
+  render node, so no Mesa patch is needed (`pipe_loader_drm.c`).
+- **Panfrost Mesa as Soong modules:** raspberry-vanilla's `external/mesa3d-rpi` is a ninja-to-soong conversion for
+  v3d/vc4 only. We built ninja-to-soong in the h713-build container (Ubuntu cargo 1.75; Cargo.lock v4 removed),
+  NDK r30, Meson 1.12.1, host `mesa_clc` + panfrost precomp, and generated Mesa 26.3.1 with Panfrost GLES + PanVK
+  + GBM: 5,081-line Android.bp, first try (`mods/android-hy450/n2s/`, `re/newos/153`/`154`). Because the allocator
+  links `libgbm_mesa` by name and duplicate module names are an error, the plan is **one combined Mesa**: regenerate
+  `external/mesa3d-rpi` with `vc4,v3d,panfrost` + `broadcom,panfrost` and the same module names (`re/newos/159`).
+- **Product `aosp_hy450_tv`** (`mods/android-hy450/device/magcubic/hy450`): fork of aosp_rpi5_tv with
+  `atv_lowram_defaults`, 64-bit only, cortex-a53, no camera/CEC/ethernet/touch/virtualization/Broadcom Vulkan,
+  GLES via Mesa Panfrost (`ro.hwui.use_vulkan=false`), minigbm gbm_mesa + drm_hwcomposer, PSI lmkd, zram 50 % lz4,
+  heapgrowthlimit 128m. Reuses the template's generic HALs via a Soong namespace import of `device/brcm/rpi5`.
+  Boot image v2 with the DTB inside; system/vendor/metadata/userdata on a **USB stick** by GPT name
+  (`androidboot.boot_devices` = the three H713 USB controllers 4101000/4200000/4300000) so the eMMC is never written.
+  Open: audio card names, Wi-Fi modules (aic8800 stage), HDMI-in, keystone, IR keymap, sepolicy.
+- **Build fixes (2026-12-02):** `BOARD_WLAN_DEVICE` must be one of the wifi HAL's known names (the HAL rejects
+  `aic8800`; `bcmdhd` stays, the AIC8800 is driven through plain nl80211). Panfrost's `pan_context.c` and
+  `panthor_kmod.c` include `util/libsync.h` -> `android/sync.h`, so every `libpan*` static library needs `libsync`
+  (added in `mesa3d_hy450.rs`, the combined Mesa regenerated).
+- **USB-stick image (2026-12-02, tested on synthetic input):** `re/newos/163_make_usb_image.sh` builds
+  `~/build/h713/hy450-usb.img` as a **file** (it never writes a disk). Our U-Boot has USB storage, ext4 and
+  `distro_bootcmd` but no Android boot-image support, so partition 1 `hy450_boot` is ext4 with
+  `extlinux/extlinux.conf` + Image + DTB + ramdisk unpacked from boot.img (same cmdline), marked legacy-bootable;
+  then `hy450_system`, `hy450_vendor` (raw ext4 from the build), `hy450_metadata` and `hy450_userdata` (empty
+  ext4). The script checks every ext4 superblock. Tested with the Pi baseline system/vendor and a mkbootimg v2
+  boot.img from our staged kernel: layout, flag and extlinux.conf read back correctly. Boot path on hardware:
+  FEL-load our U-Boot, `distro_bootcmd` finds the stick. Writing the stick (dd) stays a user step.
+- **Clocks for the first Android boot (decided 2026-12-02):** the product boots with the mainline tables as they
+  are: CPU up to 1296 MHz at 1.06 V, GPU 600 MHz (PLL_GPU fixed at 600 MHz, DVFS by the GPU's own divider, so no
+  PLL relock). Our unit's stock points (CPU 1416 @1.06 V / 1512 @1.10 V, GPU 700 MHz with pll-gpu at 696 MHz,
+  hardware.md) differ from the HY310 the series was tuned on, where 1416 MHz corrupted memory. Restoring them
+  changes the GPU PLL too, so it stays a separate step after a stable first boot, with a 45-minute soak per point.
+- **Wi-Fi for Android:** AIC8800 bsp/fdrv/btlpm built against the Android kernel; firmware path is the module
+  parameter `aic_fw_path` set in `modules.options` (`BOARD_VENDOR_KERNEL_MODULES_OPTIONS_FILE`) to
+  `/vendor/etc/firmware/aic8800D80`; the `_h_` SDIO firmware comes from the pinned radxa tarball (the 2026
+  driver needs it, patches/aic8800/README.md). Loaded with `exec_background` at post-fs. Bluetooth (UART HCI
+  through btlpm) is not wired into the Android BT HAL yet.

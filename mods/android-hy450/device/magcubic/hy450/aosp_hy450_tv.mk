@@ -1,0 +1,56 @@
+#
+# Copyright (C) 2021-2023 KonstaKANG (aosp_rpi5_tv.mk, the template)
+# Copyright (C) 2026 hy450-unchained
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Android TV 17 for the Magcubic HY450 projector (Allwinner H713, 2 GB).
+# Differences from aosp_rpi5_tv: low-RAM ATV defaults, no camera / CEC / ethernet / virtualization.
+
+DEVICE_PATH := device/magcubic/hy450
+
+$(call inherit-product, $(DEVICE_PATH)/device.mk)
+
+PRODUCT_AAPT_PREF_CONFIG := xhdpi
+PRODUCT_CHARACTERISTICS := tv
+
+$(call inherit-product, device/google/atv/products/atv_base.mk)
+# 2 GB, about 1.3 GB free after boot on stock: ro.config.low_ram, Go system defaults, speed-profile system_server
+$(call inherit-product, device/google/atv/products/atv_lowram_defaults.mk)
+$(call enforce-product-packages-exist,com.android.ranging vendor_tracing_descriptors)
+
+# Android TV
+PRODUCT_PACKAGES += \
+    DocumentsUI \
+    LeanbackIME \
+    TvProvision \
+    TvSampleLeanbackLauncher \
+    TvSettingsTwoPanel
+
+# Bluetooth: class of device = audio/video, display + loudspeaker
+PRODUCT_VENDOR_PROPERTIES += \
+    bluetooth.device.class_of_device=34,4,36
+
+# Boot animation
+PRODUCT_COPY_FILES += \
+    device/google/atv/products/bootanimations/bootanimation.zip:$(TARGET_COPY_OUT_SYSTEM)/media/bootanimation.zip
+
+# Keylayout (generic ATV layout; the IR remote arrives as a kernel rc keymap)
+PRODUCT_PACKAGES += \
+    atv_generic_keylayout_rpi
+
+$(call soong_config_set_bool,rpi_keylayout,use_atv_generic_keylayout_rpi,true)
+
+# Overlays (the template's; they only hold generic ATV/Wi-Fi/Bluetooth settings)
+PRODUCT_PACKAGES += \
+    AndroidTvRpiOverlay \
+    BluetoothRpiOverlay \
+    SettingsProviderTvRpiOverlay \
+    WifiRpiOverlay
+
+# Device identifier. This must come after all inclusions.
+PRODUCT_DEVICE := hy450
+PRODUCT_NAME := aosp_hy450_tv
+PRODUCT_BRAND := Magcubic
+PRODUCT_MODEL := HY450
+PRODUCT_MANUFACTURER := Magcubic

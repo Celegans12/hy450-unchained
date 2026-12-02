@@ -1,0 +1,32 @@
+# HY450 vendor init
+
+on early-init
+    # vendor modules (panfrost, Wi-Fi/BT) are listed in modules.load by the build
+    exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules sun50i-h713-afbd panfrost
+
+on init
+    symlink /sdcard /storage/sdcard0
+    # CPU: schedutil, all four cores for the foreground
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor schedutil
+
+on fs
+    mount_all /vendor/etc/fstab.${ro.hardware} --early
+    swapon_all /vendor/etc/fstab.${ro.hardware}
+
+on late-fs
+    mount_all /vendor/etc/fstab.${ro.hardware} --late
+
+on boot
+    # zram: lz4 is the cheapest compressor on a Cortex-A53
+    write /sys/block/zram0/comp_algorithm lz4
+    # MGLRU on, with thrash protection
+    write /sys/kernel/mm/lru_gen/enabled y
+    write /sys/kernel/mm/lru_gen/min_ttl_ms 1000
+
+on post-fs
+    # Wi-Fi/BT: the driver waits up to 20 s for the chip, so load it in the background (bsp comes in via modules.dep)
+    exec_background u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -d /vendor/lib/modules aic8800_fdrv
+
+on property:sys.boot_completed=1
+    # the fan and the LED share one switch (PB5); nothing to do here, the board manager owns it
+    setprop vendor.hy450.booted 1

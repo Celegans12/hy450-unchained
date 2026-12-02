@@ -32,6 +32,7 @@ ALLOW = [
     ('mods/mainline-hy450/arch/**', 'mods/'), ('mods/mainline-hy450/boards/**', 'mods/'),
     ('mods/mainline-hy450/u-boot/**', 'mods/'), ('mods/mainline-hy450/out/BUILD.txt', 'mods/'),
     ('mods/mainline-hy450/out/SHA256SUMS', 'mods/'), ('mods/mainline-hy450/out/*.its', 'mods/'),
+    ('mods/android-hy450/**', 'mods/'),   # Android 17 device tree, n2s project, README (text only)
     ('mods/gpu-android/*.ini', 'mods/'), ('mods/gpu-android/SHA256SUMS', 'mods/'),
 ]
 DENY = ['backup*', '*/keys/*', 'mods/keys/**', 'KEY-BACKUP*', 'ota/**', 'downloads/**', 'quarantine/**',
@@ -39,7 +40,7 @@ DENY = ['backup*', '*/keys/*', 'mods/keys/**', 'KEY-BACKUP*', 'ota/**', 'downloa
         're/malware/work/**', 're/vendor-apps/src/**', 're/vendor-apps/**/*.java', 're/vendor-drivers/src-*/**', 're/vendor-drivers/out/**',
         '*.zip', '*.apk', '*.idsig', '*.ko', '*.img', '*.bin', '*.fex', '*.dtb', '*.tar.xz', '*.so', '*.dis', '*.jar']
 TEXT = {'.md', '.sh', '.py', '.java', '.c', '.h', '.xml', '.prop', '.rc', '.ini', '.txt', '.patch', '.dts', '.dtsi',
-        '.config', '.env', '.its', '', '.draft', '.kl', '.ps1'}
+        '.config', '.env', '.its', '', '.draft', '.kl', '.ps1', '.mk', '.bp', '.rs', '.options', '.hy450'}
 
 REDACT = [
     (re.compile(r'HYTY\d{12}'), 'HYTY************'),                      # unit serial

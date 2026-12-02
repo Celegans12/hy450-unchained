@@ -1,0 +1,2 @@
+# AIC8800D80: the driver opens its firmware files directly from this directory (vendor copy, device.mk)
+options aic8800_bsp aic_fw_path=/vendor/etc/firmware/aic8800D80

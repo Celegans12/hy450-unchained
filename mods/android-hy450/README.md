@@ -1,0 +1,44 @@
+# Android 17 device tree for the Magcubic HY450
+
+`device/magcubic/hy450` is the AOSP product `aosp_hy450_tv` (Android TV 17, arm64 only, low-RAM).
+It is derived from raspberry-vanilla's `aosp_rpi5_tv` (KonstaKANG) and reuses that tree's generic HALs
+through a Soong namespace import, so `device/brcm/rpi5` must be present (it is, with their manifests).
+
+`device/magcubic/hy450-kernel` is filled by `re/newos/160_stage_kernel.sh`: the mainline 6.18 kernel with
+the Android fragment (`re/newos/149_android_kcfg.sh`), the HY450 DTB, the vendor modules (incl. the AIC8800
+Wi-Fi/BT driver from `build.sh aic8800`) and the AIC8800D80 SDIO firmware from the pinned radxa-pkg tarball.
+
+`n2s/` regenerates `external/mesa3d-rpi` with Panfrost next to the Pi drivers (ninja-to-soong,
+`re/newos/159_mesa_combined.sh`).
+
+## Build order
+1. `re/newos/151_build_android_kernel.sh`, then `build.sh aic8800` with `KERNEL_CONFIG=android`
+2. `re/newos/160_stage_kernel.sh` (kernel, DTB, 52 modules, firmware)
+3. `re/newos/159_mesa_combined.sh` (combined Pi + Panfrost Mesa)
+4. `re/newos/161_install_hy450_tree.sh` (copies 1-3 and this tree into the AOSP checkout)
+5. `re/newos/162_aosp_build_hy450.sh` (`lunch aosp_hy450_tv-cp2a-userdebug`)
+6. `re/newos/163_make_usb_image.sh` (USB-stick image as a file)
+
+## Layout on the USB stick
+Our U-Boot has USB storage, ext4 and `distro_bootcmd` but no Android boot-image support, so `163` unpacks
+boot.img into an ext4 partition with `extlinux/extlinux.conf` (same kernel, DTB, ramdisk and cmdline):
+
+| GPT name | Contents |
+|---|---|
+| `hy450_boot` | ext4: extlinux.conf, Image, DTB, ramdisk (legacy-bootable flag) |
+| `hy450_system` | system.img (ext4) |
+| `hy450_vendor` | vendor.img (ext4) |
+| `hy450_metadata` | empty ext4, 16 MiB |
+| `hy450_userdata` | empty ext4, rest of the stick |
+
+`androidboot.boot_devices` lists the three H713 USB controllers, so `/dev/block/by-name/hy450_*` resolve on
+the stick. The eMMC is never written.
+
+## Notes
+- The wifi HAL only accepts known `BOARD_WLAN_DEVICE` names; `bcmdhd` is kept, the AIC8800 works through nl80211.
+- Every Panfrost static library needs `libsync` (`util/libsync.h` includes `android/sync.h`).
+- The AIC8800 driver opens its firmware by path; `modules.options` points `aic_fw_path` at `/vendor/etc/firmware/aic8800D80`.
+- First boot uses the mainline clock tables (CPU <= 1296 MHz, GPU 600 MHz); the HY450 stock points come later, after a soak test.
+
+Nothing here has run on the projector yet. The first boots are planned over USB FEL with the system on a
+USB stick.

@@ -91,7 +91,8 @@ Everything is indexed in [guide/README.md](guide/README.md). The raw, dated lab 
 | Mesa 26.3.1 Panfrost for Android 17 | 🔨 built |
 | Arm Mali kernel driver r47p0 and g29p1 ported to Linux 6.18 | 🔨 built |
 | 64-bit closed Mali driver for G31 + gralloc with mapper 5 | 📐 planned, sources picked |
-| Android 17 (AOSP, TV) | ⏳ compiling right now |
+| Android 17 (AOSP, TV) baseline (unmodified raspberry-vanilla TV template) | 🔨 built (4 h 27 min) |
+| Android 17 product `aosp_hy450_tv`: device tree, Android kernel config, Panfrost in Soong, Wi-Fi | ⏳ compiling right now |
 | First boot over USB (FEL, RAM only, eMMC untouched) | ⏳ waiting for a USB A-to-A cable |
 
 If everything lands, this will be the first H713 projector running Android 17, as far as we know. It isn't yet.
@@ -204,7 +205,11 @@ kernel you don't have, so we went around it:
    - The memory manager (gralloc) will speak the new **mapper 5** interface, with a tiny adapter so the
      2024 closed driver still finds its old mapper 4.
 4. **Android 17 (AOSP, Android TV).** Based on [raspberry-vanilla](https://github.com/raspberry-vanilla)'s
-   TV template. Compiling as we write this.
+   TV template, whose unmodified build already succeeds here. Our product `aosp_hy450_tv` is 64-bit only
+   and low-RAM, runs the mainline 6.18 kernel with an Android config fragment, draws with Mesa Panfrost
+   (regenerated as Soong modules next to the Pi drivers) and boots from a USB stick so the eMMC is never
+   touched. Device tree and build order: [`mods/android-hy450/`](mods/android-hy450/README.md). Its first
+   full build is running now.
 
 Plan, status and dead ends: [`docs/own-os.md`](docs/own-os.md) and [`ROADMAP.md`](ROADMAP.md).
 
@@ -229,7 +234,8 @@ docs/            The raw research notebook and dated log (start at docs/wiki-ind
 re/              Reverse-engineering scripts and reports, one folder per topic
 device-audit/    Read-only scripts we ran on the device (adb)
 mods/            Everything that changes the device: apps, Magisk module, kernel modules,
-                 GPU driver ports, mainline board profile, OTA tooling
+                 GPU driver ports, mainline board profile, OTA tooling,
+                 Android 17 device tree (mods/android-hy450)
 ROADMAP.md       What's next
 SECURITY.md      How to report issues responsibly
 ```
