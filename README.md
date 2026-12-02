@@ -15,11 +15,20 @@ Research, fixes and a from-scratch Linux 6.18 / Android 17 port for the Magcubic
 
 </div>
 
+> [!WARNING]
+> **Own one of these? Turn the LED down before anything else.**
+> These projectors die of brown burn spots in the picture: the polariser film in front of the LCD slowly cooks
+> from heat *and* light. Lowering the LED current is what saves it, and the menu's brightness setting **does not
+> do that** (we measured: it drives a backlight control that isn't wired to the LED). The only way is a small
+> hole in the bottom of the case and a trimmer on the LED driver board, about 20 turns down.
+> Where to make the hole and how: **[guide/brightness-and-screen-burn.md](guide/brightness-and-screen-burn.md)**.
+
 ---
 
 ## Table of contents
 
 - [What this is](#what-this-is)
+- [The guide](#the-guide)
 - [Where we are](#where-we-are)
 - [The hall of shame](#the-hall-of-shame)
 - [About those residential proxies](#about-those-residential-proxies)
@@ -47,6 +56,26 @@ We bought one, took it apart in software, wrote everything down, and fixed what 
 that notebook: findings, scripts, patches, builds and the plan for where it goes next.
 
 None of the software work needs you to open the case. Some of it doesn't even need root.
+
+## The guide
+
+The full story, written for people rather than for us, lives in [`guide/`](guide/). Some highlights:
+
+| If you want to... | Read |
+|---|---|
+| keep your picture from burning | [Brightness and screen burn](guide/brightness-and-screen-burn.md) |
+| get the quick answers | [FAQ](guide/faq.md) |
+| see every hole we found | [Security findings](guide/security-findings.md) |
+| check whether your unit is renting out your internet | [Malware and residential proxies](guide/malware-and-residential-proxies.md) |
+| clean up the stock firmware | [Defanging the stock firmware](guide/defanging-stock-firmware.md) |
+| not brick it | [Backup and recovery](guide/backup-and-recovery.md) |
+| understand the boot chain and partitions | [Firmware internals](guide/firmware-internals.md) |
+| make it cooler or quieter | [Cooling and fan](guide/cooling-and-fan.md) and [Hardware](guide/hardware.md) |
+| follow the kernel and GPU work | [Reverse engineering](guide/reverse-engineering.md), [GPU drivers](guide/gpu-drivers.md), [Mainline Linux](guide/mainline-linux.md) |
+| follow the Android 17 build | [Android 17](guide/android-17.md) and [Roadmap and dead ends](guide/roadmap-and-dead-ends.md) |
+
+Everything is indexed in [guide/README.md](guide/README.md). The raw, dated lab notes behind it are in
+[`docs/`](docs/), with the day-by-day log in [`docs/log.md`](docs/log.md).
 
 ## Where we are
 
@@ -98,7 +127,7 @@ fixes are in [`docs/security.md`](docs/security.md) and [`docs/firmware-deep-div
 - An app store (`StoreOS`) with a server-controlled silent install / uninstall / auto-launch channel.
 - An ad SDK that pops ads on the Home key and the screensaver.
 - Telemetry that ships app usage, boot times, serial number and MAC address home.
-- A second updater, named `android.rockchip.update.service`, on an Allwinner device. Subtle.
+- A second updater, named `android.rockchip.update.service`, on an Allwinner device. It looks like a leftover Rockchip USB/SD update template rather than a network updater, but nobody bothered to remove it.
 
 **Housekeeping**
 - Security patch level 2022-02-05. The May 2022 fixes never arrived, nor did anything since.
@@ -184,14 +213,19 @@ Plan, status and dead ends: [`docs/own-os.md`](docs/own-os.md) and [`ROADMAP.md`
 - SoC: Allwinner H713 (marked H716), 4× Cortex-A53 up to 1.512 GHz, Mali-G31 MP1 at 700 MHz, 2 GB DDR3.
 - Panel: 4.5" LCD, LED light source, single 97×94×33 mm 12 V blower (EASTRUI DB10033L12L-P).
 - **LCD burn spots** are the known killer of these units. The cause is the polariser film on the heat
-  glass, cooked by heat *and* light. The community fix is a small hole in the bottom and a trimmer
-  turned down about 20 turns. Exact position, cooling mods and fan research: [`docs/hardware.md`](docs/hardware.md).
-- Overclocking: don't bother. The chip family barely tolerates its own top speed; details in the same page.
+  glass, cooked by heat *and* light. The menu brightness doesn't touch the LED current; the only fix is a
+  small hole in the bottom and the LED driver's trimmer turned down about 20 turns (≈ −30 % light, ~72 W
+  at the wall). Exact position and procedure: [`guide/brightness-and-screen-burn.md`](guide/brightness-and-screen-burn.md).
+- The fan is a fixed-speed 12 V blower switched together with the LED. Its stall guard only powers the unit
+  off during boot; once Android is up, a dead fan gets logged and ignored. No software fan control, and no quieter-but-stronger drop-in exists in this size:
+  [`guide/cooling-and-fan.md`](guide/cooling-and-fan.md).
+- Overclocking: don't bother. The chip family barely tolerates its own top speed: [`guide/hardware.md`](guide/hardware.md).
 
 ## Repository layout
 
 ```
-docs/            The research notebook (start at docs/wiki-index.md)
+guide/           Readable guides, one page per topic (start at guide/README.md)
+docs/            The raw research notebook and dated log (start at docs/wiki-index.md)
 re/              Reverse-engineering scripts and reports, one folder per topic
 device-audit/    Read-only scripts we ran on the device (adb)
 mods/            Everything that changes the device: apps, Magisk module, kernel modules,
@@ -205,7 +239,7 @@ private signing keys, and anything that identifies our unit.
 
 ## Using any of this
 
-Read [`docs/`](docs/) first. Seriously. A few rules we follow and you should too:
+Read [`guide/`](guide/) first, starting with the [FAQ](guide/faq.md) and [backup and recovery](guide/backup-and-recovery.md). Seriously. A few rules we follow and you should too:
 
 - **Make a full eMMC backup before changing anything.** It holds your HDCP keys and serial number, and
   nobody can give them back.

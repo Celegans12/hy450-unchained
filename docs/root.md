@@ -1,10 +1,13 @@
 # Root
 
-## Plan (not started)
+## Status (2026-12-02)
+**Done 2026-11-30, cable-free:** root came via our own OTA v2 (Magisk-patched boot), installed by Guard through update_engine; the eMMC node is now 0660 (hardening module). The plan below is kept as history.
+
+## Original plan (superseded)
 1. **Backup.** Done, see backup.md.
 2. **Get a USB-A↔A cable, then prove recovery:**
    - `adb reboot bootloader` → `fastboot devices` / `getvar all` → `fastboot reboot`.
-   - FEL: hold Vol+ on the remote, or the pinhole above HDMI. The PC should see USB `1f3a:efe8`.
+   - FEL: the pinhole/button above HDMI. The PC should see USB `1f3a:efe8`. **Do NOT press HOME or VOL+ on the remote at power-on: 3 presses within 3 s factory-reset the unit and wipe /data (re/bootloader/REPORT.md correction 2, 2026-12-01).**
 3. Install Magisk (v31.1, official GitHub) and patch `boot_a` with **default options**. Leave "Recovery mode" off, and don't patch vbmeta.
 4. Test with `fastboot boot magisk_patched.img`. Allwinner support for this is unconfirmed.
 5. Flash with `fastboot flash boot_a`, then verify `su -c id`.

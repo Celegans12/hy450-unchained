@@ -1,6 +1,6 @@
 # Custom firmware: discussion and plan
 
-Status: **decided 2026-11-30: hardened Android** (keep Android and the projector features; no mainline Linux for now). Nothing built yet.
+Status: **decided 2026-11-30: hardened Android** (keep Android and the projector features). **Superseded 2026-12-02:** the long-term track is now our own Android 17 on mainline Linux 6.18 (see own-os.md); the hardened stock Android here stays the daily system until that boots.
 
 ## Hardened Android roadmap
 1. **No-flash fixes (now, no cable):** a system-signed helper app (public platform test key) plus a WebView fix (see below). Disable the 2nd updater `android.rockchip.update.service`. Block hosts.
@@ -27,7 +27,7 @@ Status: **decided 2026-11-30: hardened Android** (keep Android and the projector
 - The device accepts any OTA signed with the **public AOSP testkey**, and system apps signed with the **public platform test key**.
 - AVB is not enforced. Separately from the OTA path, we can write partitions with fastboot/FEL once we have the cable.
 - We have byte-exact stock images plus a verified rebuild of the 20250523 firmware, and working tools to unpack and repack ext4/super/payloads.
-- A/B updates write to the inactive slot. Caveat: there are **no automatic fallback try-counters** [S: visorcraft], so a bad build means recovery by cable.
+- A/B updates write to the inactive slot. Caveat: visorcraft said there are no automatic fallback try-counters; **U-Boot code shows they exist** (see further down), but a build that boots and is marked successful while broken still needs recovery by cable.
 
 ## Ways in, from least to most work
 | # | Approach | What it fixes | Effort | Risk |

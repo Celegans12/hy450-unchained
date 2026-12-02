@@ -20,7 +20,7 @@ This page covers four offline studies of the verified July firmware files. None 
   - `reboot bootloader`: sunxi fastboot. Flashing is allowed while secure = 0, even though the device reports "locked".
   - `reboot efex`: USB burn mode for PhoenixSuit.
   - `reboot uboot`: stops at the U-Boot prompt, which looks like a hang without a UART.
-  - Misc commands work the same way. There are no key combos in the DT.
+  - Misc commands work the same way. There are no key combos in the DT. **Correction (re/bootloader/REPORT.md corrections 1-2): U-Boot itself acts on HOME/VOL+ x3 at power-on (factory reset, wipes /data) and on a USB-stick update at power-on.**
 - **UART0 = PH0 (TX) / PH1 (RX), 115200.** To abort autoboot with bootdelay=0, hold `s` at power-on (three are needed). On boot0, `2` enters FEL. The physical pads are not located yet.
 - **burnboot** (the OTA custom step) writes:
   - boot0 → 0x20000 then 0x2000
@@ -38,12 +38,12 @@ This page covers four offline studies of the verified July firmware files. None 
 - **Fan watchdog:** powers the device off when the fan should run but its tach reads too slow (about 8 s). This is the only thermal protection, because there is no NTC. **Corrected 2026-12-02:** `fan2power=0` (lamp + fan off, used by the screen-off screensaver) sets a flag that pauses this watchdog, so it does not power off.
 - **Focus motor:** `motor_ctrl_no_limit` and `motor_ctrl_time` bypass the end-stop (commands 8/9 do not; corrected 2026-12-02, vendor-driver-source.md).
 - **Thermal:** the 80 °C trip has nothing bound to it. **CPU and GPU throttling only starts at 105 °C** (critical 115 °C). Trips are writable at runtime (`THERMAL_WRITABLE_TRIPS`).
-  - OPPs: 1.2 GHz at 1.00 V, 1.392 GHz at 1.10 V.
+  - OPPs: corrected by measurement 2026-12-02 (hardware.md): 1200 MHz at 0.96 V ... 1512 MHz at 1.10 V; 1392 MHz is not offered.
   - GPU DVFS is off.
 - **GPU:** Mali-G31, `mali_kbase.ko` **r20p0-01rel0** (UK 11.17, circa 2019), `/dev/mali0` 0666.
   - Unpatched against bugs exploited in the wild: CVE-2021-28663, CVE-2021-28664, CVE-2022-38181, CVE-2023-4211 (version ranges per ARM advisories) [I-high].
   - Any installed app can reach it.
-- **Kernel config:** SELinux is enforced by the user-build init, despite the `androidboot.selinux=permissive` cmdline (from vendor_boot) [I strong].
+- **Kernel config:** SELinux: **measured permissive** (the `androidboot.selinux=permissive` cmdline from vendor_boot wins; the earlier "enforced by user-build init" inference was wrong).
   - MODULE_SIG off, MODVERSIONS on, 10,290 symbol CRCs available. **Our own .ko modules are feasible.**
   - ftrace is exported, so hot-patching is possible.
   - Build without stack protector, or with the per-task SSP plugin.
@@ -74,7 +74,7 @@ This page covers four offline studies of the verified July firmware files. None 
   - `/oem/etc/grant_permission_apps.ini` etc. grant permissions silently.
   - `persist.vendor.dbgserver=1` starts a root TCP debug server.
 - **More root paths:** `systemmixservice` (root binder `softwinner.systemmix`: getFileData/putFileData on any file, setproperty, mount).
-- **Unprotected broadcast `com.htc.set_fan_power`** lets any app cut the fan [I], and the device then powers off.
+- **Unprotected broadcast `com.htc.set_fan_power`** lets any app cut the fan [I]. Correction 2026-12-02 (vendor-driver-source.md): `fan2power=0` also pauses the stall watchdog, so the device does **not** power off; the fan just stops while the LED keeps heating.
 - **Sound trigger stub (:14035):** the audio HAL doesn't link it, but the VINTF manifest declares it. Remove both or keep the firewall.
 - **Usable features:**
   - lip-sync `spk_delay`/`owa_delay`, 7-band EQ, `avc_*` (AudioManager.setParameters)

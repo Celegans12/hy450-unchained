@@ -60,7 +60,7 @@ Ranking = value for the user vs risk vs effort. [C] confirmed in code/data, [S] 
   AOSP-signed, so Google's would not apply anyway [C].
 - GSI / Android 12–16: other H713 units reach only a blank screen (vendor HWC); projector framework lost.
   lineage-on-magcubic targets sun50iw15p1 (L018), not ours [S, 2026-12-01].
-- Mainline Linux: our board (h716m/HY450) unsupported; loses Android apps/DRM.
+- ~~Mainline Linux: our board (h716m/HY450) unsupported; loses Android apps/DRM.~~ Overtaken 2026-12-02: we wrote our own HY450 board profile and run Android 17 on top of mainline 6.18 (own-os.md).
 - Dynamic GPU clock, new AIC8800 firmware/driver (measured 2026-12-02), MEMC (absent), LED dimming
   (hardware), wake-on-LAN (no Ethernet), status LEDs (no DT node).
 

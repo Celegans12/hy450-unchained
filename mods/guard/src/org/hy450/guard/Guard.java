@@ -17,10 +17,10 @@ public final class Guard {
 
     /** Packages kept disabled (pm disable-user equivalent). Re-enable via `pm enable <pkg>` after uninstalling Guard. */
     static final String[] BLOCK = {
-        "com.htc.storeos",                 // BADBOX-family silent-install dropper
+        "com.htc.storeos",                 // app store with a server-driven silent install channel (no BADBOX code found)
         "com.htc.htcotaupdate",            // vendor OTA updater (plain HTTP, triplesai)
         "android.rockchip.update.service", // second, disguised updater
-        "com.htc.expandsdk",               // remote plugin loader
+        "com.htc.expandsdk",               // vendor SDK (re/malware/REPORT.md: no plugin loader found)
         "com.htc.eventuploadservice",      // telemetry uploader
         "com.htc.closedialog",
         "com.hy.storeos",                  // renamed variants seen on HY450 Max

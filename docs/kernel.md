@@ -31,7 +31,7 @@
 - **Mainline Linux 6.18 LTS with full H713 support exists, under GPL-2.0:**
   - [well0nez/allwinner-h713-linux](https://github.com/well0nez/allwinner-h713-linux) (STATUS snapshot 2026-10-23; forks: YuujiLab, minpeter)
   - [cstenger/allwinner-h713-mainline](https://github.com/cstenger/allwinner-h713-mainline) (6.18.38, arm64 + cedrus video decoding, 2026-07)
-  - Working on verified boards (HY310, HY300PRO-G-EU, L018):
+  - Working on verified boards (HY310, HY300PRO-G-EU, L018 per the 2026-10 snapshot; own-os.md lists HY310, HY200-QZ713DF-A1, L018 at HEAD efc7719 2026-11-23, which is newer):
     - display/MIPS projector pipeline, ARM-MIPS IPC
     - keystone (SC7A20 tilt sensor), focus motor
     - AIC8800 Wi-Fi, Bluetooth, IR, HDMI-in (with HDCP)

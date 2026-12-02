@@ -23,7 +23,7 @@
 - **No published HY450 cooling mod with measurements was found.** No Noctua/MagLev swap or heatsink mod is documented for this family.
 - **Closest hard data (HY310 board, well0nez/allwinner-h713-linux docs/hardware.md, Sep–Oct 2026):**
   - one fan, 3-wire, **no speed control**, switched on/off by GPIO PB5 together with the panel backlight
-  - **tach on PH17 (~4860 RPM). No thermistor: a stalled or slow tach = the device powers off.** An unused pwm1 pin (PH18) exists.
+  - **tach on PH17 (~4860 RPM). No thermistor. A stalled or slow tach (<1000 rpm for >8 s) powers the device off only before boot-complete; after boot it only logs and sends a uevent whose receiver is disabled (vendor-driver-source.md, 2026-12-02).** An unused pwm1 pin (PH18) exists.
 - **HY300: the fan is a blower** on locating pins (4PDA snippets). HY450 fan count and size are **unknown**. A Polish disassembly video, "Projektor Led Magcubic HY450 Budowa wewnętrzna" (youtube Ul33XGpRXnA), would show them.
 - **Noise:** HY450 47.2 dB (Smart Home Hookup 2024), HY450C >50 dB, constant speed (laurentwillen 2026). Power draw HY450C ~111 W.
 - **Heat effects:**

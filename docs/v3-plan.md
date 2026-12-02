@@ -86,7 +86,7 @@ Order, each step gated on the one before:
    - **Independent review (2026-12-01):** nothing that can oops or hang, nothing that breaks legit callers in audit mode. Fixed after review: input check now matches the vendor parser exactly (base 10, no trimming); write barrier before the prj pointer swaps; audit records aggregated per device+process (pgoff range, max length) so the 256-entry table doesn't fill; limits read and written under the lock. Checked [C]: sunxi-ve and google-ve reference their fops only in probe (`cdev_init`), so the guarded copy cannot break fd identity checks.
    - **Next:** load by hand (`device-test.sh hello`, then `fix`), use the projector normally (video, HDMI, keystone, casting) and read `/proc/hy450fix` to set the limits. Then load from the Magisk module's post-fs-data.
 3. **Patched Mali kbase** (r38p2 + 4 CVE fixes + FMODE_UNSIGNED_OFFSET + rebuilt sunxi glue). Must load before SurfaceFlinger, so it needs an early hook (Magisk `overlay.d` init rc in init_boot, or vendor image in our OTA). Test plan: insmod by hand from adb with SurfaceFlinger stopped first, reboot reverts.
-4. **OTA-level changes** (our signed OTA, slot B via update_engine only): vendor_boot cmdline (drop `selinux=permissive`, add `init_on_free=1`), dtbo (CPU 1392 MHz cap, thermal trip, GPU dvfs), env bootdelay.
+4. **OTA-level changes** (our signed OTA, slot B via update_engine only): vendor_boot cmdline (drop `selinux=permissive`, add `init_on_free=1`), dtbo (thermal trip, GPU dvfs; the 1392 MHz cap was dropped: 1392 is not offered on this unit), env bootdelay.
 
 ## Module v1.3 — built, not installed (2026-12-01)
 `mods/hardening-module/HY450-Hardening-v1.3.zip` (build.sh). Install with Magisk when the projector is back; v1.2 is replaced in place.

@@ -11,10 +11,12 @@ SRC, DST = sys.argv[1], sys.argv[2]
 # (source glob relative to SRC, destination prefix) -- first match wins; DENY checked before.
 ALLOW = [
     ('wiki/*.md', 'docs/'),
+    ('public/**/*.md', ''),   # hand-written public pages (guide/, ...): published without the 'public/' prefix
     ('re/*/REPORT.md', 're/'), ('re/*/*.md', 're/'),
-    ('re/**/*.sh', 're/'), ('re/**/*.py', 're/'), ('re/**/*.java', 're/'),   # .java only our Ghidra scripts
+    ('re/**/*.sh', 're/'), ('re/**/*.py', 're/'), ('re/vendor-drivers/ghidra/*.java', 're/'),  # our Ghidra scripts only
     ('re/selinux/*.draft', 're/'),
-    ('device-audit/*.sh', 'device-audit/'),
+    ('device-audit/*.sh', 'device-audit/'), ('device-audit/*.py', 'device-audit/'), ('device-audit/*.ps1', 'device-audit/'),
+    ('mods/kernel/*.py', 'mods/'),
     ('mods/firmware/*.sh', 'mods/'), ('mods/firmware/*.py', 'mods/'), ('mods/firmware/*.md', 'mods/'),
     ('mods/guard/*.sh', 'mods/'), ('mods/guard/AndroidManifest.xml', 'mods/'), ('mods/guard/src/**', 'mods/'),
     ('mods/guard/stubs/**', 'mods/'), ('mods/guard/res/**', 'mods/'),
@@ -34,10 +36,10 @@ ALLOW = [
 ]
 DENY = ['backup*', '*/keys/*', 'mods/keys/**', 'KEY-BACKUP*', 'ota/**', 'downloads/**', 'quarantine/**',
         'vendor-fw/**', 'sitecopy/**', 're/malware/src/**', 're/malware/apk*/**', 're/malware/jadx*/**',
-        're/vendor-apps/src/**', 're/vendor-apps/**/*.java', 're/vendor-drivers/src-*/**', 're/vendor-drivers/out/**',
+        're/malware/work/**', 're/vendor-apps/src/**', 're/vendor-apps/**/*.java', 're/vendor-drivers/src-*/**', 're/vendor-drivers/out/**',
         '*.zip', '*.apk', '*.idsig', '*.ko', '*.img', '*.bin', '*.fex', '*.dtb', '*.tar.xz', '*.so', '*.dis', '*.jar']
 TEXT = {'.md', '.sh', '.py', '.java', '.c', '.h', '.xml', '.prop', '.rc', '.ini', '.txt', '.patch', '.dts', '.dtsi',
-        '.config', '.env', '.its', '', '.draft', '.kl'}
+        '.config', '.env', '.its', '', '.draft', '.kl', '.ps1'}
 
 REDACT = [
     (re.compile(r'HYTY\d{12}'), 'HYTY************'),                      # unit serial
@@ -74,6 +76,8 @@ for root, dirs, files in os.walk(SRC):
         rule = next((r for r in ALLOW if match(rel, r[0])), None)
         if not rule: continue
         out_rel = rel[len('wiki/'):] if rel.startswith('wiki/') else rel
+        if rel.startswith('public/'):
+            out_rel = rel[len('public/'):]
         if rel.startswith('wiki/'):
             out_rel = 'docs/' + ('wiki-index.md' if f == 'README.md' else f)
         src_path, dst_path = os.path.join(root, f), os.path.join(DST, out_rel)

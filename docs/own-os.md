@@ -392,7 +392,7 @@ Scripts `re/newos/119..122`; sources in WSL `~/build/h713/gralloc/{rk-lineage,rk
 
 ### Local Android 17 tree (started 2026-12-02) [C]
 - C: freed by the user to 466 GB, so the build runs locally in WSL (faster first build, incremental rebuilds; Colab
-  stays as backup). Host: i9-11900H 8C/16T, WSL 24 GB RAM + 16 GB swap (`.wslconfig`), NVMe.
+  stays as backup). Host: i9-11900H 8C/16T, WSL 24 GB RAM + 48 GB swap (`.wslconfig`; raised from 16 GB after the 2026-12-02 OOM), NVMe.
 - Packages (`re/newos/134_aosp_deps.sh`, as root): AOSP Ubuntu list + git-lfs + raspberry-vanilla extras (dosfstools,
   e2fsprogs, fdisk, kpartx, mtools, rsync) + bc/cpio/lz4/libssl-dev. `repo` 2.71 in `~/bin` (`135`), generic git
   identity "hy450 builder <builder@localhost>".
@@ -401,7 +401,7 @@ Scripts `re/newos/119..122`; sources in WSL `~/build/h713/gralloc/{rk-lineage,rk
   (25 projects removed). Sync (`137`): `repo sync -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync`,
   log `~/aosp17/sync.log`, started 14:36.
 - Next: baseline `lunch aosp_rpi5_tv-cp2a-userdebug` build to prove the toolchain (`make bootimage systemimage
-  vendorimage -j12`), then fork the TV product into `device/magcubic/hy450` (our 6.18 kernel/DTB, Mesa Panfrost
+  vendorimage -j10`), then fork the TV product into `device/magcubic/hy450` (our 6.18 kernel/DTB, Mesa Panfrost
   first, gralloc/minigbm, drm_hwcomposer).
 
 ## First HY450 test build (2026-12-02) [C]
