@@ -500,3 +500,16 @@ Checked in the output and in source (no device needed):
 - USB-stick image: `re/newos/163_make_usb_image.sh` -> `~/build/h713/hy450-usb.img` (6 GiB sparse, 5 ext4 partitions verified).
 
 Open for the first boot: whether U-Boot's distro_bootcmd picks the stick (USB is scanned after mmc; the stock eMMC has no extlinux, so it should fall through), ttyS1 = UART1 for BT, SELinux labels (rpi5 ones are wrong for us, permissive for now), audio card names, HDMI-in, keystone.
+
+### First-boot command: FEL + boot script, eMMC never scanned (2026-12-03) [C config, not run]
+Our U-Boot boots `fel mmc_auto usb0 pxe dhcp` in that order. Plain `distro_bootcmd` would probe the stock eMMC
+(`mmc_auto`) before the stick, and both U-Boot builds have `CONFIG_EFI_VARIABLE_FILE_STORE=y` (UEFI variables are
+saved to `ubootefi.var` on a FAT partition; the stock eMMC has FAT partitions). The test build's own environment is
+RAM-only. To make the first boots provably eMMC-free, `re/newos/165_fel_usb_bootscript.sh` builds a U-Boot script
+(`~/build/h713/hy450-usb.scr`). U-Boot's `fel` entry runs it first. It boots `extlinux.conf` from the first USB
+disk that has one and powers off otherwise, so `mmc_auto` is never reached. User command (projector in FEL mode):
+
+    sunxi-fel -v -p uboot u-boot-sunxi-with-spl-hy450test.bin write 0x43100000 hy450-usb.scr
+
+The kernel (21 MB at 0x40080000) ends well below 0x43100000. Later idea: build the test U-Boot without
+`EFI_VARIABLE_FILE_STORE` (or with `boot_targets` = `fel usb0`) so even a script-less FEL boot can't touch the eMMC.

@@ -18,6 +18,7 @@ Wi-Fi/BT driver from `build.sh aic8800`) and the AIC8800D80 SDIO firmware from t
 4. `re/newos/161_install_hy450_tree.sh` (copies 1-3 and this tree into the AOSP checkout)
 5. `re/newos/162_aosp_build_hy450.sh` (`lunch aosp_hy450_tv-cp2a-userdebug`)
 6. `re/newos/163_make_usb_image.sh` (USB-stick image as a file)
+7. `re/newos/165_fel_usb_bootscript.sh` (U-Boot script for the FEL boot: boots the stick, never scans the eMMC)
 
 ## Layout on the USB stick
 Our U-Boot has USB storage, ext4 and `distro_bootcmd` but no Android boot-image support, so `163` unpacks

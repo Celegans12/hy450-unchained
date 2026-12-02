@@ -379,7 +379,7 @@ Our working notes, unedited:
   projector features do
 - Scripts: [re/newos/](../re/newos/) (`129`..`133` Colab, `134`..`139` host setup and sync, `140` baseline build,
   `141` OOM check, `142` build status, `119`..`122` gralloc research, `148`..`151` Android kernel config and
-  build, `152`..`159` Mesa as Soong modules, `160`..`164` staging, install, product build and the USB-stick image)
+  build, `152`..`159` Mesa as Soong modules, `160`..`165` staging, install, product build, the USB-stick image and the FEL boot script)
 - GPU work: [mods/gpu-android/](../mods/gpu-android/), [mods/kernel/](../mods/kernel/)
 
 External (read 2026-12-02 unless noted):
