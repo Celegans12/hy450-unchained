@@ -1,0 +1,2 @@
+# aosp_hy450_tv (Panfrost): never load the closed Mali kernel driver
+blocklist bifrost_kbase

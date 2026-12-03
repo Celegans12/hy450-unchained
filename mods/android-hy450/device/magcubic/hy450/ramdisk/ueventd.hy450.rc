@@ -19,3 +19,6 @@ modalias_handling enabled
 
 # zram
 /sys/block/zram0  comp_algorithm  0660  root  system
+
+# Mali kbase (aosp_hy450_tv_mali)
+/dev/mali0                      0666   system     graphics

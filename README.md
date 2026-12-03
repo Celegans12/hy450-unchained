@@ -90,7 +90,7 @@ Everything is indexed in [guide/README.md](guide/README.md). The raw, dated lab 
 | Mainline Linux 6.18.38 kernel + U-Boot + device tree for the HY450 | 🔨 built, not booted yet |
 | Mesa 26.3.1 Panfrost for Android 17 | 🔨 built |
 | Arm Mali kernel driver r47p0 and g29p1 ported to Linux 6.18 | 🔨 built |
-| 64-bit closed Mali driver for G31 + gralloc with mapper 5 | 📐 planned, sources picked |
+| 64-bit closed Mali driver for G31 + gralloc with mapper 5 | 🔨 built as a second Android 17 product (`aosp_hy450_tv_mali`); not booted yet |
 | Android 17 (AOSP, TV) baseline (unmodified raspberry-vanilla TV template) | 🔨 built (4 h 27 min) |
 | Android 17 product `aosp_hy450_tv`: device tree, Android kernel config, Panfrost in Soong, Wi-Fi | ✅ first full build done (boot/system/vendor images + USB-stick image); not booted yet |
 | First boot over USB (FEL, RAM only, eMMC untouched) | ⏳ waiting for a USB A-to-A cable |
@@ -202,8 +202,10 @@ kernel you don't have, so we went around it:
      there are very few) and settled on Rockchip's **g15p0**. Its kernel half, **Arm kbase g29p1**, is
      ported to 6.18 here, with a fix for a clock quirk that would have pushed the GPU's bus clock up to
      GPU speed.
-   - The memory manager (gralloc) will speak the new **mapper 5** interface, with a tiny adapter so the
-     2024 closed driver still finds its old mapper 4.
+   - The memory manager is Arm's own reference gralloc for Mali-G31 (Apache-2.0), speaking the new
+     **mapper 5**. A tiny adapter of ours lets the 2024 closed driver still find its old mapper 4, which
+     Android 17 no longer serves; both mappers live in one library so they agree on every buffer.
+     The closed binary itself is not in this repo: you bring your own copy and a script prepares it.
 4. **Android 17 (AOSP, Android TV).** Based on [raspberry-vanilla](https://github.com/raspberry-vanilla)'s
    TV template, whose unmodified build already succeeds here. Our product `aosp_hy450_tv` is 64-bit only
    and low-RAM, runs the mainline 6.18 kernel with an Android config fragment, draws with Mesa Panfrost

@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 hy450-unchained
+//
+// Closed Mali-G31 userspace for the aosp_hy450_tv_mali product (installed as vendor/magcubic/hy450-mali by
+// re/newos/161). libGLES_mali.so is NOT in this repository: it is Rockchip's RK3326 g15p0 build (Android 14,
+// arm64, "Bifrost-g15p0-01eac0", requests kernel UK 11.36), prepared locally by re/newos/166_mali_blob_prep.py,
+// which only renames its NEEDED mapper@4.0 entry to our adapter libhy450_mapper4. Kernel side: bifrost_kbase.ko
+// (g29p1, UK 11.46). One file serves GLES (egl/), Vulkan (hw/vulkan.mali.so, HMI) and OpenCL.
+
+soong_namespace {
+    imports: ["device/magcubic/hy450"],  // libhy450_mapper4
+}
+
+cc_prebuilt_library_shared {
+    name: "libGLES_mali",
+    vendor: true,
+    relative_install_path: "egl",
+    compile_multilib: "64",
+    srcs: ["libGLES_mali.so"],
+    strip: {
+        none: true,
+    },
+    // The blob was built against graphics.common V4; libgralloctypes and allocator V2 here use common V7, and Soong
+    // refuses two versions of one aidl_interface anywhere in a module's dependency graph (`required` included).
+    // common-V4-ndk is installed by libhy450_mali_v4deps (listed in device.mk, not linked from here), and the ELF
+    // check (NEEDED == shared_libs) is off. The V4 types the blob passes to libgralloctypes (PlaneLayout, Rect,
+    // ExtendableType) are unchanged up to V7.
+    check_elf_files: false,
+    shared_libs: [
+        "android.hardware.graphics.allocator-V2-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libcutils",
+        "libdmabufheap",
+        "libgralloctypes",
+        "libhardware",
+        "libhidlbase",
+        "libhy450_mapper4",
+        "liblog",
+        "libnativewindow",
+        "libutils",
+        "libutilscallstack",
+        "libz",
+    ],
+}
+
+// Vulkan HAL: the loader opens /vendor/lib64/hw/vulkan.<ro.hardware.vulkan>.so (vendor.prop sets "mali").
+install_symlink {
+    name: "vulkan.mali.symlink",
+    vendor: true,
+    installed_location: "lib64/hw/vulkan.mali.so",
+    symlink_target: "/vendor/lib64/egl/libGLES_mali.so",
+}
+
+// OpenCL ICD-less use: apps that link libOpenCL.so directly.
+install_symlink {
+    name: "libOpenCL.mali.symlink",
+    vendor: true,
+    installed_location: "lib64/libOpenCL.so",
+    symlink_target: "/vendor/lib64/egl/libGLES_mali.so",
+}
+
+// Installs the V4-era AIDL libraries the blob loads (see libGLES_mali). Empty on purpose: a separate module keeps
+// common V4 out of libGLES_mali's dependency graph.
+cc_library_shared {
+    name: "libhy450_mali_v4deps",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["v4deps.c"],
+    shared_libs: [
+        "android.hardware.graphics.common-V4-ndk",
+    ],
+}

@@ -22,7 +22,9 @@ Rough order. Dates are when things happened, not promises.
 - [x] USB-stick image script (GPT by name, extlinux boot partition for our U-Boot)
 - [x] First full `aosp_hy450_tv` build (2026-12-02)
 - [ ] First boot on the projector (FEL + USB stick)
-- [ ] gralloc with mapper 5 + in-process mapper 4 adapter for the closed driver
+- [x] gralloc with mapper 5 + in-process mapper 4 adapter for the closed driver (Arm r54p3 gralloc, 2026-12-03)
+- [x] Closed-driver Android 17 product `aosp_hy450_tv_mali` builds (2026-12-03)
+- [ ] Boot the closed-driver image after the Panfrost one
 
 ## Next
 - [ ] First boot over USB FEL into RAM (eMMC untouched); prove 2 GB DRAM, panel, HDMI-in, Wi-Fi, IR

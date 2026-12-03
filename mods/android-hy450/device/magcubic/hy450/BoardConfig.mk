@@ -39,6 +39,9 @@ BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/4101000.usb,soc/4101400.usb,soc/4200000.usb,soc/4200400.usb,soc/4300000.usb,soc/4300400.usb
 BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/modules/*.ko)
 BOARD_VENDOR_KERNEL_MODULES_LOAD := sun50i-h713-afbd panfrost aic8800_bsp aic8800_fdrv
+# Panfrost and the closed Mali kbase both match "arm,mali-bifrost", and ueventd loads drivers by modalias:
+# each product blocks the other one (hy450m/BoardConfig.mk swaps both lines for the Mali product).
+BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE := $(DEVICE_PATH)/modules.blocklist.panfrost
 # aic8800 reads its firmware from a fixed path (no request_firmware): point it at the vendor copy
 BOARD_VENDOR_KERNEL_MODULES_OPTIONS_FILE := $(DEVICE_PATH)/modules.options
 

@@ -11,6 +11,15 @@ pgrep -f "soong_ui|ninja .*aosp17|out/soong" >/dev/null && { echo "an AOSP build
 mkdir -p $A/device/magcubic
 rsync -a --delete $P/device/magcubic/hy450/ $A/device/magcubic/hy450/
 rsync -a --delete $H/hy450-kernel/ $A/device/magcubic/hy450-kernel/
+# Mali product: board dir (separate out/), vendor package + the locally prepared blob (166, never published)
+rsync -a --delete $P/device/magcubic/hy450m/ $A/device/magcubic/hy450m/
+mkdir -p $A/vendor/magcubic/hy450-mali
+rsync -a --delete --exclude libGLES_mali.so $P/vendor-mali/ $A/vendor/magcubic/hy450-mali/
+if [ -f $H/mali-vendor/libGLES_mali.so ]; then
+  cp $H/mali-vendor/libGLES_mali.so $A/vendor/magcubic/hy450-mali/
+else
+  echo "no $H/mali-vendor/libGLES_mali.so (run re/newos/166): the Mali product will not build"
+fi
 echo "device: $(find $A/device/magcubic -type f | wc -l) files"
 
 M=$A/external/mesa3d-rpi; G=$H/n2s-aosp/external/mesa3d-rpi

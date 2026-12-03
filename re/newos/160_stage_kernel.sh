@@ -16,6 +16,10 @@ cp $T/.config $O/config-6.18.38-android
 # AIC8800 Wi-Fi/BT (build.sh aic8800 against this same kernel tree) + the SDIO D80 firmware from the pinned tarball
 for m in aic8800_bsp aic8800_fdrv aic8800_btlpm; do cp $M/out/modules/$m.ko $O/modules/; done
 [ "$(modinfo -F vermagic $O/modules/aic8800_fdrv.ko)" = "$(modinfo -F vermagic $O/modules/panfrost.ko)" ] || { echo "aic8800 vermagic mismatch"; exit 1; }
+# Closed Mali kbase g29p1 built against this Android kernel tree (mods/kernel/mali/build-g29p1-mainline.sh);
+# loaded only by aosp_hy450_tv_mali (each product blocklists the other GPU driver)
+cp <project>/mods/kernel/mali/out-g29p1-android/bifrost_kbase.ko $O/modules/
+[ "$(modinfo -F vermagic $O/modules/bifrost_kbase.ko)" = "$(modinfo -F vermagic $O/modules/panfrost.ko)" ] || { echo "bifrost_kbase vermagic mismatch"; exit 1; }
 mkdir -p $O/firmware
 tar xzf $M/cache/aic8800-*.tar.gz -C $O/firmware --strip-components=5 --wildcards '*/src/SDIO/driver_fw/fw/aic8800D80/*'
 ls $O/firmware/aic8800D80

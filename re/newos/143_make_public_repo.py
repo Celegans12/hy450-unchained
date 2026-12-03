@@ -40,7 +40,8 @@ DENY = ['backup*', '*/keys/*', 'mods/keys/**', 'KEY-BACKUP*', 'ota/**', 'downloa
         're/malware/work/**', 're/vendor-apps/src/**', 're/vendor-apps/**/*.java', 're/vendor-drivers/src-*/**', 're/vendor-drivers/out/**',
         '*.zip', '*.apk', '*.idsig', '*.ko', '*.img', '*.bin', '*.fex', '*.dtb', '*.tar.xz', '*.so', '*.dis', '*.jar']
 TEXT = {'.md', '.sh', '.py', '.java', '.c', '.h', '.xml', '.prop', '.rc', '.ini', '.txt', '.patch', '.dts', '.dtsi',
-        '.config', '.env', '.its', '', '.draft', '.kl', '.ps1', '.mk', '.bp', '.rs', '.options', '.hy450'}
+        '.config', '.env', '.its', '', '.draft', '.kl', '.ps1', '.mk', '.bp', '.rs', '.options', '.hy450',
+        '.panfrost', '.mali'}  # modules.blocklist.panfrost / .mali (device tree)
 
 REDACT = [
     (re.compile(r'HYTY\d{12}'), 'HYTY************'),                      # unit serial

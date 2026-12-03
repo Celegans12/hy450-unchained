@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 hy450-unchained
+
+// IMapper 4.0 getService() for the closed Mali library on Android 17 (see hy450_mapper4.cpp).
+cc_library_shared {
+    name: "libhy450_mapper4",
+    vendor: true,
+    srcs: ["hy450_mapper4.cpp"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    shared_libs: [
+        "android.hardware.graphics.mapper@4.0",
+        "libhidlbase",
+        "liblog",
+        "libutils",
+        "libdl",
+    ],
+}

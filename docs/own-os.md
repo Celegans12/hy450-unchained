@@ -513,3 +513,46 @@ disk that has one and powers off otherwise, so `mmc_auto` is never reached. User
 
 The kernel (21 MB at 0x40080000) ends well below 0x43100000. Later idea: build the test U-Boot without
 `EFI_VARIABLE_FILE_STORE` (or with `boot_targets` = `fel usb0`) so even a script-less FEL boot can't touch the eMMC.
+
+### Closed Mali driver for Android 17: built (2026-12-03) [C build + static checks, not run on hardware]
+Second product **`aosp_hy450_tv_mali`** (device `hy450m`: the same board, its own `out/` directory; `HY450_GPU := mali`
+switches the graphics block of `device.mk`). The Panfrost product is unchanged apart from blocklisting the closed driver.
+
+| Piece | What | Where |
+|---|---|---|
+| Kernel | Arm kbase **g29p1** (Rockchip develop-6.12, UK 11.46), built against the Android kernel tree | `mods/kernel/mali/out-g29p1-android/bifrost_kbase.ko` (sha256 920bad15…) |
+| GLES / Vulkan / OpenCL | Rockchip RK3326 **g15p0** `libGLES_mali.so` (Android 14, arm64, UK 11.36) | local only: `~/build/h713/mali-vendor` (re/newos/166) |
+| Gralloc | **Arm reference gralloc r54p3 for Mali-G31** (`BX304EG31-SW-99005-r54p3-02eac0`, Apache-2.0): AIDL allocator V2 service + stable-C mapper 5 | `vendor/arm/wsialloc` (re/newos/167) |
+| Mapper 4 for the blob | our `libhy450_mapper4` + Arm's HIDL mapper code compiled into `mapper.arm.so` | `mods/android-hy450/device/magcubic/hy450/mali/` |
+
+**Why the adapter.** The blob allocates through AHardwareBuffer / DMA-BUF heaps (system mapper 5) but reads buffer
+metadata only through HIDL `IMapper 4.0`, obtained with `IMapper::getService()`. Android 17 has no hwservicemanager
+(the `system/bin` symlink points at a binary that is not installed) and FCM 202604 requires mapper 5 and no HIDL mapper
+in the manifest, so `getService()` would return null. `re/newos/166_mali_blob_prep.py` renames the blob's NEEDED
+`android.hardware.graphics.mapper@4.0.so` to `libhy450_mapper4.so` (37 bytes in `.dynstr`; checks that the name is a
+single whole NEEDED string). The adapter links the real mapper@4.0 library and only defines `IMapper::getService()`,
+which loads `HIDL_FETCH_IMapper` from `/vendor/lib64/hw/mapper.arm.so` in-process.
+
+**Why one mapper library.** Arm's gralloc keeps the imported-buffer table per library and refuses mutable metadata
+(crop, dataspace, ...) of buffers that library did not import. libui imports through mapper 5, so the blob's mapper 4
+calls must hit the same table: `re/newos/167` builds `mapper.arm` from Arm's stable-C mapper **plus** Arm's HIDL mapper
+source (Arm's own module is kept as `mapper.arm.upstream`, not installed).
+
+**Build fixes on the way:** Soong refuses two versions of one AIDL interface anywhere in a module's dependency graph
+(`required` counts too): the blob wants graphics.common V4, libgralloctypes/allocator V2 use V7 -> `common-V4-ndk` is
+installed by a separate empty `libhy450_mali_v4deps` and the blob's ELF check is off. Arm's mapper 4 code needs
+`libgralloc_capabilities` + XML config. Arm's `configure` knows Android 13-16: run for 16, plus `libformat/configure`.
+
+**Checked in the output (out/target/product/hy450m):** blob byte-identical to the prepared copy; VINTF check passed
+(device manifest: allocator AIDL V2 `IAllocator/default`, native `mapper@5.0/arm`); `mapper.arm.so` exports both
+`AIMapper_loadIMapper` and `HIDL_FETCH_IMapper`; the blob's imported `IMapper::getService` symbol is exactly the one the
+adapter exports; every NEEDED library exists (vendor, LLNDK or bionic) and **all 508 imported symbols of the blob
+resolve** (adapter 13/13, mapper 195/195); `modules.load` = afbd, bifrost_kbase, aic8800; blocklist panfrost;
+`ro.hardware.egl=mali`, `ro.hardware.vulkan=mali` (`vulkan.mali.so` and `libOpenCL.so` are symlinks to the blob).
+USB image: `~/build/h713/hy450-usb-mali.img` (sha256 e57c2c55…).
+
+**Open until hardware:** kbase probe on the H713 node (clocks/reset/regulator, OPPs), the blob's UK 11.36 against
+kbase 11.46 (newer kernel is allowed; incremental rendering is gone in 11.46), whether the blob's mapper 4 calls
+succeed on buffers imported through mapper 5 (the shared-table design), graphics.common V4/V7 types coexisting in one
+process, AFBC (no gralloc capability XML installed, so uncompressed buffers), SELinux labels for `/dev/mali0`
+(permissive for now). Panfrost stays the first boot; the Mali image is the second test.

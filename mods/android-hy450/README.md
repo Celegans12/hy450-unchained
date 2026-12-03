@@ -20,6 +20,21 @@ Wi-Fi/BT driver from `build.sh aic8800`) and the AIC8800D80 SDIO firmware from t
 6. `re/newos/163_make_usb_image.sh` (USB-stick image as a file)
 7. `re/newos/165_fel_usb_bootscript.sh` (U-Boot script for the FEL boot: boots the stick, never scans the eMMC)
 
+## Second product: `aosp_hy450_tv_mali` (closed Mali driver)
+Same board (`device/magcubic/hy450m` only includes `hy450/BoardConfig.mk`, so it builds into its own `out/`
+directory); `HY450_GPU := mali` switches the graphics block of `device.mk`:
+- kernel: Arm kbase g29p1 (`mods/kernel/mali/build-g29p1-mainline.sh`, against the Android kernel tree), staged by `160`;
+  each product blocklists the other GPU driver, because ueventd loads drivers by modalias and both match the GPU.
+- userspace: Rockchip's RK3326 g15p0 `libGLES_mali.so` (GLES, Vulkan, OpenCL). **Not in this repository.** Get it
+  yourself and run `re/newos/166_mali_blob_prep.py` on it (renames one NEEDED entry to our adapter).
+- gralloc: Arm's reference gralloc for Mali-G31 (`BX304EG31-SW-99005-r54p3-02eac0.tar`, Apache-2.0, free download with
+  an Arm account), installed and configured by `re/newos/167_install_arm_gralloc.sh`, with mapper 4 and mapper 5
+  built into one `mapper.arm.so`.
+- `mali/mapper4_adapter`: `libhy450_mapper4`, the `IMapper::getService()` the blob needs on Android 17 (no
+  hwservicemanager). `vendor-mali/`: the prebuilt package and symlinks (installed as `vendor/magcubic/hy450-mali`).
+
+Build: steps 1-4, `167`, then `PRODUCT=aosp_hy450_tv_mali 162` and `A=.../hy450m O=.../hy450-usb-mali.img 163`.
+
 ## Layout on the USB stick
 Our U-Boot has USB storage, ext4 and `distro_bootcmd` but no Android boot-image support, so `163` unpacks
 boot.img into an ext4 partition with `extlinux/extlinux.conf` (same kernel, DTB, ramdisk and cmdline):

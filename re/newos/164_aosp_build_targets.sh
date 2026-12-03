@@ -6,10 +6,10 @@ cd ~/aosp17
 T=${*:-"libgallium_dri hy450_btattach"}
 L=~/aosp17/build-hy450-targets.log; echo "== targets start $(date): $T" > $L
 source build/envsetup.sh >> $L 2>&1
-lunch aosp_hy450_tv-cp2a-userdebug >> $L 2>&1 || { echo "== lunch failed" >> $L; tail -20 $L; exit 1; }
+lunch ${PRODUCT:-aosp_hy450_tv}-cp2a-userdebug >> $L 2>&1 || { echo "== lunch failed" >> $L; tail -20 $L; exit 1; }
 start=$(date +%s)
 # no -k: siso mis-parses it. An unknown module name also shows up as "unknown target <tree>".
-make $T -j10 >> $L 2>&1   # goals first, as in 162 ("make -j10 bootimage" failed with "unknown target <tree>" on 2026-12-03)
+m $T -j10 >> $L 2>&1   # m, not make: the make wrapper reports "unknown target <tree>" for module goals (2026-12-03)
 rc=$?
 echo "== targets exit $rc after $(( ($(date +%s)-start)/60 )) min $(date)" >> $L
 echo "== failed steps: $(grep -c '^FAILED: out' $L)"

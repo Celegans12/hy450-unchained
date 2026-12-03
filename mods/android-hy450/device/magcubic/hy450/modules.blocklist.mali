@@ -1,0 +1,2 @@
+# aosp_hy450_tv_mali: never load Panfrost (the closed kbase drives the GPU)
+blocklist panfrost

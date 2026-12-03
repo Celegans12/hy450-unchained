@@ -15,7 +15,16 @@ done
 for p in $P/patches-g29p1-mainline/*.patch; do
   [ -f "$p" ] || continue; (cd $W && patch -p1 -s --no-backup-if-mismatch < $p) || { echo "PATCH FAILED $p"; exit 1; }; echo "applied $(basename $p)"
 done
-K=/work/mainline/build/$(basename $(ls -d ~/build/h713/mainline/build/linux-6.18.38-* | head -1))
+# Kernel tree: the Android-config build (CONFIG_ANDROID_BINDER_IPC=y; modversions + preempt, so the vermagic differs
+# from the Debian tree) unless KFLAVOR=debian. The module must be built against the exact tree it loads into.
+KT=""
+for d in ~/build/h713/mainline/build/linux-6.18.38-*; do
+  a=$(grep -c '^CONFIG_ANDROID_BINDER_IPC=y' $d/.config || true)
+  if [ "${KFLAVOR:-android}" = android ] && [ "$a" = 1 ]; then KT=$d; fi
+  if [ "${KFLAVOR:-android}" = debian ] && [ "$a" = 0 ]; then KT=$d; fi
+done
+[ -n "$KT" ] || { echo "no ${KFLAVOR:-android} kernel tree"; exit 1; }
+K=/work/mainline/build/$(basename $KT); echo "kernel tree: $K"
 podman start h713-build >/dev/null
 podman exec -w /work/kbase-g29p1/work/drivers/gpu/arm/bifrost h713-build bash -c "
   make KDIR=$K ARCH=arm64 LLVM=1 -j\$(nproc) -k \

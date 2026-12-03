@@ -70,17 +70,42 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.keystore.app_attest_key.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.keystore.app_attest_key.xml
 
-# Graphics: Mesa Panfrost (external/mesa3d-rpi regenerated with Panfrost, mods/android-hy450/n2s),
-# GBM allocator on the AFBD display (kmsro pairs it with Panfrost), drm_hwcomposer.
+# Graphics. Two products share this file: aosp_hy450_tv (HY450_GPU unset = panfrost) and aosp_hy450_tv_mali
+# (HY450_GPU := mali). Both use drm_hwcomposer on the AFBD display; only the GPU driver and gralloc differ.
+PRODUCT_PACKAGES += \
+    com.android.hardware.graphics.composer.drm_hwcomposer
+
+ifeq ($(HY450_GPU),mali)
+# Closed Mali-G31: Rockchip g15p0 libGLES_mali (vendor/magcubic/hy450-mali, local only) on Arm kbase g29p1,
+# Arm gralloc (stable-C mapper 5 + AIDL allocator), our mapper 4.0 adapter for the blob.
+PRODUCT_PACKAGES += \
+    libGLES_mali \
+    vulkan.mali.symlink \
+    libOpenCL.mali.symlink \
+    libhy450_mapper4 \
+    libhy450_mali_v4deps \
+    mapper.arm \
+    android.hardware.graphics.allocator-service
+
+PRODUCT_SOONG_NAMESPACES += vendor/magcubic/hy450-mali
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.hardware.egl=mali \
+    ro.hardware.vulkan=mali \
+    ro.hardware.hwcomposer=drm \
+    debug.hwui.renderer=skiagl
+else
+# Mesa Panfrost (external/mesa3d-rpi regenerated with Panfrost, mods/android-hy450/n2s),
+# GBM allocator on the AFBD display (kmsro pairs it with Panfrost).
 PRODUCT_PACKAGES += \
     com.android.hardware.egl.mesa \
-    com.android.hardware.graphics.allocator.minigbm_gbm_mesa \
-    com.android.hardware.graphics.composer.drm_hwcomposer
+    com.android.hardware.graphics.allocator.minigbm_gbm_mesa
 
 PRODUCT_VENDOR_PROPERTIES += \
     ro.hardware.egl=mesa \
     ro.hardware.hwcomposer=drm \
     debug.hwui.renderer=skiagl
+endif
 
 # Health (no battery)
 PRODUCT_PACKAGES += \
