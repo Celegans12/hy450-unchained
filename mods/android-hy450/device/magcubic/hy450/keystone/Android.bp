@@ -1,0 +1,17 @@
+// HY450 keystone: remote-driven corner correction + auto keystone from the board accelerometer.
+// Needs frameworks/native patches 0020 (RenderEngine warp) and 0021 (SurfaceFlinger transaction
+// 1050/1051, persist.display.keystone_* at boot). Runs as the system uid (hidden APIs:
+// SystemProperties, ServiceManager), persistent, in system_ext like other system-uid apps.
+android_app {
+    name: "HY450Keystone",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    optimize: {
+        enabled: false,
+    },
+}

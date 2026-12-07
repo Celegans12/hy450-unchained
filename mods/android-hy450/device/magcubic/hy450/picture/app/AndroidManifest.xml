@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HY450 picture settings. Runs as the system user (platform-signed) so it may set the sys.hy450.pq.* /
+     persist.sys.hy450.pq.* properties that drm_hwcomposer and HY450Hdmi read (picture/sepolicy). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.hy450.picture"
+    android:sharedUserId="android.uid.system">
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <application
+        android:label="Picture"
+        android:icon="@drawable/banner"
+        android:banner="@drawable/banner"
+        android:directBootAware="true"
+        android:allowBackup="false">
+
+        <activity
+            android:name=".PictureActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <!-- the Android TV launcher's settings row -->
+                <category android:name="android.intent.category.LEANBACK_SETTINGS" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="org.hy450.picture.PICTURE_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,556 @@
+From deac7e3d9aad24e93e6ca477ccf824736c997c01 Mon Sep 17 00:00:00 2001
+From: hy450-unchained <noreply@hy450.invalid>
+Date: Mon, 7 Dec 2026 03:20:00 +0100
+Subject: [PATCH 3/3] audio: HY450 sound modes (stock's 7-band EQ presets) on
+ the primary output
+
+---
+ audio/Android.bp                        |   2 +
+ audio/include/core-impl/StreamPrimary.h |   2 +
+ audio/primary/Hy450OutputProcessor.cpp  |  73 ++++++++
+ audio/primary/Hy450OutputProcessor.h    |  44 +++++
+ audio/primary/StreamPrimary.cpp         |   6 +
+ audio/primary/hy450_output_eq.cpp       | 238 ++++++++++++++++++++++++
+ audio/primary/hy450_output_eq.h         | 105 +++++++++++
+ 7 files changed, 470 insertions(+)
+ create mode 100644 audio/primary/Hy450OutputProcessor.cpp
+ create mode 100644 audio/primary/Hy450OutputProcessor.h
+ create mode 100644 audio/primary/hy450_output_eq.cpp
+ create mode 100644 audio/primary/hy450_output_eq.h
+
+diff --git a/audio/Android.bp b/audio/Android.bp
+index edeab42..1ce36f5 100644
+--- a/audio/Android.bp
++++ b/audio/Android.bp
+@@ -80,8 +80,10 @@ cc_library {
+         "bluetooth/ModuleBluetoothBase.cpp",
+         "bluetooth/StreamBluetooth.cpp",
+         "deprecated/StreamSwitcher.cpp",
++        "primary/Hy450OutputProcessor.cpp",
+         "primary/PrimaryMixer.cpp",
+         "primary/StreamPrimary.cpp",
++        "primary/hy450_output_eq.cpp",
+         "r_submix/ModuleRemoteSubmix.cpp",
+         "r_submix/StreamRemoteSubmix.cpp",
+         "r_submix/SubmixRoute.cpp",
+diff --git a/audio/include/core-impl/StreamPrimary.h b/audio/include/core-impl/StreamPrimary.h
+index aed7e25..2596864 100644
+--- a/audio/include/core-impl/StreamPrimary.h
++++ b/audio/include/core-impl/StreamPrimary.h
+@@ -24,6 +24,7 @@
+ 
+ #include "DriverStubImpl.h"
+ #include "StreamAlsaMonoPipe.h"
++#include "primary/Hy450OutputProcessor.h"
+ #include "primary/PrimaryMixer.h"
+ 
+ namespace aidl::android::hardware::audio::core {
+@@ -78,6 +79,7 @@ class StreamPrimary : public StreamAlsaMonoPipe {
+ 
+     // Used by the worker thread only.
+     AlsaDeviceId mCurrAlsaDeviceId = kStubDeviceId;
++    ::hy450::audio::Hy450OutputProcessor mOutputProcessor;
+ };
+ 
+ class StreamInPrimary final : public StreamIn, public StreamPrimary, public StreamInHwGainHelper {
+diff --git a/audio/primary/Hy450OutputProcessor.cpp b/audio/primary/Hy450OutputProcessor.cpp
+new file mode 100644
+index 0000000..8694587
+--- /dev/null
++++ b/audio/primary/Hy450OutputProcessor.cpp
+@@ -0,0 +1,73 @@
++/*
++ * Copyright (C) 2026 hy450-unchained
++ *
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++#define LOG_TAG "AHAL_Hy450Output"
++
++#include "Hy450OutputProcessor.h"
++
++#include <sys/system_properties.h>
++
++#include <android-base/logging.h>
++#include <android-base/properties.h>
++
++namespace hy450::audio {
++
++void Hy450OutputProcessor::refreshSettings(int channels, int sampleRate) {
++    // Any property write bumps the global serial; only then are ours read again (a few
++    // microseconds), so the steady state costs one atomic load per buffer.
++    const uint32_t serial = __system_property_area_serial();
++    if (mHaveSettings && serial == mPropertySerial && channels == mChannels &&
++        sampleRate == mSampleRate) {
++        return;
++    }
++    mPropertySerial = serial;
++    mChannels = channels;
++    mSampleRate = sampleRate;
++
++    EqSettings s;
++    s.mode = parseSoundMode(
++            android::base::GetProperty("persist.vendor.audio.hy450.sound_mode", "standard"));
++    const std::string user = android::base::GetProperty("persist.vendor.audio.hy450.user_eq", "");
++    if (!user.empty() && !parseGains(user, &s.userGains)) {
++        LOG(WARNING) << "ignoring persist.vendor.audio.hy450.user_eq=\"" << user << "\"";
++    }
++    s.highPassHz =
++            android::base::GetIntProperty("persist.vendor.audio.hy450.highpass_hz", 0, 0, 1000);
++
++    const bool wasActive = mEq.active();
++    const bool active = mEq.configure(s, sampleRate, channels);
++    if (!mHaveSettings || active != wasActive || active) {
++        LOG(INFO) << "sound mode " << soundModeName(s.mode) << (active ? "" : " (bypass)")
++                  << ", preamp " << mEq.preampDb() << " dB, high-pass " << s.highPassHz
++                  << " Hz, " << channels << " ch @ " << sampleRate << " Hz";
++    }
++    mHaveSettings = true;
++}
++
++void Hy450OutputProcessor::process(void* buffer, size_t frames, enum pcm_format format,
++                                   int channels, int sampleRate) {
++    if (buffer == nullptr || frames == 0 || channels <= 0) return;
++    refreshSettings(channels, sampleRate);
++    if (!mEq.active()) return;
++    switch (format) {
++        case PCM_FORMAT_S16_LE:
++            mEq.process(static_cast<int16_t*>(buffer), frames);
++            break;
++        case PCM_FORMAT_S32_LE:
++            mEq.processInt32(static_cast<int32_t*>(buffer), frames, 31);
++            break;
++        case PCM_FORMAT_S24_LE:  // 24 bits in a 32-bit container, low-aligned
++            mEq.processInt32(static_cast<int32_t*>(buffer), frames, 23);
++            break;
++        case PCM_FORMAT_FLOAT_LE:
++            mEq.process(static_cast<float*>(buffer), frames);
++            break;
++        default:
++            break;
++    }
++}
++
++}  // namespace hy450::audio
+diff --git a/audio/primary/Hy450OutputProcessor.h b/audio/primary/Hy450OutputProcessor.h
+new file mode 100644
+index 0000000..20b1764
+--- /dev/null
++++ b/audio/primary/Hy450OutputProcessor.h
+@@ -0,0 +1,44 @@
++/*
++ * Copyright (C) 2026 hy450-unchained
++ *
++ * SPDX-License-Identifier: Apache-2.0
++ *
++ * Android glue for hy450::audio::OutputEq inside the primary output stream of the audio HAL:
++ * reads the sound mode from system properties (re-read only when some property changed) and
++ * runs the EQ on the PCM the stream is about to write. Not thread-safe: one instance per
++ * stream, used on that stream's worker thread only.
++ *
++ *   persist.vendor.audio.hy450.sound_mode   standard | music | movie | news | user  (standard)
++ *   persist.vendor.audio.hy450.user_eq      seven gains 0..100, 50 = 0 dB (50,50,50,50,50,50,50)
++ *   persist.vendor.audio.hy450.highpass_hz  speaker high-pass, 0 = off                (0)
++ */
++
++#pragma once
++
++#include <cstddef>
++#include <cstdint>
++
++#include <tinyalsa/asoundlib.h>
++
++#include "hy450_output_eq.h"
++
++namespace hy450::audio {
++
++class Hy450OutputProcessor {
++  public:
++    // Processes 'frames' interleaved frames in place. Formats other than S16, S32, S24_LE
++    // (24-in-32) and FLOAT pass unchanged.
++    void process(void* buffer, size_t frames, enum pcm_format format, int channels,
++                 int sampleRate);
++
++  private:
++    void refreshSettings(int channels, int sampleRate);
++
++    OutputEq mEq;
++    uint32_t mPropertySerial = 0;
++    bool mHaveSettings = false;
++    int mChannels = 0;
++    int mSampleRate = 0;
++};
++
++}  // namespace hy450::audio
+diff --git a/audio/primary/StreamPrimary.cpp b/audio/primary/StreamPrimary.cpp
+index e1db18f..4ad98ab 100644
+--- a/audio/primary/StreamPrimary.cpp
++++ b/audio/primary/StreamPrimary.cpp
+@@ -104,6 +104,12 @@ StreamPrimary::StreamPrimary(StreamContext* context, const Metadata& metadata)
+     // This is a workaround for the emulator implementation which has a host-side buffer
+     // and is not being able to achieve real-time behavior similar to ADSPs (b/302587331).
+     if (!mSkipNextTransfer) {
++        if (!mIsInput && mConfig.has_value()) {
++            // hy450: the speaker's sound mode (stock's 7-band EQ presets); exact bypass in
++            // "standard", the default.
++            mOutputProcessor.process(buffer, frameCount, mConfig->format, mConfig->channels,
++                                     mSampleRate);
++        }
+         RETURN_STATUS_IF_ERROR(
+                 StreamAlsaMonoPipe::transfer(buffer, frameCount, actualFrameCount, latencyMs));
+     } else {
+diff --git a/audio/primary/hy450_output_eq.cpp b/audio/primary/hy450_output_eq.cpp
+new file mode 100644
+index 0000000..bcf96ae
+--- /dev/null
++++ b/audio/primary/hy450_output_eq.cpp
+@@ -0,0 +1,238 @@
++/*
++ * Copyright (C) 2026 hy450-unchained
++ *
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++#include "hy450_output_eq.h"
++
++#include <algorithm>
++#include <cmath>
++#include <complex>
++#include <cstdlib>
++
++namespace hy450::audio {
++
++namespace {
++
++// Stock audio_config.ini [AudioMode] (all sources carry the same presets), 0..100 scale.
++constexpr std::array<int, kEqBands> kStandard{{50, 50, 50, 50, 50, 50, 50}};
++constexpr std::array<int, kEqBands> kMusic{{75, 50, 60, 75, 75, 50, 50}};
++constexpr std::array<int, kEqBands> kMovie{{85, 85, 80, 45, 40, 75, 85}};
++constexpr std::array<int, kEqBands> kNews{{35, 35, 35, 55, 55, 35, 35}};
++
++// The stock band frequencies are inside libmspdriver/sound_preset.bin and were not recovered
++// (wiki/audio.md). These are the usual 7-band TV graphic-EQ centres; Q 1.41 (about one octave)
++// lets neighbouring bands overlap like a graphic EQ.
++const std::array<float, kEqBands> kFreqs{{100.f, 250.f, 500.f, 1000.f, 2500.f, 5000.f, 10000.f}};
++constexpr double kQ = 1.41;
++constexpr double kPi = 3.14159265358979323846;
++
++}  // namespace
++
++SoundMode parseSoundMode(const std::string& s) {
++    if (s == "music" || s == "1") return SoundMode::kMusic;
++    if (s == "movie" || s == "2") return SoundMode::kMovie;
++    if (s == "news" || s == "3") return SoundMode::kNews;
++    if (s == "user" || s == "4") return SoundMode::kUser;
++    return SoundMode::kStandard;
++}
++
++const char* soundModeName(SoundMode m) {
++    switch (m) {
++        case SoundMode::kMusic: return "music";
++        case SoundMode::kMovie: return "movie";
++        case SoundMode::kNews: return "news";
++        case SoundMode::kUser: return "user";
++        default: return "standard";
++    }
++}
++
++bool parseGains(const std::string& s, std::array<int, kEqBands>* out) {
++    std::array<int, kEqBands> g = kStandard;
++    size_t pos = 0;
++    for (int i = 0; i < kEqBands && pos <= s.size(); i++) {
++        size_t end = s.find(',', pos);
++        if (end == std::string::npos) end = s.size();
++        const std::string tok = s.substr(pos, end - pos);
++        if (!tok.empty()) {
++            char* e = nullptr;
++            long v = std::strtol(tok.c_str(), &e, 10);
++            if (e == tok.c_str() || *e != '\0') return false;
++            g[i] = static_cast<int>(std::clamp(v, 0L, 100L));
++        }
++        pos = end + 1;
++    }
++    *out = g;
++    return true;
++}
++
++std::array<int, kEqBands> modeGains(const EqSettings& s) {
++    switch (s.mode) {
++        case SoundMode::kMusic: return kMusic;
++        case SoundMode::kMovie: return kMovie;
++        case SoundMode::kNews: return kNews;
++        case SoundMode::kUser: return s.userGains;
++        default: return kStandard;
++    }
++}
++
++float stockGainToDb(int g) {
++    return (std::clamp(g, 0, 100) - 50) * 12.0f / 50.0f;
++}
++
++const std::array<float, kEqBands>& bandFrequencies() {
++    return kFreqs;
++}
++
++bool OutputEq::configure(const EqSettings& settings, int sampleRate, int channels) {
++    const bool sameShape = settings == mSettings && sampleRate == mSampleRate &&
++                           channels == mChannels;
++    mSettings = settings;
++    mSampleRate = sampleRate > 0 ? sampleRate : 48000;
++    mChannels = std::clamp(channels, 1, kMaxChannels);
++
++    const auto gains = modeGains(settings);
++    std::array<float, kEqBands> db{};
++    bool anyBand = false;
++    for (int i = 0; i < kEqBands; i++) {
++        db[i] = stockGainToDb(gains[i]);
++        if (db[i] != 0.f) anyBand = true;
++    }
++    const bool hpf = settings.highPassHz > 0 && settings.highPassHz < mSampleRate / 2;
++
++    mNumFilters = 0;
++    for (int i = 0; i < kEqBands; i++) {
++        if (db[i] == 0.f || kFreqs[i] >= mSampleRate / 2) continue;
++        // RBJ audio EQ cookbook, peaking EQ.
++        const double A = std::pow(10.0, db[i] / 40.0);
++        const double w0 = 2 * kPi * kFreqs[i] / mSampleRate;
++        const double alpha = std::sin(w0) / (2 * kQ);
++        const double a0 = 1 + alpha / A;
++        Biquad& f = mFilters[mNumFilters++];
++        f.b0 = ((1 + alpha * A) / a0);
++        f.b1 = (-2 * std::cos(w0) / a0);
++        f.b2 = ((1 - alpha * A) / a0);
++        f.a1 = (-2 * std::cos(w0) / a0);
++        f.a2 = ((1 - alpha / A) / a0);
++    }
++    if (hpf) {
++        // RBJ second-order high-pass, Butterworth Q.
++        const double w0 = 2 * kPi * settings.highPassHz / mSampleRate;
++        const double alpha = std::sin(w0) / (2 * 0.7071067811865476);
++        const double c = std::cos(w0);
++        const double a0 = 1 + alpha;
++        Biquad& f = mFilters[mNumFilters++];
++        f.b0 = ((1 + c) / 2 / a0);
++        f.b1 = (-(1 + c) / a0);
++        f.b2 = ((1 + c) / 2 / a0);
++        f.a1 = (-2 * c / a0);
++        f.a2 = ((1 - alpha) / a0);
++    }
++
++    // Headroom: the bands overlap, so the summed response can rise above the largest single
++    // boost. Scan the real response and take its peak off the input.
++    mPreamp = 1.0;
++    double peak = 0.0;
++    for (double f = 20.0; f < 20000.0 && f < mSampleRate / 2.0; f *= 1.01) {
++        peak = std::max(peak, filterResponseDb(f));
++    }
++    mPreampDb = static_cast<float>(-peak);
++    mPreamp = std::pow(10.0, -peak / 20.0);
++
++    const bool wasActive = mActive;
++    mActive = anyBand || hpf;
++    if (!sameShape || !wasActive) resetState();
++    return mActive;
++}
++
++void OutputEq::resetState() {
++    for (auto& ch : mState) ch.fill(State{});
++}
++
++void OutputEq::processBlock(size_t frames) {
++    for (int ch = 0; ch < mChannels; ch++) {
++        double* x = mBlock[ch].data();
++        for (size_t n = 0; n < frames; n++) x[n] *= mPreamp;
++        for (int i = 0; i < mNumFilters; i++) {
++            const Biquad f = mFilters[i];
++            State s = mState[ch][i];
++            for (size_t n = 0; n < frames; n++) {
++                const double in = x[n];
++                const double out = f.b0 * in + s.z1;
++                s.z1 = f.b1 * in - f.a1 * out + s.z2;
++                s.z2 = f.b2 * in - f.a2 * out;
++                x[n] = out;
++            }
++            mState[ch][i] = s;
++        }
++    }
++}
++
++void OutputEq::process(int16_t* samples, size_t frames) {
++    if (!mActive) return;
++    while (frames > 0) {
++        const size_t len = std::min(frames, kBlockFrames);
++        for (int ch = 0; ch < mChannels; ch++)
++            for (size_t n = 0; n < len; n++) mBlock[ch][n] = samples[n * mChannels + ch] * (1.0 / 32768.0);
++        processBlock(len);
++        for (int ch = 0; ch < mChannels; ch++)
++            for (size_t n = 0; n < len; n++) {
++                const double y = std::clamp(mBlock[ch][n] * 32768.0, -32768.0, 32767.0);
++                samples[n * mChannels + ch] = static_cast<int16_t>(std::lrint(y));
++            }
++        samples += len * mChannels;
++        frames -= len;
++    }
++}
++
++void OutputEq::process(float* samples, size_t frames) {
++    if (!mActive) return;
++    while (frames > 0) {
++        const size_t len = std::min(frames, kBlockFrames);
++        for (int ch = 0; ch < mChannels; ch++)
++            for (size_t n = 0; n < len; n++) mBlock[ch][n] = samples[n * mChannels + ch];
++        processBlock(len);
++        for (int ch = 0; ch < mChannels; ch++)
++            for (size_t n = 0; n < len; n++)
++                samples[n * mChannels + ch] = static_cast<float>(std::clamp(mBlock[ch][n], -1.0, 1.0));
++        samples += len * mChannels;
++        frames -= len;
++    }
++}
++
++void OutputEq::processInt32(int32_t* samples, size_t frames, int fractionalBits) {
++    if (!mActive) return;
++    const double scale = std::ldexp(1.0, fractionalBits);
++    const double maxv = scale - 1, minv = -scale;
++    while (frames > 0) {
++        const size_t len = std::min(frames, kBlockFrames);
++        for (int ch = 0; ch < mChannels; ch++)
++            for (size_t n = 0; n < len; n++) mBlock[ch][n] = samples[n * mChannels + ch] / scale;
++        processBlock(len);
++        for (int ch = 0; ch < mChannels; ch++)
++            for (size_t n = 0; n < len; n++)
++                samples[n * mChannels + ch] =
++                        static_cast<int32_t>(std::llround(std::clamp(mBlock[ch][n] * scale, minv, maxv)));
++        samples += len * mChannels;
++        frames -= len;
++    }
++}
++
++double OutputEq::filterResponseDb(double f) const {
++    const double w = 2 * kPi * f / mSampleRate;
++    const std::complex<double> z1 = std::polar(1.0, -w), z2 = std::polar(1.0, -2 * w);
++    std::complex<double> h = 1.0;
++    for (int i = 0; i < mNumFilters; i++) {
++        const Biquad& b = mFilters[i];
++        h *= (b.b0 + b.b1 * z1 + b.b2 * z2) / (1.0 + b.a1 * z1 + b.a2 * z2);
++    }
++    return 20 * std::log10(std::abs(h));
++}
++
++double OutputEq::responseDb(double f) const {
++    if (!mActive) return 0.0;
++    return filterResponseDb(f) + 20 * std::log10(mPreamp);
++}
++
++}  // namespace hy450::audio
+diff --git a/audio/primary/hy450_output_eq.h b/audio/primary/hy450_output_eq.h
+new file mode 100644
+index 0000000..6c07ff9
+--- /dev/null
++++ b/audio/primary/hy450_output_eq.h
+@@ -0,0 +1,105 @@
++/*
++ * Copyright (C) 2026 hy450-unchained
++ *
++ * SPDX-License-Identifier: Apache-2.0
++ *
++ * Output EQ for the HY450 speaker: stock's "sound modes" (a 7-band graphic EQ with the
++ * Standard/Music/Movie/News/User presets of the stock audio_config.ini), done in the audio HAL's
++ * output path instead of in the MSP DSP (whose EQ registers mainline does not expose).
++ *
++ * Plain C++17, no Android dependencies, so it is unit-tested on the host (audio/test). The
++ * Android glue (properties, PCM formats) is Hy450OutputProcessor.
++ *
++ * Design:
++ *  - Standard mode (stock's default, all bands 50 = 0 dB) is an exact bypass: no samples are
++ *    touched, so the default build sounds bit-identical to a build without this code.
++ *  - Gains follow stock's scale: 0..100 = -12..+12 dB, 50 = 0 dB (audio_config.ini comment
++ *    "-12db ~ 12db(0 ~ 100)").
++ *  - Headroom: the peak of the combined response is taken off the input first (stock calls its
++ *    input gain "prescale"), so a boost cannot clip; the EQ only shapes, it adds no loudness.
++ *  - Seven RBJ peaking biquads (transposed direct form II, double state, block-wise per filter).
++ */
++
++#pragma once
++
++#include <array>
++#include <cstddef>
++#include <cstdint>
++#include <string>
++
++namespace hy450::audio {
++
++constexpr int kEqBands = 7;
++
++enum class SoundMode { kStandard = 0, kMusic, kMovie, kNews, kUser };
++
++struct EqSettings {
++    SoundMode mode = SoundMode::kStandard;
++    // Stock scale 0..100 (50 = 0 dB), used in kUser mode only.
++    std::array<int, kEqBands> userGains{{50, 50, 50, 50, 50, 50, 50}};
++    // Optional speaker-protection high-pass, 0 = off (stock has none that we know of).
++    int highPassHz = 0;
++
++    bool operator==(const EqSettings& o) const {
++        return mode == o.mode && userGains == o.userGains && highPassHz == o.highPassHz;
++    }
++    bool operator!=(const EqSettings& o) const { return !(*this == o); }
++};
++
++// "standard", "music", "movie", "news", "user" (or 0..4); anything else -> standard.
++SoundMode parseSoundMode(const std::string& s);
++const char* soundModeName(SoundMode m);
++// "50,50,..." -> gains clamped to 0..100; missing entries stay 50. Returns false on junk.
++bool parseGains(const std::string& s, std::array<int, kEqBands>* out);
++// The band gains of a mode on stock's 0..100 scale (stock audio_config.ini [AudioMode]).
++std::array<int, kEqBands> modeGains(const EqSettings& s);
++// Stock scale to dB: (g - 50) * 12 / 50.
++float stockGainToDb(int g);
++// Centre frequencies of the seven bands (ours, see the .cpp).
++const std::array<float, kEqBands>& bandFrequencies();
++
++class OutputEq {
++  public:
++    static constexpr int kMaxChannels = 8;
++
++    // Returns true if the settings change anything (false = exact bypass).
++    bool configure(const EqSettings& settings, int sampleRate, int channels);
++    bool active() const { return mActive; }
++    float preampDb() const { return mPreampDb; }
++
++    // In place, interleaved.
++    void process(int16_t* samples, size_t frames);
++    void process(float* samples, size_t frames);
++    // 32-bit containers: Q31 (PCM_FORMAT_S32_LE) or 8.24 / 24-in-32 (shift = 8).
++    void processInt32(int32_t* samples, size_t frames, int fractionalBits);
++
++    // Magnitude response in dB at frequency f (for tests and the wiki table).
++    double responseDb(double f) const;
++
++  private:
++    struct Biquad {
++        double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
++    };
++    struct State {
++        double z1 = 0, z2 = 0;
++    };
++    static constexpr size_t kBlockFrames = 256;
++
++    // Runs the preamp and every filter over mBlock (planar, frames <= kBlockFrames).
++    void processBlock(size_t frames);
++    void resetState();
++    double filterResponseDb(double f) const;  // filters only, no preamp
++
++    bool mActive = false;
++    int mSampleRate = 48000;
++    int mChannels = 2;
++    double mPreamp = 1.0;
++    float mPreampDb = 0.0f;
++    int mNumFilters = 0;
++    std::array<Biquad, kEqBands + 1> mFilters{};  // bands + optional high-pass
++    std::array<std::array<State, kEqBands + 1>, kMaxChannels> mState{};
++    EqSettings mSettings{};
++    std::array<std::array<double, kBlockFrames>, kMaxChannels> mBlock{};
++};
++
++}  // namespace hy450::audio

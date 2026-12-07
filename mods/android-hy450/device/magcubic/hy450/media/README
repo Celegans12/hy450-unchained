@@ -1,0 +1,5 @@
+Codec lists with AV1 removed (2026-12-06): the Cedrus VPU has no AV1, ffmpeg's built-in "av1" decoder only works
+through a hardware accelerator (it output one frame and stalled in YouTube), and c2.android.av1 (software) is far
+too slow on four A53 cores. Without AV1 YouTube streams VP9/H.264, which Cedrus decodes.
+media_codecs_ffmpeg_c2.xml = device/brcm/rpi5/media/ minus c2.ffmpeg.av1.decoder;
+media_codecs_google_c2_video.xml = frameworks/av/media/libstagefright/data/ with c2.android.av1.decoder enabled="false".

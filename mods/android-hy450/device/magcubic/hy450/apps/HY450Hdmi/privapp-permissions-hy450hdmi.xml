@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the HY450 HDMI app: its TV input service receives the TV input HAL's HDMI device -->
+<permissions>
+    <privapp-permissions package="org.hy450.hdmi">
+        <permission name="android.permission.TV_INPUT_HARDWARE" />
+    </privapp-permissions>
+</permissions>

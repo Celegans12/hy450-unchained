@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HY450 Focus</string>
+    <string name="service_name">Projector focus keys</string>
+    <string name="service_description">Lets the remote\'s focus keys move the projector lens from any screen.</string>
+    <string name="focus_up">Focus +</string>
+    <string name="focus_down">Focus −</string>
+</resources>

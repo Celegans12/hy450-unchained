@@ -1,0 +1,30 @@
+From: HY450 owner's local build
+Subject: media: verisilicon: allow cache hints on the decoder CAPTURE queue
+
+Same change as 0904 for cedrus. Android's ffmpeg_codec2 copies every decoded frame into a gralloc buffer
+with the CPU; with the default write-combined mapping that copy took 66 % of the codec process on cedrus
+(VP9 1080p, 2026-12-06). allow_cache_hints lets the v4l2request hwcontext ask for
+V4L2_MEMORY_FLAG_NON_COHERENT capture buffers (it already brackets CPU reads with DMA_BUF_IOCTL_SYNC).
+The H713 AV1 variant never maps capture buffers in the kernel (its references are kept compressed in
+buffers of its own), so nothing else changes. Not applied, not built (2026-12-07).
+---
+diff --git a/drivers/media/platform/verisilicon/hantro_drv.c b/drivers/media/platform/verisilicon/hantro_drv.c
+index 8caed45..96d1c1c 100644
+--- a/drivers/media/platform/verisilicon/hantro_drv.c
++++ b/drivers/media/platform/verisilicon/hantro_drv.c
+@@ -237,6 +237,15 @@ queue_init(void *priv, struct vb2_queue *src_vq, struct vb2_queue *dst_vq)
+ 	if (!ctx->is_encoder) {
+ 		dst_vq->dma_attrs |= DMA_ATTR_NO_KERNEL_MAPPING;
+ 		dst_vq->max_num_buffers = MAX_POSTPROC_BUFFERS;
++		/*
++		 * Let userspace ask for cached (non-coherent) capture buffers.
++		 * Android's ffmpeg codec copies every decoded frame with the
++		 * CPU; through the default write-combined mapping that copy
++		 * alone kept one A53 core busy at 1080p (measured on cedrus,
++		 * 2026-12-06). vb2 keeps the caches in step through the
++		 * dma-buf sync ioctls, which the v4l2request hwcontext issues.
++		 */
++		dst_vq->allow_cache_hints = 1;
+ 	}
+ 
+ 	dst_vq->type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;

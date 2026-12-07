@@ -1,0 +1,25 @@
+From: HY450 owner's local build
+Subject: media: verisilicon: drop DMA_ATTR_NO_KERNEL_MAPPING on cache-hinted capture queues
+
+With 0911 (allow_cache_hints) userspace gets non-coherent capture buffers, allocated by
+dma_alloc_noncontiguous(), which returns NULL for any attribute but ALLOC_SINGLE_PAGES. H713 AV1:
+every CREATE_BUFS failed with ENOMEM. Without the attribute: AV1 1080p 77 fps, YouTube AV1 OK.
+---
+--- a/drivers/media/platform/verisilicon/hantro_drv.c	2026-12-07 15:47:27.864584165 +0100
++++ b/drivers/media/platform/verisilicon/hantro_drv.c	2026-12-07 15:47:27.879706158 +0100
+@@ -235,7 +235,14 @@
+ 	 * JPEG encoder to fill in the JPEG headers.
+ 	 */
+ 	if (!ctx->is_encoder) {
+-		dst_vq->dma_attrs |= DMA_ATTR_NO_KERNEL_MAPPING;
++		/*
++		 * No DMA_ATTR_NO_KERNEL_MAPPING here: with cache hints allowed below,
++		 * vb2 allocates non-coherent capture buffers through
++		 * dma_alloc_noncontiguous(), which refuses every attribute except
++		 * DMA_ATTR_ALLOC_SINGLE_PAGES, so each allocation failed ("dma alloc of
++		 * size ... failed", H713 AV1, 2026-12-07). The non-coherent path maps
++		 * for the kernel only on demand anyway.
++		 */
+ 		dst_vq->max_num_buffers = MAX_POSTPROC_BUFFERS;
+ 		/*
+ 		 * Let userspace ask for cached (non-coherent) capture buffers.

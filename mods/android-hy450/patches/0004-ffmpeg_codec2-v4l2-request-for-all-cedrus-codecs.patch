@@ -1,0 +1,56 @@
+diff --git a/ffmpeg_utils/Android.bp b/ffmpeg_utils/Android.bp
+index 71787e2..087ff3e 100644
+--- a/ffmpeg_utils/Android.bp
++++ b/ffmpeg_utils/Android.bp
+@@ -5,6 +5,7 @@
+ 
+ cc_library_shared {
+     name: "libffmpeg_utils",
++    compile_multilib: "64", // HY450: ffmpeg is 64-bit only; the device has a 32-bit 2nd ABI for Widevine only
+     vendor: true,
+     export_include_dirs: [
+         ".",
+diff --git a/ffmpeg_utils/ffmpeg_hwaccel.c b/ffmpeg_utils/ffmpeg_hwaccel.c
+index 531a454..3172131 100644
+--- a/ffmpeg_utils/ffmpeg_hwaccel.c
++++ b/ffmpeg_utils/ffmpeg_hwaccel.c
+@@ -7,8 +7,25 @@
+ #include "libavutil/opt.h"
+ 
+ int ffmpeg_hwaccel_init(AVCodecContext *avctx) {
+-    if (avctx->codec_id != AV_CODEC_ID_HEVC || !property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.h265", 0))
++    // HY450: the V4L2 stateless (request API) decoders of the FFmpeg v4l2request hwaccel (LibreELEC series)
++    // for every codec the Cedrus VPU takes: persist.vendor.ffmpeg_codec2.v4l2.request=true. The old switch
++    // (persist.vendor.ffmpeg_codec2.v4l2.h265, the Raspberry Pi HEVC decoder) still enables HEVC alone.
++    int request = property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.request", 0);
++    switch (avctx->codec_id) {
++    case AV_CODEC_ID_H264:
++    case AV_CODEC_ID_MPEG2VIDEO:
++    case AV_CODEC_ID_VP8:
++    case AV_CODEC_ID_VP9:
++        if (!request)
++            return 0;
++        break;
++    case AV_CODEC_ID_HEVC:
++        if (!request && !property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.h265", 0))
++            return 0;
++        break;
++    default:
+         return 0;
++    }
+ 
+     // Find codec information. At this point, AVCodecContext.codec may not be
+     // set yet, so retrieve our own version using AVCodecContext.codec_id.
+@@ -69,10 +86,8 @@ int ffmpeg_hwaccel_get_frame(AVCodecContext *avctx, AVFrame *frame) {
+         return AVERROR(ENOMEM);
+     }
+ 
+-    output->format = AV_PIX_FMT_YUV420P;
+-    if (avctx->profile == AV_PROFILE_HEVC_MAIN_10) {
+-        output->format = AV_PIX_FMT_NV12;
+-    }
++    // Let the hwcontext pick its first transfer format (the decoder output, e.g. NV12 from Cedrus): the
++    // v4l2request hwcontext copies without converting, and the component converts to YUV420P with swscale.
+ 
+     err = av_hwframe_transfer_data(output, frame, 0);
+     if (err < 0) {

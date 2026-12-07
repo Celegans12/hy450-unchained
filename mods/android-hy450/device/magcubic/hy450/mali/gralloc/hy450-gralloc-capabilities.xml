@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  HY450 (H713) capabilities for Arm gralloc (vendor/arm/wsialloc), read from /vendor/etc/gralloc/*.xml.
+  Written 2026-12-06: without them the allocator aborts ("Unable to retrieve GPU capabilities") and SurfaceFlinger
+  crash-loops. Rules from xml_configuration.cpp/capabilities.cpp: an IP without an entry here is treated as having
+  NO restrictions (so every IP gets one), and a feature not listed for an IP counts as unsupported.
+  Hardware: Mali-G31 MP1 r0p0 GPU; the AFBD display engine scans out linear 8-bit RGB only (ARGB/XRGB/ABGR/XBGR,
+  kernel patch 0901), no AFBC; the Cedrus VPU writes linear NV12/NV16 (via the CPU copy in ffmpeg_codec2); no camera.
+  AFBC is off everywhere: the display could not show it, and linear keeps the closed-driver test comparable.
+-->
+<capabilities version="1.0">
+  <ip_capabilities ip="GPU">
+    <feature name="FORMAT_R10G10B10A2" permission="RW"/>
+    <feature name="FORMAT_R16G16B16A16_FLOAT" permission="RW"/>
+    <feature name="FORMAT_DEPTH_STENCIL" permission="RW"/>
+    <feature name="FORMAT_RGB16" permission="RW"/>
+    <feature name="AFBC_16X16" permission="NO"/>
+    <feature name="AFBC_32X8" permission="NO"/>
+    <feature name="AFBC_YUV" permission="NO"/>
+  </ip_capabilities>
+  <ip_capabilities ip="DPU">
+    <feature name="AFBC_16X16" permission="NO"/>
+    <feature name="FORMAT_R10G10B10A2" permission="NO"/>
+  </ip_capabilities>
+  <ip_capabilities ip="DPU_AEU">
+    <feature name="AFBC_16X16" permission="NO"/>
+  </ip_capabilities>
+  <ip_capabilities ip="VPU">
+    <feature name="AFBC_16X16" permission="NO"/>
+    <feature name="YUV_BL_8" permission="NO"/>
+  </ip_capabilities>
+  <ip_capabilities ip="CAM">
+    <feature name="AFBC_16X16" permission="NO"/>
+  </ip_capabilities>
+</capabilities>

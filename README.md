@@ -87,16 +87,17 @@ Everything is indexed in [guide/README.md](guide/README.md). The raw, dated lab 
 | Own OTA signing key (the vendor's test key no longer accepted) | ✅ running on our unit |
 | Patched Mali GPU kernel driver (r38p2 + CVE backports) on stock Android | ✅ running on our unit |
 | Reverse-engineered vendor kernel drivers back to source | ✅ done (publishing after review) |
-| Mainline Linux 6.18.38 kernel + U-Boot + device tree for the HY450 | 🔨 built, not booted yet |
-| Mesa 26.3.1 Panfrost for Android 17 | 🔨 built |
-| Arm Mali kernel driver r47p0 and g29p1 ported to Linux 6.18 | 🔨 built |
-| 64-bit closed Mali driver for G31 + gralloc with mapper 5 | 🔨 built as a second Android 17 product (`aosp_hy450_tv_mali`); not booted yet |
-| Android 17 (AOSP, TV) baseline (unmodified raspberry-vanilla TV template) | 🔨 built (4 h 27 min) |
-| Android 17 product `aosp_hy450_tv`: device tree, Android kernel config, Panfrost in Soong, Wi-Fi | ✅ first full build done (boot/system/vendor images + USB-stick image); not booted yet |
-| First boot over USB (FEL, RAM only, eMMC untouched) | ⏳ waiting for a USB A-to-A cable |
+| Mainline Linux 6.18.38 kernel + U-Boot + device tree for the HY450 | ✅ boots over USB FEL (RAM only, eMMC untouched) |
+| Android 17 (AOSP, Android TV) on the HY450 | ✅ **boots and runs from a USB stick** with the closed Mali-G31 driver: launcher, Wi-Fi, Bluetooth, remote, sound, Google login, YouTube, HDMI input |
+| Video | ✅ hardware decoding through Linux's V4L2 request API: H.264, HEVC, VP8, VP9 on the VE, **AV1 on the AV1 core**; YouTube with Widevine L3 (software decrypt) |
+| Freezes at stock clocks | ✅ likely solved: the CPU rail's ramp delay was 100x too short in the mainline device tree (stock: 25 µV/µs); being verified |
+| Performance vs stock | 🔨 UI faster to start, video still behind (frames are copied once per frame; one display plane): see [`docs/own-os-performance.md`](docs/own-os-performance.md) |
+| Projector features (keystone, picture modes, audio modes) | 🔨 written, device tests pending |
+| Installing on the internal eMMC (boot like stock, FEL kept reachable) | 🔨 designed and planned ([`docs/own-os-emmc-install.md`](docs/own-os-emmc-install.md)), not done |
+| Panfrost (Mesa 26.3.1) | 🔨 builds and boots, the closed driver is ahead for now |
 
-If everything lands, this will be the first H713 projector running Android 17, as far as we know. It isn't yet.
-We'll change this sentence when the logo shows up on the wall, not before.
+As far as we know this is the first H713 projector running Android 17. It runs from a USB stick for now; the
+internal flash still holds the (cleaned-up) stock firmware.
 
 ## The hall of shame
 

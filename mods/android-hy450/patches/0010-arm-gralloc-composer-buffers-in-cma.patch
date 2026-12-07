@@ -1,0 +1,34 @@
+HY450: Arm gralloc puts HW_COMPOSER buffers (every window the display may scan out) in the contiguous CMA heap,
+not only HW_FB, so drm_hwcomposer can import app layers and the display composes them (no GPU pass per frame).
+Falls back to the system heap when CMA is full. Measured 2026-12-07 (Mali): 782 -> 0 import failures.
+
+--- a/android/src/allocator/dma_buf_heaps/dma_buf_heaps.cpp	2026-12-07 01:59:50.471435445 +0100
++++ b/android/src/allocator/dma_buf_heaps/dma_buf_heaps.cpp	2026-12-07 01:59:50.472434828 +0100
+@@ -123,7 +123,13 @@
+ 	{
+ 		return dma_buf_heap::protected_memory;
+ 	}
+-	else if (!(usage & GRALLOC_USAGE_HW_VIDEO_ENCODER) && (usage & GRALLOC_USAGE_HW_FB))
++	/*
++	 * HY450: also HW_COMPOSER (every window buffer the display may scan out). The AFBD display engine only takes
++	 * physically contiguous buffers; from the system heap drmhwc could not import any app layer ("Failed to import
++	 * prime fd") and SurfaceFlinger composed every frame with the GPU (2026-12-07). allocator_allocate() falls back
++	 * to the system heap when CMA is full, so a big app still gets its buffers (GPU composition for that layer).
++	 */
++	else if (!(usage & GRALLOC_USAGE_HW_VIDEO_ENCODER) && (usage & (GRALLOC_USAGE_HW_FB | GRALLOC_USAGE_HW_COMPOSER)))
+ 	{
+ #if defined(GRALLOC_USE_CONTIGUOUS_DISPLAY_MEMORY) && GRALLOC_USE_CONTIGUOUS_DISPLAY_MEMORY
+ 		return dma_buf_heap::physically_contiguous;
+@@ -149,6 +155,12 @@
+ 	auto heap = pick_dma_buf_heap(usage);
+ 	auto heap_name = get_dma_buf_heap_name(heap);
+ 	android::base::unique_fd fd{ allocator->Alloc(heap_name, descriptor->size) };
++	if (fd < 0 && heap == dma_buf_heap::physically_contiguous && !(usage & GRALLOC_USAGE_HW_FB))
++	{
++		/* HY450: CMA full - a composer buffer can live in the system heap (the GPU composes it instead) */
++		heap_name = get_dma_buf_heap_name(dma_buf_heap::system);
++		fd.reset(allocator->Alloc(heap_name, descriptor->size));
++	}
+ 	if (fd < 0)
+ 	{
+ 		MALI_GRALLOC_LOGE("libdmabufheap allocation failed for %s heap", heap_name);

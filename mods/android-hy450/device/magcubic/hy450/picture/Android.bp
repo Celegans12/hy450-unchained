@@ -1,0 +1,20 @@
+// Copyright (C) 2026 hy450-unchained
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+// HY450 picture settings (TV-style panel). The settings reach the display through properties:
+// drm_hwcomposer builds the CRTC gamma LUT from them (patches/0030), HY450Hdmi applies the video part
+// (picture/integration/0001). See picture/README.md.
+
+android_app {
+    name: "HY450Picture",
+    srcs: ["app/src/**/*.java"],
+    resource_dirs: ["app/res"],
+    manifest: "app/AndroidManifest.xml",
+    platform_apis: true,
+    certificate: "platform",
+    system_ext_specific: true,
+    optimize: {
+        enabled: false,
+    },
+}

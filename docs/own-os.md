@@ -29,7 +29,7 @@ Labels: [C] local fact/measurement, [S] external source (date), [I] inference.
 |---|---|---|---|
 | Keystone | h713-warp GPU homography | warp pass in drm_hwcomposer + tilt from STK8BA53 + UI | 3-5 wk |
 | HDMI-in | hdmirx V4L2, HDCP, h713-tv ring on video plane | AIDL tv.input HAL + TvInputService + sideband | 5-8 wk |
-| Picture/PQ | h713-tv ctl | vendor service driven by HWC + settings app | 3-4 wk |
+| Picture/PQ | KMS GAMMA_LUT on the AFBD CRTC (h713-tv ctl drives the video-plane path only) | drm_hwcomposer LUT + HY450Picture panel + HDMI shader: [picture-quality.md](picture-quality.md) (build 2, 2026-12-07) | 3-4 wk |
 | Audio / lip-sync | codec-I2S, MSP DSP | AIDL audio HAL on tinyalsa | 2-3 wk |
 | IR/BT remote, fan/thermal, focus, power | kernel patches exist | keylayouts, thermal HAL, services | ~5 wk |
 
@@ -556,3 +556,125 @@ kbase 11.46 (newer kernel is allowed; incremental rendering is gone in 11.46), w
 succeed on buffers imported through mapper 5 (the shared-table design), graphics.common V4/V7 types coexisting in one
 process, AFBC (no gralloc capability XML installed, so uncompressed buffers), SELinux labels for `/dev/mali0`
 (permissive for now). Panfrost stays the first boot; the Mali image is the second test.
+
+### Focus on Android 17 (checked 2026-12-05) [C build]
+Kernel side done: `hy310-focus-motor.ko` is in `vendor/lib/modules` of both products (homes at probe like stock;
+sysfs `motor_ctrl`, `motor_limit`, `motor_state`; see the HY310 tree's `docs/subsystems/focus-motor.md`). Missing:
+the IR remote keymap/keylayout (no remote keys are mapped yet at all) and a small focus app that moves the motor on
+Focus ± and shows a full-screen focus pattern (the stock `com.htc.manualfocus` dialog is closed source and not reused).
+
+### Cable-only RAM test (prepared 2026-12-05) [C config + build, not run]
+First hardware step, before any Android boot: everything over the USB A-A cable into RAM, no stick, no UART
+adapter, eMMC never written (the init sets every `mmcblk*` read-only before anything else and mounts nothing from it).
+- **Talking back without a UART:** the cable port is USB0 = the MUSB OTG controller, which the stock firmware already
+  runs as *device only* (`usbc0 usb_port_type 0`, `udc-controller@4100000`, IRQ 32, reset 52). The mainline dtsi only
+  has it as EHCI0/OHCI0 host; the H713 PHY config has `phy0_dual_route`, so a MUSB node with `dr_mode = "peripheral"`
+  routes the port to the gadget (`mods/mainline-hy450/ramtest/sun50i-h713-hy450-ramtest.dts`; EHCI0/OHCI0 off).
+  The kernel fragment `ramtest.config` adds configfs ACM + NCM + ECM and `U_SERIAL_CONSOLE` (Debian-flavour tree,
+  own tree hash, outputs `Image-ramtest.gz`; Android and Debian kernels untouched).
+- **Feedback channels:** fbcon on the projected image (results print there), and over the cable a composite gadget
+  1d6b:0104 "HY450 RAM test": CDC NCM 10.45.0.1/24 with DHCP for the PC (10.45.0.2), `http://10.45.0.1/`
+  (report.txt, dmesg.txt, temps.txt, `POST /cgi-bin/run` runs one command), telnet, and a CDC ACM shell.
+  Windows 11 has class drivers for both.
+- **Tests (init):** MemTotal + a 1.2 GiB pattern/compare in tmpfs (2 GiB DRAM training), CPU/OPPs, module loads
+  (cpu-comm, mips, afbd, panfrost, board-mgr, stk8ba50, focus motor with `homing=0`, AIC8800 + firmware), DRM
+  connectors/fb0, Wi-Fi interface, accelerometer raw xyz, hwmon, focus motor +4/-4 msteps (returns to where it was),
+  USB host controllers, IR scancodes for 20 s (press Focus+/-, OK, Home: these codes are what the Android keylayout
+  needs), 60 s 4-core load with temperatures, then a 1920x1080 focus chart on fb0. A monitor powers off at 95 C.
+- **Files:** `re/newos/168` (kernel + AIC8800 for it), `169` (initramfs: Ubuntu noble-updates arm64 `busybox-static`
+  1:1.36.1-6ubuntu3.1, sha256 d96535e0..., checked against the signed index; all modules of the tree; AIC8800D80
+  firmware; focus chart from `make_focus_pattern.py`), `170` (sunxi-fel: test U-Boot + Image @0x40080000, DTB
+  @0x4FA00000, initramfs @0x4FF00000, boot.scr @0x43100000; booti, else power off, never the eMMC).
+- **Stick boot, single port:** `WAIT=1 165` makes `hy450-usb-wait.scr`, which polls 5 min for the stick after the
+  FEL load. Caveat: the stock DT runs USB0 device-only, so that socket may not supply VBUS to a stick; check
+  the port layout first (read-only ADB).
+
+### First boot on the hardware: RAM test run 1 (2026-12-05) [C, device-audit/ramtest-20261205/]
+**Mainline Linux 6.18 ran on the HY450 for the first time**, loaded over USB FEL into RAM (eMMC untouched: all
+mmcblk read-only, FAT partitions checked afterwards from stock: no `ubootefi.var`, dates unchanged).
+- **2 GiB DDR3 trains at 792 MHz:** MemTotal 1 974 068 kB; 1216 MiB pattern written and compared, 0 mismatches.
+- **USB0 as a device works** (MUSB node, `dr_mode` peripheral): Windows 11 bound "UsbNcm Host Device" + "USB Serial
+  Device (COM5)" by itself; http/telnet at 10.45.0.1 over the A-A cable. This is the no-UART debug channel.
+- CPU 4 cores, OPPs 480-1296 MHz, schedutil. All modules load: cpu-comm, mips, afbd, panfrost (GPU at 600 MHz,
+  renderD128), board-mgr (fan 2430 rpm), stk8ba50 (accelerometer x=-7 y=-43 z=1000, flat), focus motor (+4/-4
+  msteps moved and back, range watcher reads in range, no edge), AIC8800 (wlan0 up).
+- Temperatures: idle 59/60 C (CPU/GPU), 4-core load: 74/69 C max after 30 s.
+- **IR remote:** receiver works (IRQs counted, raw pulses on /dev/lirc0), but the in-kernel NEC decoder gave no
+  scancodes (to check: decoder module loading / rc keymap). Raw NEC decoded on the PC: address 0x02 for all keys,
+  **Focus+ 0x0250, Focus- 0x0251, OK 0x020b, Home 0x020d** (check bytes OK). These go into the Android keylayout.
+- **Display black:** afbd says "display is not running (AFBD size 0) -- run h713_disp ... in U-Boot". Our test
+  U-Boot never brought the display up. Next run: `h713_disp init 0x30 logo` in the boot script (169).
+- Init bug: a bare `wait` after the CPU load also waited for the endless monitor/serial loops, so the focus chart
+  step was never reached. Fixed (`wait $pids`).
+
+**U-Boot over FEL without a UART, three fixes (hy450test/hy450fel roles, 171):**
+1. `BOOTDELAY=-2`: autoboot must not check for keys (floating UART RX).
+2. **The real fault:** with the H713 trap-door entry, U-Boot does not detect a FEL boot (`sunxi_get_boot_device()`
+   is not BOOT_DEVICE_BOARD), so `fel_booted`/`fel_scriptaddr` stay unset, distro_bootcmd skips "fel" and walks
+   on to `mmc_auto`. Fix: `CONFIG_BOOTCOMMAND="source 0x43100000; poweroff"` (our scripts are always there).
+3. `EFI_VARIABLE_NO_STORE`: UEFI variables never go to a FAT file on the eMMC.
+- Lamp blink codes from the script (`gpio clear/set PB5`) proved where U-Boot stopped. U-Boot's fastboot gadget
+  (1f3a:1010) enumerates, but dies when usbipd re-binds it; not needed now that Linux reports over USB.
+- The A-A cable back-powers the board: to reset, unplug power **and** the USB cable.
+- PC side: usbipd-win 5.3.0 (bind once per device as admin; `attach --auto-attach` keeps 4-4 attached), sunxi-fel
+  runs as root in WSL (`wsl -u root`, libusb-1.0-0 installed), ~480 kB/s over FEL (17 MB kernel in ~36 s).
+
+### RAM test run 2 (2026-12-05): display works [C, device-audit/ramtest-20261205-run2/]
+- Boot script now runs `h713_disp init 0x30 logo` before booti: **panel up under mainline**, DRM `card0-LVDS-1`
+  connected 1920x1080, fb0 1920x1080x32, fbcon text and the **1920x1080 focus chart displayed correctly**
+  (confirmed by the user on the wall). Project 0x30 (HY310 panel) is right for the HY450.
+- Everything else as run 1 (0 mismatches over 1216 MiB, all modules). Load test 60 s: CPU 77 C, GPU 74 C,
+  CPU at 1008 MHz: the mainline dtsi has a passive trip at **75 C** (then 85, 105), so it throttles early.
+  Stock throttles at 105 C (our module: 90 C). Tune together with the HY450 OPPs (1512 MHz) later.
+- **The whole first-boot chain is proven:** FEL load -> our U-Boot (fixed bootcmd) -> display bring-up -> kernel ->
+  panel + USB gadget. Next: Android 17 from the USB stick (its extlinux path needs the same h713_disp step).
+
+### HY450 IR remote: complete key map (2026-12-05) [C: stock customer_ir_fd02.kl + raw NEC from the RAM test]
+NEC, address 0x02 (inverse 0xFD -> the stock file name `customer_ir_fd02.kl`); stock numbers are the command
+byte in decimal. Measured on the RAM test: 0x50, 0x51, 0x0b, 0x0d (check bytes OK).
+
+| Cmd | Stock key | | Cmd | Stock key |
+|---|---|---|---|---|
+| 0x1d | POWER | | 0x1f | BACK |
+| 0x02 | VOLUME_MUTE | | 0x1e | SETTINGS |
+| 0x09 | DPAD_UP | | 0x15 | VOLUME_UP |
+| 0x01 | DPAD_DOWN | | 0x11 | VOLUME_DOWN |
+| 0x0a | DPAD_LEFT | | 0x0d | HOME |
+| 0x08 | DPAD_RIGHT | | 0x45 | MOUSE (vendor) |
+| 0x0b | DPAD_CENTER (OK) | | 0x66 | PRJ_BRC_PAIR (BT remote pairing, vendor) |
+| 0x50 | PRJ_FOCUS_DN (vendor; the key the user pressed as "Focus+") | | 0x51 | PRJ_FOCUS_UP (vendor) |
+
+For Android 17: an rc keymap for scancodes 0x02xx (NEC) -> Linux KEY_*, then a `sunxi-ir.kl` to Android keycodes;
+Focus up/down have no AOSP keycode -> map to spare Linux keys (e.g. KEY_F13/F14) and handle them in our focus app
+(motor via `motor_ctrl`, cmd 8/9 as the stock PWM focus keys). Open: why the in-kernel NEC decoder gave no
+scancodes in the RAM test (raw lirc decodes cleanly).
+
+### Stock facts for the Android port, read over ADB (2026-12-05) [C]
+- **Bluetooth UART:** stock uses `/dev/ttyS1` = `2500400.uart` (`persist.vendor.bluetooth_port`, BT HAL holds it
+  open; bluesleep uart irq 44) -> matches our `hy450_btattach` (finds the tty on 2500400.serial).
+- **Speaker audio:** stock audio HAL (`/vendor/etc/audio_platform_info.xml`) plays OUT_SPK on card `audiocodec`
+  device 0 (= SUNXI-CODEC 2030000.codec); HDMI-out card `sndhdmi`; mixes to OWA/I2S use audiocodec devices 4/5.
+  Other stock cards: sndowa1 (2037000 S/PDIF), snddaudio0/1 (2032000/2033000 I2S), TridentALSA (TV audio DSP).
+  **Mainline (RAM test): one card, #0 `h713-audio-codec`** -> the Android audio HAL config must name that card.
+- **HDMI input numbering:** stock `tvconfig/portmap.cfg` maps ports 1-3 to HDMI1-3; a laptop in the one HDMI socket
+  arrives as **HDMI2 / source_id 2 / TvInputHardware hdmi_port=2**. [I] If stock numbers rx port 0 as HDMI1, our
+  socket is receiver port **1** (the HY320's value, not the HY310's 0) -> try 1 first when HDMI-in is brought up.
+- **Speaker amplifier [C]:** stock codec node `gpio-spk = <&r_pio 0 2 0>` (PL2), `pa_level 1` (active high),
+  `pa_msleep_time 160 ms`, `speaker_vol 26`. The mainline dtsi already has `allwinner,pa-gpios = <&r_pio 0 2
+  GPIO_ACTIVE_HIGH>` + `pa-stays-on` -> no change needed.
+- **HDMI-in port: 1 [C by analogy]:** no HDMI node in the stock DT (the display firmware owns it; display_cfg.xml:
+  THalSourceId 3 = HDMI1, 4 = HDMI2). The H713 project's hdmi-in.md: SetSource = 3 + port, and the HY320's port-1
+  socket reports source 4 = HDMI2; our laptop arrives as HDMI2 -> `&hdmirx { allwinner,hdmi-port = <1>; }` added to
+  mods/mainline-hy450/.../sun50i-h713-hy450.dts (needs syncing into the kernel build's DTS before the next kernel build).
+
+### Keystone for Android 17: design note (research 2026-12-05) [C stock + H713 docs]
+- **Stock:** keystone is a GPU warp inside SurfaceFlinger: `/system/lib/libsurfaceflinger.so` (32-bit) links
+  `libkeystone.so` (18 KB; also used by stagefright frame capture); the corners live in
+  `persist.display.keystone_{lt,rt,lb,rb}{x,y}` (+ `.alias.*` anti-aliasing: edge 20, scale 4).
+- **H713 mainline project:** the same warp on the GPU (`h713-warp`: projective homography from eight per-mille
+  corner insets, ported from the stock `getKeyStoneMatrix`, panfrost render node, HDMI capture as dma-bufs);
+  auto keystone `h713-keystone` from the accelerometer (needs the board's axis map: our three-pose measurement).
+- **Plan for ours:** a final homography pass in SurfaceFlinger's client composition (RenderEngine draws the
+  composed frame through a 3x3 matrix; forces GPU composition while keystone is non-zero), driven by our own
+  properties; corner math written from the projective-geometry definition (no vendor code, no copy of h713-warp
+  unless its licence allows). HDMI-in passthrough needs the same warp on the video plane (later).

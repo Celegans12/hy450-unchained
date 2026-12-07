@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * HY450 for Android from the USB stick: its one USB-A socket (USB0) as a HOST.
+ * Linux's sun4i USB PHY takes port 0's direction from the dr_mode of the controller that uses phy 0
+ * (of_usb_get_dr_mode_by_phy); the dtsi gives EHCI0/OHCI0 none, so it falls back to peripheral and routes
+ * the port to the (absent) MUSB: no stick ever enumerates. dr_mode = "host" routes it to EHCI0/OHCI0.
+ * The socket's 5 V is PL3, already driven high by U-Boot (h713_poweron_lines) and held by the dtsi.
+ */
+#include "sun50i-h713-hy450.dts"
+
+&ehci0 {
+	dr_mode = "host";
+};
+
+&ohci0 {
+	dr_mode = "host";
+};

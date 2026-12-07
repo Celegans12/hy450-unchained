@@ -1,0 +1,15 @@
+# HY450 audio (wiki/audio.md). Replaces the two tinymix lines under sys.boot_completed in
+# init.hy450.rc; installed as /vendor/etc/init/init.hy450.audio.rc (device.mk PRODUCT_COPY_FILES), so
+# init.hy450.rc itself only loses those two lines.
+#
+# The script finds the codec and DSP cards by name, sets the speaker level and the route, and runs
+# again when one of its properties changes, so both can be tried live with setprop.
+
+on property:sys.boot_completed=1
+    exec u:r:su:s0 root audio -- /system/bin/sh /vendor/bin/hy450_audio_mixer.sh
+
+on property:sys.boot_completed=1 && property:persist.vendor.audio.hy450.speaker_level=*
+    exec u:r:su:s0 root audio -- /system/bin/sh /vendor/bin/hy450_audio_mixer.sh
+
+on property:sys.boot_completed=1 && property:persist.vendor.audio.hy450.route=*
+    exec u:r:su:s0 root audio -- /system/bin/sh /vendor/bin/hy450_audio_mixer.sh

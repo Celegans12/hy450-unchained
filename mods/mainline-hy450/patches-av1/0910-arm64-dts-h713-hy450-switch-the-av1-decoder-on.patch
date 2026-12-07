@@ -1,0 +1,35 @@
+From: HY450 owner's local build
+Subject: arm64: dts: h713: hy450: switch the AV1 decoder on
+
+The H713's Google AV1 core (0x01c0d000, IRQ 107, IOMMU master 5; the stock "allwinner,sunxi-google-ve"
+node, core ID 0x0003b16d) is driven by hantro's H713 variant (series 0301-0307), which the dtsi keeps
+disabled (0310) because next to an open AV1 stream cedrus cannot release its IOMMU ports after a damaged
+stream (the VE stays dead until the AV1 stream closes). On this projector AV1 is what YouTube picks, and
+software AV1 (dav1d) is too slow on four A53 cores, so the board turns the core on.
+
+Side effect (0315): with an enabled AV1 node cedrus runs the VE module clock at 432 MHz instead of 600 MHz;
+upstream measured H.264 1080p 105 fps and VP9 1080p60 189 fps on the engine alone at 432 MHz.
+
+Needs CONFIG_VIDEO_HANTRO=m (android-av1.config). Not applied, not built (2026-12-07).
+---
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-h713-hy450.dts b/arch/arm64/boot/dts/allwinner/sun50i-h713-hy450.dts
+index 1043e26..c212bd8 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h713-hy450.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h713-hy450.dts
+@@ -218,3 +218,16 @@
+ &gpu_crit {
+ 	temperature = <115000>;
+ };
++
++/*
++ * AV1: the Google AV1 core at 0x01c0d000 (the stock "allwinner,sunxi-google-ve" block, core ID 0x0003b16d),
++ * decoded by hantro's H713 variant. The dtsi keeps it off (0310: next to an open AV1 stream cedrus cannot
++ * release its IOMMU ports after a damaged stream, so the VE stays dead until the AV1 stream closes; two
++ * decodes at once are rare here). YouTube on this projector prefers AV1, and software AV1 is too slow on
++ * four A53 cores, so the core is on. With it on, cedrus runs the VE clock at 432 MHz instead of 600 (0315):
++ * H.264 1080p ~105 fps and VP9 1080p60 ~189 fps on the engine alone, plenty for the 1080p panel.
++ * Needs CONFIG_VIDEO_HANTRO=m (VIDEO_HANTRO_SUNXI defaults to y).
++ */
++&av1 {
++	status = "okay";
++};

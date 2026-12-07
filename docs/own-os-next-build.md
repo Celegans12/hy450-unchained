@@ -1,0 +1,223 @@
+# Own Android 17: list for the next build
+
+Collected 2026-12-06 from the first working runs (picture, Wi-Fi, ADB over Wi-Fi). Evidence in log.md 2026-12-06 and
+[own-os-performance.md](own-os-performance.md). Tick items off here when they are built AND verified on the device.
+
+## Checklist for the next build (set 2026-12-06 13:00; every item goes in unless the user drops it)
+
+Two images from the same sources: **Panfrost** (aosp_hy450_tv) and **Mali** (aosp_hy450_tv_mali, out/.../hy450m).
+
+| # | Item | State |
+|---|---|---|
+| 1 | Widevine L3: `PRODUCT_HIDL_ENABLED := true` + hwservicemanager (device.mk) | fixed in source, hand test today |
+| 2 | Standby defaults survive the Google setup (hy450_defaults.sh waits + reads back) | fixed in source |
+| 3 | Mali image: kbase g29p1 rebuilt for the current kernel tree (176 picks the newest tree), images from out/.../hy450m (re/newos/181_next_build_both.sh; 175 takes P=...hy450m) | ready |
+| 4 | CPU idle: android.config + 149 (CPU_IDLE, GOV_MENU, ARM_PSCI_CPUIDLE, CPU_IDLE_THERMAL), board DTS idle-states/cpu-sleep-0 on all 4 cpus (DTB compiles), 0900 regenerated; `cpuidle.off=1` escape hatch | ready |
+| 5 | Focus app HY450Focus (accessibility key filter F4/F5 -> motor_ctrl cmd 8/9, 6 steps per press, 12 per repeat; ueventd motor_ctrl 0666; enabled by hy450_defaults.sh) | ready, tested live (uinput F4/F5 moved the motor) |
+| 6 | TvSensorPrivacyChangedActivity: values-television names it; SensorPrivacyService starts it per sensor state at user start; it sat in a background task with 3 pending intents. RRO HY450FrameworkOverlay sets config_sensorStateChangedActivity empty (no mic, no camera) | ready |
+| 8 | Boot stick not offered as storage: fstab `voldmanaged=usb:auto` commented out (the Google setup offered to format the system stick) | ready |
+| 9 | SELinux list for the enforcing step: focus app (platform_app) writes motor_ctrl (sysfs) | noted |
+| 10 | **Android audio** (none at all before): `persist.vendor.audio.device=dac` (RPi HAL defaulted to the Pi's vc4hdmi0 via alsa-lib) | fixed live + device.mk; YouTube plays with sound |
+| 11 | **AV1 off** (Cedrus has none; ffmpeg's av1 needs a hwaccel; software AV1 drops frames): device/magcubic/hy450/media/ lists, `update="true" enabled="false"` for c2.android.av1 + av1-dav1d (APEX list is read first) | fixed live + device.mk |
+| 12 | **VP9/H.264 hardware decode fast enough for 1080p**: kernel 0904 (cedrus allow_cache_hints) + ffmpeg cached CAPTURE buffers (V4L2_MEMORY_FLAG_NON_COHERENT; patch 0003 regenerated). Codec process 85-100 % -> 43-66 % of a core; YouTube 1080p VP9 smooth (user) | fixed live (module + libavutil swapped in) |
+| 13 | HDMI app: R8 removed onSignal (NoSuchMethodError, "no signal" stayed) -> proguard.flags keep rules | fixed live (user: text gone) |
+| 14 | Widevine L3: service starts and links (32-bit, wv30), DM+FCM entries accepted by VINTF; registration needs hwservicemanager from the build (PRODUCT_HIDL_ENABLED adds its binary + framework manifest entry; a hand-started copy refused: "HIDL is not supported") | verify after the build |
+| 15 | **YouTube with Widevine L3** (both GPU images failed: Cobalt treats com.widevine.alpha as L1 and wants "<decoder>.secure"). (a) ffmpeg_codec2 patch 0009: c2.ffmpeg.{h264,hevc,vp9}.decoder.secure (same software/Cedrus decoders); media_codecs_ffmpeg_c2.xml lists them with secure-playback required. (b) frameworks/av patch 0008: CCodecBufferChannel gives c2.ffmpeg.*.secure the non-secure L3 decrypt path. (c) device.mk android.hidl.memory@1.0-impl.vendor + vintf/hidl-memory-ashmem.xml (BoardConfig DEVICE_MANIFEST_FILE): the 32-bit Widevine service maps decrypt buffers via IMapper/ashmem, which the framework manifest only lists up to FCM 8 -> every decrypt was ERROR_DRM_CANNOT_HANDLE | verified live 2026-12-06 (bind mounts): license OK, 1080p VP9 Widevine plays on c2.ffmpeg.vp9.decoder.secure; FCM entry added, checkvintf COMPATIBLE |
+| 16 | **Mali GPU clock fixed at 696 MHz**: init.hy450.rc `on property:sys.boot_completed=1 && property:ro.hardware.egl=mali` writes devfreq min_freq 696000000 (simple_ondemand got no load and sat at 174 MHz; thermal still lowers max_freq) | in source |
+| 17 | **HDMI app on Mali**: R8/GR88 import refused by the closed library (EGL_BAD_MATCH; it lists R8 but not GR88); fallback imports the frame whole as NV16 into an external texture with BT.709 narrow-range hints (NV12 with doubled chroma pitch as a second fallback); Panfrost keeps R8/GR88 | verified live 2026-12-06: NV16 imported, ~57 fps, laptop desktop with correct colours |
+| 18 | **Input-boost Power HAL** (replaces AOSP's no-op power-service.example): INTERACTION -> CPU floor ~1200 MHz (or top-app uclamp up) for ~150 ms; LAUNCH -> 1320 MHz for the launch; ADPF hint sessions -> per-thread uclamp for HWUI render threads; screen off -> no boosts. Start from hardware/interfaces/power/aidl/default; SELinux rules for cpufreq/cpuctl writes on the enforcing list. Test live by swapping the service binary; measure Settings benchmark + first-frame latency after a key press | planned (user 2026-12-07) |
+
+**Live tests passed 2026-12-06 (user):** standby via KEYCODE_SLEEP/WAKEUP (light 0/1, lamp + fan off/on), power key on
+remote and projector, focus keys on the remote (lens moves, "Focus +/-"), HDMI picture + laptop sound, YouTube VP9
+1080p smooth with sound. Audio: 6 "dropping 4096 frames" only at stream start, 0 underruns over 22 M frames.
+
+**Build decision 2026-12-06:** next build = the Mali image only (re/newos/182_build_mali.sh); Panfrost image + the
+comparison once the Mali image runs without kinks.
+| 7 | Anything the hand tests of the running build turn up (HDMI picture/sound, YouTube decode, standby) | open |
+
+Not build items (tests on the running build): CPU 1416/1512 soak, speaker level by day, HDMI with the laptop,
+YouTube hardware decode, standby with the power key. Later (decided): sensors HAL/keystone, Bluetooth pairing,
+SELinux enforcing, crust deep standby, eMMC install, public repo update.
+
+## Fixes (Panfrost image)
+
+1. **Power key = standby, option (b)** (decided 2026-12-06): no suspend; lamp + fan off while the screen is off.
+   - Kernel: hy310-board-mgr gets a writable control for its fan/lamp power GPIO (DT `fan/fan0/fan-power-gpio =
+     <&pio 1 5 0>` = PB5; today the driver only switches it in its PM suspend/resume callbacks).
+   - init.hy450.rc: `on property:debug.tracing.screen_state=1` -> PB5 off, `=2` -> on (PowerManager sets it;
+     2 = on measured).
+   - drm_hwcomposer: power-off as a full teardown (ACTIVE=0 + MODE_ID=0 + CRTC_ID=0), because the simple-KMS CRTC
+     check refuses ACTIVE=0 with the mode kept and no primary plane ("primary plane missing", -22).
+   - Remove the debug wake lock (hy450debug) and `svc power stayon true` for normal builds.
+2. **Speaker on at boot**: `Line Out Playback Switch` on, `Line Out Playback Volume` = level to pick by day
+   (8/31 was "quite loud" with a -15 dBFS tone; probably 4-6). Speaker Switch On, DAC 63 as today.
+3. **Thermal like stock**: start control at ~80 C, target 105 C, critical 115 C (ours: passive 75/85, critical 105;
+   the board idles at ~70 C, so the CPU is capped almost all the time).
+4. **CPU OPPs of our unit** (stock, measured): 1200 @ 0.96 V, 1320 @ 1.00 V, 1416 @ 1.06 V, 1512 @ 1.10 V. Our DT
+   now: 1008 @ 0.94, 1104 @ 0.96, 1200 @ **1.00**, 1296 @ **1.06** - more voltage than stock for the same clock.
+   Validate 1416/1512 with a long memory stress test (the HY310 corrupted memory at 1416).
+5. **GPU 700 MHz** for our bin (SID word 0 = 0x03400040 here; stock reports opp_table_name 0x000a0040) at 0.96 V.
+6. **Apps compiled ahead of time** (speed-profile for system apps and system_server; today "verify" only).
+7. **zram on**: `swapon_all /vendor/etc/fstab.hy450` (fstab already has zram0 50 %).
+8. Time zone Europe/Amsterdam (persist.sys.timezone), remove iowatchdogd (automotive, restarts every 5 s),
+   drop the 5 s pause in preinit.
+
+## Mali variant (separate image, then the same benchmark as own-os-performance.md)
+
+- Arm gralloc r54p3: scanout buffers must come from contiguous memory. It picks the CMA heap only for
+  GRALLOC_USAGE_HW_FB, and by the name "linux,cma"; our kernel's CMA heap is **/dev/dma_heap/default_cma_region**,
+  root 0600. Patch: heap name, HW_COMPOSER/composer-target usage -> CMA, ueventd permission for the allocator.
+- Check at first run whether gralloc chooses AFBC for the client target (our AFBD driver scans linear only).
+- kbase g29p1 was rebuilt for tree fc9dfc99 by 176 (rc=0).
+
+## Not in the next build, to research / decide
+
+- **Hardware video decoding (decided: build it)**: only software codecs today (c2.android + c2 ffmpeg). The Cedrus V4L2 stateless
+  decoder (video0) is not connected to Android; needs a Codec2 V4L2 stateless HAL (e.g. GloDroid's aospext).
+  Stock decodes in hardware. Important for a projector.
+- **Apps (decided 2026-12-06): Play Store + YouTube.** Needs a Google apps package for Android TV 17 (+ uncertified-device registration to sign in).
+- **Sensors HAL** for the stk8ba58 (Android lists no sensors) - for auto keystone / orientation.
+- **Standby timer (decided): 5 min idle -> screen off -> lamp/fan off.** screen_off_timeout 300000, no screensaver.
+- HDMI input (tvcap bound, no V4L2 capture node), keystone, focus app (motor sysfs ready), Bluetooth pairing.
+- **CPU idle states (researched 2026-12-06)** - today the cores only WFI between tasks (`CONFIG_CPU_IDLE` not set,
+  no `idle-states` in the DT, `/sys/devices/system/cpu/cpuidle` missing). Stock powers cores down when idle.
+  - Stock (DT `re/newdrivers/gpu/dt_h713may.dts`, kernel `ARM_PSCI_CPUIDLE=y`): `cpu-sleep-0` psci param 0x10000,
+    entry 46 us / exit 59 us / min residency 3570 us; `cluster-sleep-0` param 0x1010000, 47 / 74 / 5000 us; both
+    `local-timer-stop`. Stock BL31 (ATF v1.0) has the afflvl0/afflvl1 suspend code.
+  - **Our BL31 already offers CPU_SUSPEND** (tfa-h713 patch 0004, in `build/out/bl31.bin`): WFI retention, and a
+    CPU-level powerdown that reuses the CPU_OFF path (GIC cpuif off + CPUIDLE hardware). The powerdown **resume was
+    never tested** (commit text). Cluster level is accepted but only the core goes down (no cluster/L2 off), so a
+    cluster state gives nothing; `sunxi_idle_states.c` is empty, so BL31 does not add states to the DT itself.
+  - Timer: `GENERIC_CLOCKEVENTS_BROADCAST=y`, NO_HZ_IDLE; arm64 falls back to the hrtimer broadcast, so
+    `local-timer-stop` states work without an extra broadcast timer node.
+  - **Plan:** kernel `CPU_IDLE`, `CPU_IDLE_GOV_MENU`, `ARM_PSCI_CPUIDLE`; DT (patch 0900) one state `cpu-sleep-0` with
+    stock numbers on all four cpus (no cluster state). Escape hatch: `cpuidle.off=1` via 175's `EXTRA` cmdline.
+    Test: boot, `cpuidle/state*/usage` rising, IR/ADB responsive for an hour, then the idle temperature vs ~70-72 C today.
+  - Expected gain is modest (WFI already clock-gates; powerdown removes core leakage, maybe 0.1-0.3 W and a few C at
+    idle). The lamp dominates power; this is for idle temperature, not the power bill.
+  - Measured idle on the old running build (2026-12-06): schedutil, 73 % of time at 480 MHz, load 0.2, 70-72 C.
+- Lamp brightness: **not possible in software** (PWM not wired to the LED, tested 2026-12-02) - drm_hwcomposer's
+  EACCES on the backlight is harmless.
+
+## Widevine L3 (decided 2026-12-06: in the next build, together with the Mali comparison)
+
+- Legitimate source: this unit's own stock L3 (Magcubic's identity): vendor/bin/hw/android.hardware.drm@1.3-service-lazy.widevine
+  + vendor/lib/libwvhidl.so (2.1 MB, wvcdm) + libprotobuf-cpp-lite-3.9.1.so - **all 32-bit ARM, HIDL drm 1.3** (ota-work/tree/july).
+- Needs: kernel CONFIG_COMPAT=y (off now); a 32-bit secondary arch in the build (TARGET_2ND_ARCH; 32-bit libbase/libhidl/
+  libbinder/libcrypto/drm@1.x); VINTF: Android 17 still has DrmHalHidl, but the 202504+ compatibility matrices list
+  android.hardware.drm as AIDL only, and our vendor manifest is target-level 202604 -> lower the target level or find
+  another way to admit the HIDL service. Value: not needed for YouTube; Netflix/Disney+ at best SD on an uncertified device.
+
+### Prepared 2026-12-06 (morning) for the next build (Mali comparison + L3)
+- Mali: patch 0006 (vendor/arm/wsialloc: CMA heap name default_cma_region), device.mk Mali branch sets
+  soong_config arm_gralloc gralloc_use_contiguous_display_memory + gralloc_hwc_fb_disable_afbc (SF's client target
+  carries COMPOSER_CLIENT_TARGET = GRALLOC_USAGE_HW_FB), ueventd rule /dev/dma_heap/default_cma_region 0666 system graphics.
+- L3: kernel CONFIG_COMPAT=y (149_android_gki_userspace.config + active board/android.config); BoardConfig
+  TARGET_2ND_ARCH arm (apps/zygote stay 64-bit via core_64_bit_only.mk), system partition 3072M,
+  BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES; re/newos/186_widevine_l3.sh stages the stock service + 17 stock 32-bit
+  libs (2 vendor + 15 VNDK v30; LLNDK from our 32-bit build) into local vendor/magcubic/hy450-widevine with an rc
+  (LD_LIBRARY_PATH=/vendor/lib/wv30) and stock's VINTF fragment; own device FCM (framework_compatibility_matrix.xml:
+  RPi's ffmpeg c2 + optional HIDL drm 1.3 widevine); sepolicy hy450_widevine (hal_server_domain hal_drm, permissive).
+
+## HDMI input (planned after the Mali/L3 build) - findings 2026-12-06
+- Driver sun50i-h713-hdmirx (=m, built) is left out of the vendor modules on purpose by re/newos/160 ("waits for the HDCP
+  key"). Source (h713_hdmirx_load_hdcp_key): the HDCP 2.2 key is a firmware file `hy310-hdcp22.bin`, exactly 912 bytes,
+  requested with request_firmware(); without it the THal_Vp_SetHDCP22Key step is skipped. The "wait" is the 60 s user-helper
+  fallback on desktop Linux; on Android ueventd answers a missing file at once -> expected to load fine without a key
+  (HDCP-free sources work; HDCP 2.2 sources need the key).
+- This unit's secure storage (eMMC 0x600000, in backup/): standard sunxi store objects (3176 B: magic 0x17253948, name,
+  re_encrypt 0, version 1, actual_len, data). hdcpkey 396 B, hdcpkeyV14_hash 6 B, **hdcpkeyV22 988 B = 76 B low-entropy
+  header (contains the name) + 912 B key material** (the driver's size), hdcpkeyV22_hash 6 B printable (not a hash of the
+  payload in md5/sha1/sha256/sha512). Candidate key file = the 912 B payload; verify by HDCP 2.2 authentication with an
+  enforcing source. It is this unit's own key: local only, never published.
+- Also needed: Android TV input HAL (tv_input) so the HDMI source appears as an input; sunxi-decd.ko is shipped but not loaded.
+
+## Build 2 (after the 2026-12-07 Mali image; user decision 2026-12-07)
+| # | Item | State |
+|---|---|---|
+| B1 | **eMMC install replacing stock** (boots like stock, FEL kept via boot0's RTC marker): [own-os-emmc-install.md](own-os-emmc-install.md) | design; test path = stock `fastboot boot` |
+| B2 | **Keystone + auto keystone**: patches 0020/0021 (SurfaceFlinger warp + 1050), HY450Keystone app; auto off until the axes are measured ([keystone.md](keystone.md)) | **integrated** 2026-12-07; device checks: accel poses, throw ratio, IIO path |
+| B3 | **Picture modes / PQ**: patch 0030 (drm_hwcomposer LUT), HY450Picture app, HDMI app controls; settings in sys.hy450.pq.* (system_ext property, SELinux-correct for enforcing) ([picture-quality.md](picture-quality.md)) | **integrated**; device check: README test B (does GAMMA_LUT reach the UI plane) |
+| B4 | **AV1 in hardware**: DT &av1 okay (in our dts / 0900), kernel 0911, CONFIG_VIDEO_HANTRO, ffmpeg 0040 + codec2 0041, c2.ffmpeg.av1(.secure) in the codec list; VE clock 600 -> 432 MHz ([video-decoding.md](video-decoding.md)) | **integrated**; device check: hantro probe, AV1 test files |
+| B5 | **Audio**: patches 0050-0052 (played position, card by ALSA id, sound modes), hy450_audio_mixer.sh + init.hy450.audio.rc (replaces the tinymix lines) ([audio.md](audio.md)) | **integrated** (route stays codec/dac); device checks A-E at low volume |
+Parallel sessions write only their own folders/patch numbers (keystone 0020-29, PQ 0030-39, AV1 0040-49, audio 0050-59) and hand the lead a list of shared-file changes.
+
+## Morning test plan (2026-12-07)
+Images: build 1 = images/hy450m-usb-build1-8e75d3ca.img.gz (tonight's planned build), build 2 =
+images/hy450m-usb-build2-63c5c013.img.gz (build 1 + keystone, picture modes, AV1, audio; SELinux-correct picture properties), chain-load test =
+images/hy450-chain.img. Stick updates keep the login (re/newos/190, boot/system/vendor only).
+1. Stick in the PC -> write build 1 (190, raw image ~/build/h713/hy450m-usb-build1-8e75d3ca.img) -> FEL boot.
+2. Build 1 checks over ADB: CPU cap 1320 + no freeze over normal use; GPU 696 + always_on; DEVICE composition;
+   Power HAL running (key -> 1200 MHz floor); Settings benchmark (2 runs, screen ON); thump gone (user listens);
+   YouTube Widevine VP9; HDMI NV16 picture; `adb reboot efex` -> FEL (needs the cable afterwards).
+3. Build 2 on the stick (190 again) -> the sessions' device checks: keystone (accel poses, throw ratio, IIO path;
+   wiki/keystone.md), picture test B (GAMMA_LUT on the UI plane; picture/README.md), AV1 (hantro probe, test
+   files; wiki/video-decoding.md), audio A-E at low volume (audio/TEST-PLAN.md).
+4. Chain-load (no write): stock -> `adb reboot bootloader` -> `fastboot boot images/hy450-chain.img` with the stick
+   in; watch logo -> kernel -> Android without FEL.
+
+## Fixes found in the build 1 device test (2026-12-07)
+| # | Fix | State |
+|---|---|---|
+| T1 | Power HAL file label (`hal_power_default_exec` in sepolicy/file_contexts) + `interface aidl` line: without it SurfaceFlinger waits for IPower forever (black screen) | in source; on the stick by xattr |
+| T2 | FEL-marker DT block (`&rtc fel-mode-magic@8` + `reboot-mode-fel`) hangs the kernel before preinit: under `#if 0`; regenerate patch 0900 (34_addboard.sh) and rebuild the kernel; re-enable only after its own test boot | in source (dts), 0900 not yet regenerated |
+| T3 | Boot logger (bootlog/, debug builds): logcat + dmesg + hang stacks on hy450_boot from post-fs | in source; on the stick |
+| T4 | 175 picks the newest kernel tree: use `KTREE=<hash>` matching the stick's build (build 1 boots with fbe0a05a until T2 is rebuilt) | 175 updated |
+| T5 | Before SELinux enforcing: hal_power_default needs sys_nice + cpufreq/uclamp rules; bootlog `mounton` on /mnt/vendor/hy450log | to do |
+
+## Measured on build 1 (2026-12-07 13:15-13:30, kernel fbe0a05a, USB stick) and what to improve
+| Area | Measurement | Improvement (ranked by gain) |
+|---|---|---|
+| **Video playback** (YouTube 1080p VP9) | VP9 decodes in hardware (cedrus via v4l2request), but `c2-service-ffmpeg` uses **56 % of one core** copying/converting each frame NV12 -> YV12 into a CPU-mapped gralloc buffer; YV12 can't be scanned out (afbd takes NV12/NV16), so drm_hwcomposer fails `could not create drm fb -22` **every frame** (961 times) and SF composes the video with the GPU (19 % CPU). Total ~43 % of 4 cores, **93 °C** (CPU throttle trip 95 °C) | **I1** output NV12 (not YV12) from ffmpeg_codec2 for hwaccel frames, in a buffer HWC can scan out -> device composition, no GPU pass; later zero-copy (v4l2 capture into gralloc dma-bufs). **I2** drm_hwcomposer: don't retry an import that failed for the same buffer/format each frame (log spam + wasted ioctl) |
+| **Storage** | Stick (usb-storage, USB 2.0 high-speed): 13 MB/s sequential, ~1.2 ms per 4 KB read (3.3 MB/s); I/O pressure during app starts `some` 55 % / `full` 30 %. Internal eMMC (HS400): **146 MB/s** sequential, 21 MB/s at 4 KB (6.5x) | **I3** the eMMC install removes most of it (cold starts: YouTube 4.9 s, Play Store 3.4 s on the stick). Until then: don't log to /data on the stick (I5) |
+| **UI** (Settings DPAD benchmark, 2 runs) | **7.9 / 10.7 % janky** (was 11.1/12.0 live last night), p50 16-19 ms, p99 105-200 ms, slow-issue frames 27-38; Settings warm start **706-794 ms** (was 1206-1384 on 12-06) | p99 tail: next framestats round once on eMMC (I/O stalls distort it now) |
+| **Idle CPU** | ~9 % of 4 cores busy at idle (0 frames drawn): `sugov:0` 8.6 %, SF `app` EventThread 5.4 % with 0 frames (a client keeps requesting vsync; launcher 3.8 %) | **I4** schedutil `rate_limit_us` 486 -> ~2000-4000 (fewer frequency switches; measure UI jank before/after); find the vsync requester (`dumpsys SurfaceFlinger --vsync`/EventThread connections) |
+| **Logging** | Two loggers: init.hy450.rc `hy450_logcat` (logcat -b all to /data/hy450, 8x4 MB, permanent) + the new bootlog on hy450_boot | **I5** keep one: bootlog on hy450_boot for every debug boot; drop or stop `hy450_logcat` after boot_completed (it writes to the slow stick continuously). Note: /data/hy450 already existed during the black-screen boot and wasn't checked - check it first next time |
+| **Thermal** | Idle 80-83 °C (stock screensaver 78 °C; fan fixed 2430 rpm in hardware); video 93 °C | **I6** our DT runs more voltage per OPP than stock (1200 MHz 1.00 V vs 0.96 V): use stock's voltages; CPU idle states still off (cpuidle.off=1). Both lower heat |
+| **Memory** | 1.9 GB, ~600 MB available, 300 MB in zram swap; 23 am_kill since boot | fine for now; revisit with I1 (fewer buffers) |
+| **SELinux (for enforcing later)** | 91 denials: /dev/mali0 is labeled `device` (surfaceflinger, apps), allocator tmpfs, hy450_widevine -> mediadrm_vendor_data_file, bootlog mounton | **I7** label /dev/mali0 `gpu_device`; allocator tmpfs rules; widevine data dir rule |
+| **Framework restart** | plain `stop; start` breaks audio (no output thread) and codecs ("video format not supported") | re/newos/193_restart_framework.sh (audio HAL + codec services restarted in order); not yet run end to end |
+
+## Build 2b (started 2026-12-07 13:40, re/newos/194_build2b.sh -> log ~/build/h713/build2b-*.log)
+Build 2 + the fixes from the build 1 device test: T1 Power HAL label + interface line, T2 FEL-marker DT block
+under `#if 0` (0900 regenerated), T3 boot logger, I5 old /data and /metadata loggers removed, I1 patch 0042
+(ffmpeg_hwaccel maps hw frames instead of copying them: memmove 24 % + page faults ~30 % of the codec service in
+simpleperf), I2 patch 0031 (drm_hwcomposer skips formats no plane can scan out). Not changed: schedutil rate
+limit (I4 measured, no gain). Verification: re/newos/195_verify_mali_image.sh (62 earlier checks + 14 for 2b).
+Device test after it: boots (bootlog on hy450_boot), YouTube CPU of the c2 service vs 56 % today, no
+"could not create drm fb" lines, then the build 2 session checks (keystone, picture, AV1, audio).
+
+### Build 2b device round (planned 2026-12-07 15:00)
+FEL: `HOME=~ RAMP=25 KTREE=7dfc8f9a P=~/aosp17/out/target/product/hy450m bash re/newos/175_run_android_fel.sh`
+(stock vdd-cpu ramp delay, build 2b kernel; dry run checked: ramp 25, av1 okay, no FEL-marker node).
+0. Checks: boot_completed, bootlog boot-N dir growing, /proc/device-tree/regulator-vdd-cpu/regulator-ramp-delay = 25,
+   max 1320, Power HAL running, no "could not create drm fb".
+1. `svc power stayon true` (reset at the end), music volume 1.
+2. YouTube VP9 1080p 30 s: c2 service CPU (build 1: 56 %), temps, drm fb errors.
+3. codecbench on all clips except HEVC10 (moved aside).
+4. VLC from the Play Store (user OK 2026-12-07), on-screen playback of the clips.
+5. Cool down below 80 C, then HEVC10 paced alone, 3 runs, at the 1320 cap (build 1 hung on the first).
+6. If clean: cap 1512 live, 10 min of the old freeze load (YouTube + UI + codecbench loop).
+Logs if anything hangs: bootlog on hy450_boot (logcat + dmesg every 5 s for 15 min, logcat after), hy450log.
+
+## Video: plan to reach stock's performance (2026-12-07)
+Where the time goes today (build 2b, simpleperf + codecbench): the VE decodes in hardware into its own buffers;
+the codec service then copies/converts every frame (NV12 -> YV12, swscale) into a CPU-mapped gralloc buffer;
+YV12 cannot go on a display plane, so SurfaceFlinger composes the video with the GPU. Stock decodes straight
+into buffers the display can show.
+| Step | What | Expected gain | Size |
+|---|---|---|---|
+| V1 | **Written + live-tested (patch 0043):** NV12 output works, colours OK; decode speed unchanged; YouTube still GPU-composed because AFBD has one plane (V8). Original plan: Output NV12 (not YV12) from ffmpeg_codec2 into CMA buffers with HWC usage: plain row copies instead of a deinterleave, and the afbd plane can scan NV12 out -> device composition, GPU and SF idle during video | SF 19 % -> ~2 %, codec service -20-30 %, cooler | small-medium |
+| V2 | Zero-copy: the VE decodes directly into gralloc buffers from the codec's output pool (v4l2-request capture queue with V4L2_MEMORY_DMABUF on gralloc NV12 buffers) or the decoder's dma-bufs are handed out as graphic blocks | removes the last per-frame copy: codec service near stock (12-24 % of a core), 4K limited by the VE itself | large (ffmpeg hwcontext + ffmpeg_codec2) |
+| V3 | ~~AV1 allocation failure~~ **fixed: kernel patch 0912** (no DMA_ATTR_NO_KERNEL_MAPPING with cache hints), verified live: AV1 1080p 77 fps, YouTube AV1 on the AV1 core | AV1 in hardware for YouTube | done |
+| V4 | **Deferred:** the AV1 core stalls above 432 MHz on the shared clock; upstream gain +13 % (4K HEVC 49->55), useful only after V2. VE clock back to 600 MHz when no AV1 stream is open (432 with the AV1 node on) | +39 % engine speed: HEVC 4K30 needs it | small-medium (cedrus) |
+| V5 | ~~VP8 decodes 0 frames~~ **not a bug**: codecbench's 1 MB input buffer vs a 1.16 MB test keyframe; VP8 on cedrus 47 fps | - | done |
+| V6 | CPU idle states + stock voltages | lower temperature during video (stock 75-79 °C vs our 86-93) | medium |
+| V7 | HEVC Main10 as P010/10-bit when needed; MPEG-4 part 2 stays software (cedrus has no MPEG-4) | correctness | later |
+Order: V1 (next build), V3/V5 (debug on the device), V2 (own project), V4/V6 alongside.
+| V8 | **Overlay planes in the AFBD display driver** (new 2026-12-07): it is simple-KMS with one plane, so any screen with two layers (video + app UI) is composed by the GPU; stock's display engine uses separate hardware layers. With 2+ planes, NV12 video (V1) goes on its own plane | SF 19 % -> ~2 %, GPU idle during video, cooler | large (kernel display driver) |
+V2 realistic size (2026-12-07): the robust design (as in ChromeOS v4l2_codec2) has the VE decode into buffers from the
+codec's output pool (dma-buf import into the v4l2 capture queue), because decoder buffers handed to SurfaceFlinger
+directly have no release callback back to the decoder (it would overwrite frames still on screen). That means
+reworking the v4l2-request hwcontext's buffer ownership: a multi-day project, best done as its own task.
+

@@ -23,9 +23,18 @@ $(call enforce-product-packages-exist,com.android.ranging vendor_tracing_descrip
 PRODUCT_PACKAGES += \
     DocumentsUI \
     LeanbackIME \
-    TvProvision \
-    TvSampleLeanbackLauncher \
     TvSettingsTwoPanel
+
+# Google apps (decided 2026-12-06: Play Store + YouTube): only in local builds that have the generated, unpublished
+# vendor/gapps-atv (re/newos/185_gapps_atv.sh from a MindTheGapps ATV zip). Then Google's TV launcher and setup
+# wizard take the place of the AOSP sample launcher and TvProvision.
+ifneq ($(wildcard vendor/gapps-atv/gapps.mk),)
+$(call inherit-product, vendor/gapps-atv/gapps.mk)
+else
+PRODUCT_PACKAGES += \
+    TvProvision \
+    TvSampleLeanbackLauncher
+endif
 
 # Bluetooth: class of device = audio/video, display + loudspeaker
 PRODUCT_VENDOR_PROPERTIES += \

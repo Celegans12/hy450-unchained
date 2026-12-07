@@ -1,0 +1,17 @@
+diff --git a/C2FFMPEGComponentStore.cpp b/C2FFMPEGComponentStore.cpp
+index 55ba1ea..291dcfb 100644
+--- a/C2FFMPEGComponentStore.cpp
++++ b/C2FFMPEGComponentStore.cpp
+@@ -39,6 +39,12 @@ static const C2FFMPEGComponentInfo kFFMPEGVideoComponents[] = {
+     { "c2.ffmpeg.mpeg4.decoder" , MEDIA_MIMETYPE_VIDEO_MPEG4 , AV_CODEC_ID_MPEG4      },
+     { "c2.ffmpeg.vp8.decoder"   , MEDIA_MIMETYPE_VIDEO_VP8   , AV_CODEC_ID_VP8        },
+     { "c2.ffmpeg.vp9.decoder"   , MEDIA_MIMETYPE_VIDEO_VP9   , AV_CODEC_ID_VP9        },
++    // HY450: the same decoders under ".secure" names. YouTube (Cobalt) takes com.widevine.alpha for L1 and then
++    // only plays encrypted streams on a decoder called "<name>.secure". These are plain software/Cedrus decoders;
++    // CCodecBufferChannel (frameworks/av patch) gives c2.ffmpeg.*.secure the normal Widevine L3 decrypt path.
++    { "c2.ffmpeg.h264.decoder.secure", MEDIA_MIMETYPE_VIDEO_AVC , AV_CODEC_ID_H264    },
++    { "c2.ffmpeg.hevc.decoder.secure", MEDIA_MIMETYPE_VIDEO_HEVC, AV_CODEC_ID_HEVC    },
++    { "c2.ffmpeg.vp9.decoder.secure" , MEDIA_MIMETYPE_VIDEO_VP9 , AV_CODEC_ID_VP9     },
+ };
+ 
+ static const size_t kNumVideoComponents =

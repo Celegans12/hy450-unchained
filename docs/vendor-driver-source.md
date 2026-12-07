@@ -218,7 +218,7 @@ are needed). Each keeps stock behaviour; `VENDOR BUG:` marks defects.
   - Vendor headers not reconstructed (vendor CLK_NUMBER, pinctrl desc without banks/bank_base).
 - **sun50iw12-codec.c** (+ vendor header; 56/56): speaker path = codec lineout + GPIO PA. Two on/off controls
   "Speaker"/"Headphone" (no DAPM output widgets); Speaker=On: lineout on, 160 ms, PA GPIO = pa_level. Kernel
-  has **no DRC/EQ/HPF** (DT flags parsed, unused) -> all EQ/volume shaping is in the HAL (audio_config.ini).
+  has **no DRC/EQ/HPF** (DT flags parsed, unused) -> EQ/volume shaping is done by the HAL in the MSP audio DSP, set from audio_config.ini (corrected 2026-12-07, see audio.md).
   "Speaker Volume" = DAC_REG[4:0], 2..31 = -43.5..0 dB in 1.5 dB steps. **Measured 2026-12-02 (read-only
   audiocodec_reg):** DAC_REG 0x0b15fc7a -> 26 = -7.5 dB (DT speaker_vol); DAC_VOL_CTRL 0x1a0a0 -> 160/160 =
   0 dB digital, DAC_VOL_SEL on. So up to +7.5 dB analog headroom exists (untested for distortion/speaker

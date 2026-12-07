@@ -1,0 +1,30 @@
+// HY450 Power HAL (2026-12-07): AOSP's example IPower service plus real boosts (Booster.cpp): a remote key press
+// raises the CPU floor for 150 ms, an app launch to the cap for the launch, late HWUI frames give the render
+// threads a uclamp floor. Replaces com.android.hardware.power (the example did nothing).
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_binary {
+    name: "android.hardware.power-service.hy450",
+    defaults: ["android.hardware.power-ndk_shared"],
+    relative_install_path: "hw",
+    init_rc: ["android.hardware.power-service.hy450.rc"],
+    vintf_fragments: ["android.hardware.power-service.hy450.xml"],
+    vendor: true,
+    shared_libs: [
+        "android.hardware.common-V2-ndk",
+        "android.hardware.common.fmq-V1-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libcutils",
+        "libfmq",
+        "libutils",
+    ],
+    srcs: [
+        "main.cpp",
+        "Power.cpp",
+        "PowerHintSession.cpp",
+        "Booster.cpp",
+    ],
+}

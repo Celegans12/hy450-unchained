@@ -14,6 +14,15 @@ TARGET_ARCH_VARIANT := armv8-a
 TARGET_CPU_ABI := arm64-v8a
 TARGET_CPU_ABI2 :=
 TARGET_CPU_VARIANT := cortex-a53
+# 32-bit as a secondary ABI only for native vendor code: the stock Widevine L3 service is 32-bit only (decided
+# 2026-12-06). Apps and zygote stay 64-bit only (core_64_bit_only.mk in device.mk); the kernel has CONFIG_COMPAT.
+TARGET_2ND_ARCH := arm
+TARGET_2ND_ARCH_VARIANT := armv8-a
+TARGET_2ND_CPU_ABI := armeabi-v7a
+TARGET_2ND_CPU_ABI2 := armeabi
+TARGET_2ND_CPU_VARIANT := cortex-a53
+# the stock Widevine binaries and their Android 11 libraries are installed as files (vendor/magcubic/hy450-widevine)
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 # No TARGET_BOOTS_16K: the Cortex-A53 has no 16 KB translation granule, and 4 KB pages waste less of 2 GB.
 
 # Bluetooth (AIC8800D80, HCI over the vendor driver)
@@ -35,6 +44,16 @@ BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_PREBUILT_DTBIMAGE_DIR := $(KERNEL_PATH)/dtb
 BOARD_KERNEL_CMDLINE := console=ttyS0,115200 earlycon androidboot.hardware=hy450 androidboot.verifiedbootstate=orange
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+# The display chain (MIPS, TCON/LVDS clocks, TVFE/TVCAP power domains) is started by U-Boot (h713_disp init)
+# and is not fully described to Linux: without these, clk_disable_unused / the genpd cleanup switch it off at
+# boot and the panel shows stripes, then goes dark (first Android FEL boot, 2026-12-05). Same as the H713
+# project's own cmdline; cma=256M for the afbd framebuffers.
+BOARD_KERNEL_CMDLINE += clk_ignore_unused pd_ignore_unused cma=256M
+# kernel firmware loads (no user-helper fallback): the ARISC image, the EDID and the audio DSP patch from /vendor/firmware
+BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware
+# CPU idle off for now: with the DT cpu-sleep-0 state the kernel hung before preinit (2026-12-06, BL31 CPU_SUSPEND
+# powerdown resume never worked); with cpuidle.off=1 it boots. Kernel support and the DT state stay for later work.
+BOARD_KERNEL_CMDLINE += cpuidle.off=1
 # First boots run Android from a USB stick (GPT names hy450_system etc.); the eMMC is never touched.
 BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/4101000.usb,soc/4101400.usb,soc/4200000.usb,soc/4200400.usb,soc/4300000.usb,soc/4300400.usb
 BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/modules/*.ko)
@@ -46,8 +65,14 @@ BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE := $(DEVICE_PATH)/modules.blocklist.p
 BOARD_VENDOR_KERNEL_MODULES_OPTIONS_FILE := $(DEVICE_PATH)/modules.options
 
 # Manifest
-DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := device/brcm/rpi5/framework_compatibility_matrix.xml
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := $(DEVICE_PATH)/framework_compatibility_matrix.xml
 DEVICE_MANIFEST_FILE := $(DEVICE_PATH)/manifest.xml
+# Widevine L3 (stock HIDL drm 1.3 service, re/newos/186_widevine_l3.sh, local only): VINTF fragments may not go
+# through PRODUCT_COPY_FILES (build/make/core/Makefile refuses them), so its manifest joins the device manifest here.
+ifneq ($(wildcard vendor/magcubic/hy450-widevine/files/manifest_android.hardware.drm@1.3-service.widevine.xml),)
+DEVICE_MANIFEST_FILE += vendor/magcubic/hy450-widevine/files/manifest_android.hardware.drm@1.3-service.widevine.xml
+DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/vintf/hidl-memory-ashmem.xml
+endif
 PRODUCT_MANIFEST_FILES := device/brcm/rpi5/product_manifest.xml
 
 # Partition sizes (images for the USB stick; sized for a trimmed TV build)
@@ -55,7 +80,7 @@ BOARD_FLASH_BLOCK_SIZE := 4096
 BOARD_USES_METADATA_PARTITION := true
 BOARD_BOOTIMAGE_PARTITION_SIZE := 67108864 # 64M
 BOARD_METADATAIMAGE_PARTITION_SIZE := 16777216 # 16M
-BOARD_SYSTEMIMAGE_PARTITION_SIZE := 2684354560 # 2560M
+BOARD_SYSTEMIMAGE_PARTITION_SIZE := 3221225472 # 3072M (Google apps + 32-bit secondary ABI libraries)
 BOARD_USERDATAIMAGE_PARTITION_SIZE := 134217728 # 128M (grown on the stick)
 BOARD_VENDORIMAGE_PARTITION_SIZE := 402653184 # 384M
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
@@ -75,6 +100,11 @@ TARGET_NO_RECOVERY := true
 # SELinux (permissive until the device-specific policy exists)
 BOARD_SEPOLICY_DIRS += device/brcm/rpi5/sepolicy
 BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy
+# picture modes service (build 2, picture/sepolicy): the vendor composer reads the settings; the apps write them as
+# a system_ext property (an app may not set a vendor property: system/sepolicy private/property.te:496)
+BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/picture/sepolicy
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/picture/sepolicy/system_ext/public
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/picture/sepolicy/system_ext/private
 
 # Treble
 TARGET_COPY_OUT_VENDOR := vendor
@@ -90,3 +120,5 @@ WPA_SUPPLICANT_VERSION := VER_0_8_X
 
 # HWUI: GL (skiagl) until vulkan_panfrost is checked; core sysprop_config.mk turns this into ro.hwui.use_vulkan
 TARGET_USES_VULKAN := false
+# file modes (the HDCP 2.2 key file root-only)
+TARGET_FS_CONFIG_GEN := $(DEVICE_PATH)/config.fs

@@ -1,3 +1,16 @@
 # HY450 device file contexts.
 # /dev/dri comes from device/brcm/rpi5/sepolicy and /dev/dma_heap/system from core sepolicy; repeating
 # either here fails the build ("Multiple same specifications").
+
+# our Bluetooth UART attach tool (hy450_btattach.te)
+/vendor/bin/hy450_btattach    u:object_r:hy450_btattach_exec:s0
+
+# stock Widevine L3 service (hy450_widevine.te)
+/vendor/bin/hw/android\.hardware\.drm@1\.3-service-lazy\.widevine    u:object_r:hy450_widevine_exec:s0
+
+# TV input HAL: the projector's one HDMI socket (tvinput/)
+/vendor/bin/hw/android\.hardware\.tv\.input-service\.hy450    u:object_r:hal_tv_input_default_exec:s0
+
+# our Power HAL (power/): without a label init refuses to start it even when permissive ("no domain transition"),
+# and SurfaceFlinger then waits for IPower forever = black screen (build 1, 2026-12-07)
+/vendor/bin/hw/android\.hardware\.power-service\.hy450    u:object_r:hal_power_default_exec:s0

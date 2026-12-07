@@ -1,0 +1,15 @@
+# Boot log on the stick's hy450_boot partition (ext4, never mounted by Android): logcat, kernel log and, while the
+# boot hangs, process states and native stacks of the display/boot chain. Starts at post-fs (logd is up, /data is
+# not needed), so a hang before or after the data mount still leaves evidence. Debug builds only (su domain).
+# 2026-12-07, after a black-screen boot left no evidence (wiki/log.md).
+on post-fs
+    mkdir /mnt/vendor/hy450log 0700 root root
+    mount ext4 /dev/block/by-name/hy450_boot /mnt/vendor/hy450log noatime
+    start hy450_bootlog
+
+service hy450_bootlog /system/bin/sh /vendor/bin/hy450_bootlog.sh
+    user root
+    group root log readproc
+    seclabel u:r:su:s0
+    oneshot
+    disabled

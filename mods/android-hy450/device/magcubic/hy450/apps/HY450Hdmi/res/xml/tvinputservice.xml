@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the HDMI input (a hardware input: its TvInputInfo is built in HdmiInputService.onHardwareAdded) -->
+<tv-input xmlns:android="http://schemas.android.com/apk/res/android" />

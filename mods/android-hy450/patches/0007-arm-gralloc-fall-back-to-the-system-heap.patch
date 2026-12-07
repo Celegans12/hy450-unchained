@@ -1,0 +1,38 @@
+HY450: Arm gralloc falls back to the "system" dma-buf heap when "system-uncached" (Android common kernel only)
+is missing; mainline has no uncached heap and every ordinary allocation failed (2026-12-06).
+
+--- a/android/src/allocator/dma_buf_heaps/dma_buf_heaps.cpp
++++ b/android/src/allocator/dma_buf_heaps/dma_buf_heaps.cpp
+@@ -68,6 +68,23 @@
+ 	protected_memory_heap,
+ };
+ 
++static BufferAllocator *get_global_buffer_allocator();
++
++/*
++ * HY450: "system-uncached" is an Android common-kernel heap; mainline Linux only has "system" (and the CMA heap).
++ * Without this fallback every ordinary allocation failed ("Could not open DMA-BUF heap named: system-uncached",
++ * 2026-12-06) and SurfaceFlinger aborted. "system" is cached memory; CPU access is already bracketed by the
++ * dma-buf sync calls in lock/unlock, so it is correct, only without the uncached optimisation.
++ */
++static bool system_uncached_heap_available()
++{
++	static const bool available = [] {
++		auto heaps = get_global_buffer_allocator()->GetDmabufHeapList();
++		return std::find(heaps.begin(), heaps.end(), std::string(kDmabufSystemUncachedHeapName)) != heaps.end();
++	}();
++	return available;
++}
++
+ static const char *get_dma_buf_heap_name(dma_buf_heap heap)
+ {
+ 	switch (heap)
+@@ -75,7 +92,7 @@
+ 	case dma_buf_heap::system:
+ 		return kDmabufSystemHeapName;
+ 	case dma_buf_heap::system_uncached:
+-		return kDmabufSystemUncachedHeapName;
++		return system_uncached_heap_available() ? kDmabufSystemUncachedHeapName : kDmabufSystemHeapName;
+ 	case dma_buf_heap::physically_contiguous:
+ 		return physically_contiguous_heap.name;
+ 	case dma_buf_heap::protected_memory:

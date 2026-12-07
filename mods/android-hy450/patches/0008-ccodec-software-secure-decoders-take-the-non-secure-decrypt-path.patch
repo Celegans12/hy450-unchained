@@ -1,0 +1,73 @@
+diff --git a/media/codec2/sfplugin/CCodecBufferChannel.cpp b/media/codec2/sfplugin/CCodecBufferChannel.cpp
+index 4270f5e..343e7c8 100644
+--- a/media/codec2/sfplugin/CCodecBufferChannel.cpp
++++ b/media/codec2/sfplugin/CCodecBufferChannel.cpp
+@@ -747,6 +747,9 @@ status_t CCodecBufferChannel::attachEncryptedBuffers(
+         const sp<MediaCodecBuffer> &buffer,
+         bool secure,
+         AString* errorDetailMsg) {
++    if (mSoftwareSecure) {
++        secure = false;
++    }
+     static const C2MemoryUsage kDefaultReadWriteUsage{
+         C2MemoryUsage::CPU_READ, C2MemoryUsage::CPU_WRITE};
+     if (!hasCryptoOrDescrambler()) {
+@@ -921,6 +924,9 @@ status_t CCodecBufferChannel::attachEncryptedBuffer(
+         size_t numSubSamples,
+         const sp<MediaCodecBuffer> &buffer,
+         AString* errorDetailMsg) {
++    if (mSoftwareSecure) {
++        secure = false;
++    }
+     static const C2MemoryUsage kSecureUsage{C2MemoryUsage::READ_PROTECTED, 0};
+     static const C2MemoryUsage kDefaultReadWriteUsage{
+         C2MemoryUsage::CPU_READ, C2MemoryUsage::CPU_WRITE};
+@@ -1164,6 +1170,9 @@ status_t CCodecBufferChannel::queueSecureInputBuffer(
+         const uint8_t *iv, CryptoPlugin::Mode mode, CryptoPlugin::Pattern pattern,
+         const CryptoPlugin::SubSample *subSamples, size_t numSubSamples,
+         AString *errorDetailMsg) {
++    if (mSoftwareSecure) {
++        secure = false;
++    }
+     QueueGuard guard(mSync);
+     if (!guard.isRunning()) {
+         ALOGD("[%s] No more buffers should be queued at current state.", mName);
+@@ -1333,6 +1342,9 @@ status_t CCodecBufferChannel::queueSecureInputBuffers(
+         const sp<MediaCodecBuffer> &buffer,
+         bool secure,
+         AString *errorDetailMsg) {
++    if (mSoftwareSecure) {
++        secure = false;
++    }
+     QueueGuard guard(mSync);
+     if (!guard.isRunning()) {
+         ALOGD("[%s] No more buffers should be queued at current state.", mName);
+@@ -2031,7 +2043,13 @@ status_t CCodecBufferChannel::start(
+     size_t numOutputSlots = outputDelayValue + kSmoothnessFactor;
+ 
+     // TODO: get this from input format
+-    bool secure = std::atomic_load(&mComponent)->getName().find(".secure") != std::string::npos;
++    const std::string componentName = std::atomic_load(&mComponent)->getName();
++    bool secure = componentName.find(".secure") != std::string::npos;
++    mSoftwareSecure = secure && componentName.rfind("c2.ffmpeg.", 0) == 0;
++    if (mSoftwareSecure) {
++        ALOGI("[%s] software decoder under a secure name: non-secure decrypt path", mName);
++        secure = false;
++    }
+ 
+     // secure mode and decrypt mode are static parameters (shall not change in the executing state)
+     mSendEncryptedInfoBuffer = secureMode.value == C2Config::SM_READ_PROTECTED_WITH_ENCRYPTED;
+diff --git a/media/codec2/sfplugin/CCodecBufferChannel.h b/media/codec2/sfplugin/CCodecBufferChannel.h
+index c662e25..4556fd0 100644
+--- a/media/codec2/sfplugin/CCodecBufferChannel.h
++++ b/media/codec2/sfplugin/CCodecBufferChannel.h
+@@ -448,6 +448,9 @@ private:
+     std::atomic_bool mSendEncryptedInfoBuffer;
+     std::atomic_bool mSendEncryptionInfo;
+     std::atomic_bool mSendEncryptionKeyHandle;
++    // HY450: c2.ffmpeg.*.secure are software decoders under a secure name (for YouTube). They take the
++    // non-secure decrypt path: Widevine L3 decrypts into shared memory, which is copied into a normal block.
++    std::atomic_bool mSoftwareSecure{false};
+ 
+     std::atomic_bool mTunneled;
+ 

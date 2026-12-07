@@ -51,6 +51,15 @@
 };
 
 /*
+ * HDMI-in: the one HDMI socket is receiver port 1, as on the HY320 (not the HY310's 0). Stock evidence
+ * (2026-12-05): a laptop in the socket arrives as HDMI2 (TIF hdmi_port 2, source_id 2; THalSourceId 4 =
+ * HDMI2 = SetSource 3 + port 1), the same source the HY320's port-1 socket reports. Not yet run under mainline.
+ */
+&hdmirx {
+	allwinner,hdmi-port = <1>;
+};
+
+/*
  * The accelerometer: the HY320's description (0342), whose chip reads the same ID 0x87. No interrupt,
  * as on the HY310/HY320: h713-keystone clocks the buffer with an hrtimer trigger. Axes and sign are
  * unmeasured (stock: direction 2, prj_pianzhou 1).
@@ -59,4 +68,206 @@
 	accelerometer@18 {
 		compatible = "sensortek,stk8ba58";
 	};
+};
+
+/*
+ * CPU: this die's stock OPP column 0x000a0040, measured on the running stock system (2026-12-02,
+ * device-audit/v3-measure.txt): 672/792/1008 MHz @ 0.90 V, 1104 @ 0.94, 1200 @ 0.96, 1320 @ 1.00, 1416 @ 1.06,
+ * 1512 @ 1.10 V. The dtsi's table is the HY310's default-bin column (1008 @ 0.94 ... 1296 @ 1.06): more voltage
+ * than this die needs per clock, so more heat. 1416/1512 are in this die's stock table (stock runs them every
+ * day) but the dtsi warns that 1416 corrupted memory on an HY310 under tens of minutes of GPU + display load at
+ * 78 C (a point that was never in that die's table). So Android's init caps scaling_max_freq at 1320 until the
+ * same soak has passed on this unit at 1416 and 1512.
+ */
+&cpu_opp_table {
+	/delete-node/ opp-1296000000;
+
+	opp-672000000 {
+		opp-hz = /bits/ 64 <672000000>;
+		opp-microvolt = <900000>;
+		clock-latency-ns = <244144>; /* 8 32k periods */
+	};
+
+	opp-1008000000 {
+		opp-microvolt = <900000>;
+	};
+
+	opp-1104000000 {
+		opp-microvolt = <940000>;
+	};
+
+	opp-1200000000 {
+		opp-microvolt = <960000>;
+	};
+
+	opp-1320000000 {
+		opp-hz = /bits/ 64 <1320000000>;
+		opp-microvolt = <1000000>;
+		clock-latency-ns = <244144>; /* 8 32k periods */
+	};
+
+	opp-1416000000 {
+		opp-hz = /bits/ 64 <1416000000>;
+		opp-microvolt = <1060000>;
+		clock-latency-ns = <244144>; /* 8 32k periods */
+	};
+
+	opp-1512000000 {
+		opp-hz = /bits/ 64 <1512000000>;
+		opp-microvolt = <1100000>;
+		clock-latency-ns = <244144>; /* 8 32k periods */
+	};
+};
+
+/*
+ * CPU idle (2026-12-06): stock powers idle cores down through PSCI CPU_SUSPEND (re/newdrivers/gpu/dt_h713may.dts:
+ * cpu-sleep-0, param 0x10000, 46/59/3570 us). Our BL31 (tfa-h713 0004) implements the core-level powerdown with
+ * the same CPUIDLE hardware path as CPU_OFF; it has no cluster-off, so stock's cluster-sleep-0 is left out (it would
+ * only power the core down, with the longer latencies). The arch timer stops in powerdown: arm64's hrtimer
+ * broadcast covers it. Off switch if a core ever fails to come back: cpuidle.off=1 on the command line.
+ */
+&{/cpus} {
+	idle-states {
+		entry-method = "psci";
+
+		cpu_sleep: cpu-sleep-0 {
+			compatible = "arm,idle-state";
+			arm,psci-suspend-param = <0x00010000>;
+			local-timer-stop;
+			entry-latency-us = <46>;
+			exit-latency-us = <59>;
+			min-residency-us = <3570>;
+		};
+	};
+};
+
+&cpu0 {
+	cpu-idle-states = <&cpu_sleep>;
+};
+
+&{/cpus/cpu@1} {
+	cpu-idle-states = <&cpu_sleep>;
+};
+
+&{/cpus/cpu@2} {
+	cpu-idle-states = <&cpu_sleep>;
+};
+
+&{/cpus/cpu@3} {
+	cpu-idle-states = <&cpu_sleep>;
+};
+
+/*
+ * GPU: this bin's stock points are 174/232/348/700 MHz at 0.96 V (150/200/300/600 are rejected for it), and
+ * stock runs the top one fixed with pll-gpu at 696 MHz. So PLL_GPU at 24 MHz x 29 = 696 MHz and the GPU
+ * clock's own divider gives 696/348/232/174 MHz, all at the fixed 0.96 V of vdd_sys.
+ */
+&gpu {
+	assigned-clock-rates = <696000000>;
+};
+
+&gpu_opp_table {
+	/delete-node/ opp-150000000;
+	/delete-node/ opp-200000000;
+	/delete-node/ opp-300000000;
+	/delete-node/ opp-600000000;
+
+	opp-174000000 {
+		opp-hz = /bits/ 64 <174000000>;
+		opp-microvolt = <960000>;
+	};
+
+	opp-232000000 {
+		opp-hz = /bits/ 64 <232000000>;
+		opp-microvolt = <960000>;
+	};
+
+	opp-348000000 {
+		opp-hz = /bits/ 64 <348000000>;
+		opp-microvolt = <960000>;
+	};
+
+	opp-696000000 {
+		opp-hz = /bits/ 64 <696000000>;
+		opp-microvolt = <960000>;
+	};
+};
+
+/*
+ * Thermal like stock: stock's CPU zone (power_allocator) starts control at 80 C with its target at 105 C and
+ * the critical trip at 115 C; its GPU zone has no trips. The dtsi throttles from 75 C, and this board idles at
+ * ~70 C with the lamp on (2026-12-06: the CPU sat capped at 1200 MHz in the menus). Step-wise here, so the
+ * first trip sits at 95 C (light cap) and the second at stock's 105 C target.
+ */
+&cpu_warm {
+	temperature = <95000>;
+};
+
+&cpu_hot {
+	temperature = <105000>;
+};
+
+&cpu_crit {
+	temperature = <115000>;
+};
+
+&gpu_warm {
+	temperature = <100000>;
+};
+
+&gpu_crit {
+	temperature = <115000>;
+};
+
+/*
+ * Re-enabled 2026-12-07 (build 2c candidate): it hung the kernel before preinit twice on 2026-12-07 with the
+ * mainline vdd-cpu ramp delay; suspected to be the same undervolt cause as the CPU freezes (see below and
+ * wiki/log.md). Needs its own FEL test boot before an image ships with it.
+ */
+/*
+ * FEL from a running system, like stock (2026-12-07): stock boot0 reads RTC general-purpose register 2
+ * (0x07090108) and jumps to FEL when it holds 0x5aa5a55a ("eraly jump fel", re/bootloader/boot0_july.dis
+ * 0x105ae4; stock U-Boot's "run to efex" writes the same). `reboot efex` / `adb reboot efex` writes it here.
+ * Only boot0 reads GP2; the upstream reboot-mode node on GP7 (for the project's own U-Boot) is unchanged, and
+ * neither node writes anything for other reboot reasons.
+ */
+&rtc {
+	fel_mode_magic: fel-mode-magic@8 {
+		reg = <0x8 0x4>;
+	};
+};
+
+/ {
+	reboot-mode-fel {
+		compatible = "nvmem-reboot-mode";
+		nvmem-cells = <&fel_mode_magic>;
+		nvmem-cell-names = "reboot-mode";
+		mode-efex = <0x5aa5a55a>;
+		mode-fel = <0x5aa5a55a>;
+	};
+};
+
+
+/*
+ * AV1: the Google AV1 core at 0x01c0d000 (the stock "allwinner,sunxi-google-ve" block, core ID 0x0003b16d),
+ * decoded by hantro's H713 variant. The dtsi keeps it off (0310: next to an open AV1 stream cedrus cannot
+ * release its IOMMU ports after a damaged stream, so the VE stays dead until the AV1 stream closes; two
+ * decodes at once are rare here). YouTube on this projector prefers AV1, and software AV1 is too slow on
+ * four A53 cores, so the core is on. With it on, cedrus runs the VE clock at 432 MHz instead of 600 (0315):
+ * H.264 1080p ~105 fps and VP9 1080p60 ~189 fps on the engine alone, plenty for the 1080p panel.
+ * Needs CONFIG_VIDEO_HANTRO=m (VIDEO_HANTRO_SUNXI defaults to y).
+ */
+&av1 {
+	status = "okay";
+};
+
+/*
+ * vdd-cpu ramp delay as in stock's DT (sunxi-pwm-regulator, regulator-ramp-delay = 25 uV/us,
+ * re/newdrivers/gpu/dt_h713may.dts:2887) instead of the dtsi's 2500: the PWM-filtered rail rises slowly, and
+ * with 2500 every clock up-step ran a few ms undervolted (silent hangs, SIGILL, HEVC10 hang). Tested 2026-12-07
+ * over FEL (RAMP=25): HEVC10 7 runs clean incl. the hot sequence that hung build 1, 1512 MHz 10 min YouTube
+ * without a freeze.
+ */
+&reg_vdd_cpu {
+	regulator-ramp-delay = <25>;
 };

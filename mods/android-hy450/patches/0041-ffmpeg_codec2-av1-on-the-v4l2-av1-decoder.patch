@@ -1,0 +1,174 @@
+HY450 (2026-12-07): AV1 through the H713's AV1 core (hantro, V4L2 stateless) in ffmpeg_codec2.
+
+c2.ffmpeg.av1.decoder used to open libdav1d: avcodec_find_decoder(AV_CODEC_ID_AV1) returns the first AV1
+decoder in libavcodec's codec_list.c, and libdav1d is listed before ffmpeg's own "av1". libdav1d has no
+hwaccel, so AV1 stayed in software (too slow on four A53 cores; AV1 was switched off in the codec lists).
+
+- ffmpeg_hwaccel_find_decoder(): for AV1, with persist.vendor.ffmpeg_codec2.v4l2.request=true and
+  persist.vendor.ffmpeg_codec2.v4l2.av1 (default true), open ffmpeg's "av1" decoder when a V4L2 m2m device
+  lists V4L2_PIX_FMT_AV1_FRAME on its OUTPUT queue (probed once) and the av1C, if any, says profile 0 and
+  8-bit. Anything else (10-bit, profile 1/2, no AV1 hardware, property off) stays on libdav1d. Every other
+  codec gets avcodec_find_decoder() as before.
+- ffmpeg_hwaccel_init(): AV1 joins the v4l2request codecs when the chosen decoder is "av1", and the hw
+  configs come from the decoder the component chose rather than from avcodec_find_decoder().
+- c2.ffmpeg.av1.decoder.secure, like the h264/hevc/vp9 ones of 0009 (YouTube with Widevine L3).
+
+Needs ffmpeg 0040 and kernel patches-av1 (0910, CONFIG_VIDEO_HANTRO=m); without the AV1 device it behaves as
+before. Apply after 0004 and 0009. Checked with git apply --check; ffmpeg_hwaccel.c compiles
+(clang -fsyntax-only -Wall -Wextra against bionic); not built in AOSP, not run on the device.
+diff --git a/ffmpeg_utils/ffmpeg_hwaccel.h b/ffmpeg_utils/ffmpeg_hwaccel.h
+index 0d520d1..8add502 100644
+--- a/ffmpeg_utils/ffmpeg_hwaccel.h
++++ b/ffmpeg_utils/ffmpeg_hwaccel.h
+@@ -10,6 +10,9 @@ extern "C" {
+ extern int  ffmpeg_hwaccel_init(AVCodecContext *avctx);
+ extern void ffmpeg_hwaccel_deinit(AVCodecContext *avctx);
+ extern int  ffmpeg_hwaccel_get_frame(AVCodecContext *avctx, AVFrame *frame);
++// HY450: the decoder to open for avctx->codec_id (picks ffmpeg's own "av1" decoder when the V4L2 AV1
++// hardware can take the stream, else what avcodec_find_decoder() returns, i.e. libdav1d for AV1).
++extern const AVCodec *ffmpeg_hwaccel_find_decoder(AVCodecContext *avctx);
+ 
+ #ifdef __cplusplus
+ };
+diff --git a/ffmpeg_utils/ffmpeg_hwaccel.c b/ffmpeg_utils/ffmpeg_hwaccel.c
+index 3172131..9d90b1c 100644
+--- a/ffmpeg_utils/ffmpeg_hwaccel.c
++++ b/ffmpeg_utils/ffmpeg_hwaccel.c
+@@ -3,9 +3,87 @@
+ #include <cutils/log.h>
+ #include <cutils/properties.h>
+ 
++#include <fcntl.h>
++#include <pthread.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/ioctl.h>
++#include <unistd.h>
++#include <linux/videodev2.h>
++
+ #include "ffmpeg_hwaccel.h"
+ #include "libavutil/opt.h"
+ 
++// HY450: does any V4L2 memory-to-memory device take this coded format on its OUTPUT queue? Used for AV1,
++// which only the H713's AV1 core (hantro) decodes; cedrus answers no. Opens /dev/video0..63 directly (no
++// directory listing, so the codec service needs nothing beyond the video_device access cedrus already uses).
++static int v4l2_m2m_has_output_format(uint32_t pixelformat) {
++    int found = 0;
++    for (int n = 0; n < 64 && !found; n++) {
++        char path[32];
++        struct v4l2_capability cap;
++        int fd;
++        snprintf(path, sizeof(path), "/dev/video%d", n);
++        fd = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
++        if (fd < 0)
++            continue;
++        memset(&cap, 0, sizeof(cap));
++        if (ioctl(fd, VIDIOC_QUERYCAP, &cap) == 0) {
++            uint32_t caps = (cap.capabilities & V4L2_CAP_DEVICE_CAPS) ? cap.device_caps : cap.capabilities;
++            uint32_t type = (caps & V4L2_CAP_VIDEO_M2M_MPLANE) ? V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE :
++                            (caps & V4L2_CAP_VIDEO_M2M) ? V4L2_BUF_TYPE_VIDEO_OUTPUT : 0;
++            for (uint32_t i = 0; type && !found; i++) {
++                struct v4l2_fmtdesc fmt;
++                memset(&fmt, 0, sizeof(fmt));
++                fmt.index = i;
++                fmt.type = type;
++                if (ioctl(fd, VIDIOC_ENUM_FMT, &fmt) < 0)
++                    break;
++                found = fmt.pixelformat == pixelformat;
++            }
++        }
++        close(fd);
++    }
++    return found;
++}
++
++static pthread_once_t av1_hw_once = PTHREAD_ONCE_INIT;
++static int av1_hw_present;
++
++static void av1_hw_probe(void) {
++    av1_hw_present = v4l2_m2m_has_output_format(V4L2_PIX_FMT_AV1_FRAME);
++    ALOGI("V4L2 AV1 decoder %s", av1_hw_present ? "present" : "absent");
++}
++
++const AVCodec *ffmpeg_hwaccel_find_decoder(AVCodecContext *avctx) {
++    if (avctx->codec_id == AV_CODEC_ID_AV1 &&
++        property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.request", 0) &&
++        property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.av1", 1)) {
++        // The H713 core decodes AV1 profile 0 (Main) at 8 and 10 bit, but the v4l2request hwcontext has no
++        // transfer format for its 10-bit output (P010 with LSB-aligned samples), and ffmpeg's own "av1"
++        // decoder has no software path. So an av1C (ISO-BMFF/Matroska CodecPrivate: marker 1, version 1)
++        // that says profile != 0 or high_bitdepth keeps the stream on libdav1d. Without an av1C (raw OBUs
++        // or no csd) the stream is taken as 8-bit Main, which is what YouTube serves to SDR displays.
++        const uint8_t *x = avctx->extradata;
++        int hw_ok = 1;
++        if (x && avctx->extradata_size >= 4 && x[0] == 0x81) {
++            int profile = x[1] >> 5;
++            int high_bitdepth = (x[2] >> 6) & 1;
++            if (profile != 0 || high_bitdepth) {
++                ALOGI("AV1 profile %d high_bitdepth %d: software (dav1d)", profile, high_bitdepth);
++                hw_ok = 0;
++            }
++        }
++        pthread_once(&av1_hw_once, av1_hw_probe);
++        if (hw_ok && av1_hw_present) {
++            const AVCodec *c = avcodec_find_decoder_by_name("av1");
++            if (c)
++                return c;
++        }
++    }
++    return avcodec_find_decoder(avctx->codec_id);
++}
++
+ int ffmpeg_hwaccel_init(AVCodecContext *avctx) {
+     // HY450: the V4L2 stateless (request API) decoders of the FFmpeg v4l2request hwaccel (LibreELEC series)
+     // for every codec the Cedrus VPU takes: persist.vendor.ffmpeg_codec2.v4l2.request=true. The old switch
+@@ -19,6 +97,12 @@ int ffmpeg_hwaccel_init(AVCodecContext *avctx) {
+         if (!request)
+             return 0;
+         break;
++    case AV_CODEC_ID_AV1:
++        // Only ffmpeg's own "av1" decoder takes a hwaccel (libdav1d has none); ffmpeg_hwaccel_find_decoder()
++        // chose it only when the V4L2 AV1 hardware is there and the stream fits it.
++        if (!request || !avctx->codec || strcmp(avctx->codec->name, "av1") != 0)
++            return 0;
++        break;
+     case AV_CODEC_ID_HEVC:
+         if (!request && !property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.h265", 0))
+             return 0;
+@@ -29,7 +113,8 @@ int ffmpeg_hwaccel_init(AVCodecContext *avctx) {
+ 
+     // Find codec information. At this point, AVCodecContext.codec may not be
+     // set yet, so retrieve our own version using AVCodecContext.codec_id.
+-    const AVCodec* codec = avcodec_find_decoder(avctx->codec_id);
++    // HY450: prefer the decoder the component chose (for AV1 that is "av1", not the first-listed libdav1d).
++    const AVCodec* codec = avctx->codec ? avctx->codec : avcodec_find_decoder(avctx->codec_id);
+     if (!codec) {
+         ALOGE("ffmpeg_hwaccel_init: codec not found = %d", avctx->codec_id);
+         return 0;
+diff --git a/C2FFMPEGVideoDecodeComponent.cpp b/C2FFMPEGVideoDecodeComponent.cpp
+index fd8ce98..7a78174 100644
+--- a/C2FFMPEGVideoDecodeComponent.cpp
++++ b/C2FFMPEGVideoDecodeComponent.cpp
+@@ -102,7 +102,9 @@ c2_status_t C2FFMPEGVideoDecodeComponent::openDecoder() {
+             base::GetBoolProperty("persist.vendor.ffmpeg_codec2.v4l2.h264", false)) {
+         mCtx->codec = avcodec_find_decoder_by_name("h264_v4l2m2m");
+     } else {
+-        mCtx->codec = avcodec_find_decoder(mCtx->codec_id);
++        // HY450: AV1 goes to ffmpeg's "av1" decoder + the V4L2 AV1 hardware when it can take the stream,
++        // else libdav1d; every other codec gets avcodec_find_decoder() as before.
++        mCtx->codec = ffmpeg_hwaccel_find_decoder(mCtx);
+     }
+ 
+     if (! mCtx->codec) {
+diff --git a/C2FFMPEGComponentStore.cpp b/C2FFMPEGComponentStore.cpp
+index 291dcfb..7456837 100644
+--- a/C2FFMPEGComponentStore.cpp
++++ b/C2FFMPEGComponentStore.cpp
+@@ -45,6 +45,7 @@ static const C2FFMPEGComponentInfo kFFMPEGVideoComponents[] = {
+     { "c2.ffmpeg.h264.decoder.secure", MEDIA_MIMETYPE_VIDEO_AVC , AV_CODEC_ID_H264    },
+     { "c2.ffmpeg.hevc.decoder.secure", MEDIA_MIMETYPE_VIDEO_HEVC, AV_CODEC_ID_HEVC    },
+     { "c2.ffmpeg.vp9.decoder.secure" , MEDIA_MIMETYPE_VIDEO_VP9 , AV_CODEC_ID_VP9     },
++    { "c2.ffmpeg.av1.decoder.secure" , MEDIA_MIMETYPE_VIDEO_AV1 , AV_CODEC_ID_AV1     },
+ };
+ 
+ static const size_t kNumVideoComponents =

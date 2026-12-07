@@ -1,2 +1,5 @@
 # AIC8800D80: the driver opens its firmware files directly from this directory (vendor copy, device.mk)
 options aic8800_bsp aic_fw_path=/vendor/etc/firmware/aic8800D80
+# H713 ARISC (standby/HDMI co-processor): this unit's own vendor firmware h713-arisc.bin (vendor/firmware, from the
+# stock dump by re/newos/187) instead of the crust image the device tree names; it does the HDMI EDID/HPD (2026-12-06).
+options sun50i_h713_arisc firmware=vendor

@@ -1,0 +1,97 @@
+From: hy450-unchained
+Subject: [PATCH] ffmpeg_codec2: NV12 output (flexible YUV) instead of YV12
+
+Decoded video was converted to YV12, which the H713 display planes cannot scan out, so SurfaceFlinger
+composed every video frame with the GPU and the codec deinterleaved the chroma of every frame. Ask for
+HAL_PIXEL_FORMAT_YCBCR_420_888 (Arm gralloc: NV12) and copy NV12 -> NV12. persist.vendor.ffmpeg_codec2.yv12=true
+switches back to YV12.
+
+---
+--- a/C2FFMPEGCommon.h
++++ b/C2FFMPEGCommon.h
+@@ -17,6 +17,8 @@
+ #ifndef C2_FFMPEG_COMPONENT_COMMON_H
+ #define C2_FFMPEG_COMPONENT_COMMON_H
+ 
++#include <android-base/properties.h>
++#include <system/graphics.h>
+ #include <media/stagefright/foundation/MediaDefs.h>
+ #include "ffmpeg_utils.h"
+ 
+@@ -28,6 +30,14 @@
+     enum AVCodecID codecID;
+ } C2FFMPEGComponentInfo;
+ 
++// HY450 (2026-12-07): decoded video goes out in the flexible YUV format, which Arm gralloc allocates as NV12:
++// a plain copy instead of a deinterleave, and NV12 is a format the H713 display planes can scan out (YV12 is
++// not, so every YV12 frame was composed by the GPU). persist.vendor.ffmpeg_codec2.yv12=true restores YV12.
++static inline int ffmpeg_codec2_output_hal_format() {
++    return base::GetBoolProperty("persist.vendor.ffmpeg_codec2.yv12", false) ? HAL_PIXEL_FORMAT_YV12
++                                                                         : HAL_PIXEL_FORMAT_YCBCR_420_888;
++}
++
+ } // namespace android
+ 
+ #endif // C2_FFMPEG_COMPONENT_COMMON_H
+--- a/C2FFMPEGVideoDecodeInterface.cpp
++++ b/C2FFMPEGVideoDecodeInterface.cpp
+@@ -235,7 +235,7 @@
+     addParameter(
+             DefineParam(mPixelFormat, C2_PARAMKEY_PIXEL_FORMAT)
+             .withConstValue(new C2StreamPixelFormatInfo::output(
+-                                 0u, HAL_PIXEL_FORMAT_YV12))
++                                 0u, ffmpeg_codec2_output_hal_format()))
+             .build());
+ 
+     addParameter(
+--- a/C2FFMPEGVideoDecodeComponent.cpp
++++ b/C2FFMPEGVideoDecodeComponent.cpp
+@@ -266,14 +266,30 @@
+     linesize[0] = layout.planes[C2PlanarLayout::PLANE_Y].rowInc;
+     linesize[1] = layout.planes[C2PlanarLayout::PLANE_U].rowInc;
+     linesize[2] = layout.planes[C2PlanarLayout::PLANE_V].rowInc;
++    // Semi-planar output block (NV12 from the flexible format, or NV21): one interleaved chroma plane.
++    // Converting NV12 (the hardware decoders' format) into NV12 is a plain copy in swscale.
++    AVPixelFormat dstFormat = AV_PIX_FMT_YUV420P;
++    if (layout.planes[C2PlanarLayout::PLANE_U].colInc == 2 && layout.planes[C2PlanarLayout::PLANE_V].colInc == 2) {
++        if (data[2] == data[1] + 1) {
++            dstFormat = AV_PIX_FMT_NV12;
++            data[2] = nullptr;
++            linesize[2] = 0;
++        } else if (data[1] == data[2] + 1) {
++            dstFormat = AV_PIX_FMT_NV21;
++            data[1] = data[2];
++            linesize[1] = linesize[2];
++            data[2] = nullptr;
++            linesize[2] = 0;
++        }
++    }
+ 
+     mImgConvertCtx = sws_getCachedContext(currentImgConvertCtx,
+            mFrame->width, mFrame->height, (AVPixelFormat)mFrame->format,
+-           mFrame->width, mFrame->height, AV_PIX_FMT_YUV420P,
++           mFrame->width, mFrame->height, dstFormat,
+            SWS_BICUBIC, NULL, NULL, NULL);
+     if (mImgConvertCtx && mImgConvertCtx != currentImgConvertCtx) {
+         ALOGD("getOutputBuffer: created video converter - %s => %s",
+-              av_get_pix_fmt_name((AVPixelFormat)mFrame->format), av_get_pix_fmt_name(AV_PIX_FMT_YUV420P));
++              av_get_pix_fmt_name((AVPixelFormat)mFrame->format), av_get_pix_fmt_name(dstFormat));
+ 
+     } else if (! mImgConvertCtx) {
+         ALOGE("getOutputBuffer: cannot initialize the conversion context");
+@@ -461,12 +477,13 @@
+ 
+     std::shared_ptr<C2GraphicBlock> block;
+ 
+-    err = pool->fetchGraphicBlock(mFrame->width, mFrame->height, HAL_PIXEL_FORMAT_YV12,
++    const int halFormat = ffmpeg_codec2_output_hal_format();
++    err = pool->fetchGraphicBlock(mFrame->width, mFrame->height, halFormat,
+                                   { C2MemoryUsage::CPU_READ, C2MemoryUsage::CPU_WRITE }, &block);
+ 
+     if (err != C2_OK) {
+         ALOGE("outputFrame: failed to fetch graphic block %d x %d (%x) err = %d",
+-              mFrame->width, mFrame->height, HAL_PIXEL_FORMAT_YV12, err);
++              mFrame->width, mFrame->height, halFormat, err);
+         return C2_CORRUPTED;
+     }
+ 

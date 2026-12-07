@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- no microphone, no camera: no sensor-privacy notice activity (see Android.bp) -->
+    <string name="config_sensorStateChangedActivity" translatable="false"></string>
+
+    <!-- No screensaver (decided 2026-12-06): idle must end in screen off, because screen off is what switches the
+         lamp and fan off (init.hy450.rc). The Google TV setup turns the screensaver on again after first boot, and a
+         screensaver keeps the lamp burning. Without dream support the 5-minute timeout always goes to sleep. -->
+    <bool name="config_dreamsSupported">false</bool>
+    <bool name="config_dreamsEnabledByDefault">false</bool>
+    <bool name="config_dreamsActivatedOnSleepByDefault">false</bool>
+    <bool name="config_dreamsActivatedOnDockByDefault">false</bool>
+</resources>

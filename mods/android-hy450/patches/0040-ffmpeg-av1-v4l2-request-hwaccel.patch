@@ -1,0 +1,31 @@
+HY450 (2026-12-07): build the AV1 v4l2request hwaccel (libavcodec/v4l2_request_av1.c, already added by 0003)
+and switch it on. The H713's Google AV1 core is a V4L2 stateless AV1 decoder (hantro's H713 variant, kernel
+patches-av1/0910); the hwcontext finds it by probing each media device for V4L2_PIX_FMT_AV1_FRAME, so cedrus
+and hantro sit side by side. Capture is NV12 for 8-bit; 10-bit (V4L2_PIX_FMT_P010_LSB) is not in the
+hwcontext's format table, so 10-bit AV1 stays on dav1d (ffmpeg_codec2 0041 picks the decoder).
+Apply after 0003. Checked with git apply --check and a clang -fsyntax-only compile against bionic.
+diff --git a/config_components.h b/config_components.h
+index 435c2b3..c3f554d 100644
+--- a/config_components.h
++++ b/config_components.h
+@@ -954,7 +954,7 @@
+ #define CONFIG_HEVC_DXVA2_HWACCEL 0
+ #define CONFIG_HEVC_NVDEC_HWACCEL 0
+ #define CONFIG_HEVC_V4L2REQUEST_HWACCEL 1
+-#define CONFIG_AV1_V4L2REQUEST_HWACCEL 0
++#define CONFIG_AV1_V4L2REQUEST_HWACCEL 1
+ #define CONFIG_H264_V4L2REQUEST_HWACCEL 1
+ #define CONFIG_MPEG2_V4L2REQUEST_HWACCEL 1
+ #define CONFIG_VP8_V4L2REQUEST_HWACCEL 1
+diff --git a/libavcodec/Android.bp b/libavcodec/Android.bp
+index e6fcf03..14f66ac 100644
+--- a/libavcodec/Android.bp
++++ b/libavcodec/Android.bp
+@@ -953,6 +953,7 @@ cc_library_shared {
+         "v4l2_req_media.c",
+         "v4l2_req_pollqueue.c",
+         "v4l2_request.c",
++        "v4l2_request_av1.c",
+         "v4l2_request_h264.c",
+         "v4l2_request_hevc.c",
+         "v4l2_request_mpeg2.c",

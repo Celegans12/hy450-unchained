@@ -1,0 +1,232 @@
+diff --git a/HY450Hdmi/jni/hdmi_jni.cpp b/HY450Hdmi/jni/hdmi_jni.cpp
+index 3c13167..aa7b713 100644
+--- a/HY450Hdmi/jni/hdmi_jni.cpp
++++ b/HY450Hdmi/jni/hdmi_jni.cpp
+@@ -5,6 +5,11 @@
+ // fails the frame is imported whole as YUV into an external texture (the driver converts with BT.709 narrow-range
+ // hints): NV16 if the driver lists it, else NV12 over the same memory with a doubled chroma pitch (every other
+ // 4:2:2 chroma row = 4:2:0).
++// Picture controls (device/magcubic/hy450/picture): while it shows the input this renderer sets
++// sys.hy450.pq.source=hdmi, so drm_hwcomposer puts the HDMI curve (gamma, colour temperature, brightness,
++// contrast) on the CRTC; saturation, hue and sharpness are applied here in the shader, from
++// sys.hy450.pq.hdmiv (live) or persist.sys.hy450.pq.hdmiv, and the firmware's noise reduction, dynamic
++// contrast and black extension switches go to the receiver as V4L2 controls.
+ #include <jni.h>
+ #include <android/log.h>
+ #include <android/native_window_jni.h>
+@@ -19,8 +24,11 @@
+ #include <pthread.h>
+ #include <string.h>
+ #include <sys/ioctl.h>
++#include <sys/system_properties.h>
+ #include <unistd.h>
+ #include <atomic>
++#include <cmath>
++#include <cstdio>
+ #include <string>
+ 
+ #define TAG "HY450Hdmi"
+@@ -47,6 +55,55 @@ namespace {
+ 
+ const int kBufs = 3;
+ 
++// The H713 receiver's vendor picture switches (kernel sun50i-h713-hdmirx.c, V4L2_CID_USER_SUN50I_H713_BASE + n,
++// base = V4L2_CID_USER_BASE + 0x1230). Each is a 0..3 menu (off, low, middle, high).
++const uint32_t kCidH713Base = V4L2_CID_USER_BASE + 0x1230;
++const uint32_t kCidTnr = kCidH713Base + 0, kCidSnr = kCidH713Base + 1, kCidDci = kCidH713Base + 2,
++               kCidBlackExt = kCidH713Base + 3;
++
++// "1 SATURATION HUE SHARPNESS TNR SNR DCI BLACKEXT": 0..100, 0..100, 0..100 (50 = neutral), then 0..3 each.
++struct VideoPq {
++    int sat = 50, hue = 50, sharp = 50, tnr = -1, snr = -1, dci = -1, be = -1;   // -1: leave the firmware's own
++};
++
++bool parseVideoPq(const char *s, VideoPq *out) {
++    int ver = 0;
++    VideoPq p;
++    if (sscanf(s, "%d %d %d %d %d %d %d %d", &ver, &p.sat, &p.hue, &p.sharp, &p.tnr, &p.snr, &p.dci, &p.be) != 8 ||
++        ver != 1)
++        return false;
++    auto in = [](int v, int lo, int hi) { return v >= lo && v <= hi; };
++    if (!in(p.sat, 0, 100) || !in(p.hue, 0, 100) || !in(p.sharp, 0, 100) || !in(p.tnr, 0, 3) || !in(p.snr, 0, 3) ||
++        !in(p.dci, 0, 3) || !in(p.be, 0, 3))
++        return false;
++    *out = p;
++    return true;
++}
++
++// Saturation (0..2) and hue (+-30 degrees) as one RGB matrix: BT.709 RGB -> YCbCr, scale and rotate the chroma,
++// back to RGB. Column-major for glUniformMatrix3fv.
++void pqMatrix(const VideoPq &p, float m[9]) {
++    const double kr = 0.2126, kb = 0.0722, kg = 1.0 - kr - kb;
++    const double s = p.sat / 50.0, a = (p.hue - 50) / 50.0 * (M_PI / 6.0);
++    const double c = s * cos(a), n = s * sin(a);
++    const double A[3][3] = {{kr, kg, kb},                                                  // Y
++                            {-kr / 1.8556, -kg / 1.8556, (1 - kb) / 1.8556},              // Cb
++                            {(1 - kr) / 1.5748, -kg / 1.5748, -kb / 1.5748}};             // Cr
++    const double Ai[3][3] = {{1, 0, 1.5748},
++                             {1, -0.1873, -0.4681},
++                             {1, 1.8556, 0}};
++    const double D[3][3] = {{1, 0, 0}, {0, c, -n}, {0, n, c}};
++    double DA[3][3] = {}, M[3][3] = {};
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++)
++            for (int k = 0; k < 3; k++) DA[i][j] += D[i][k] * A[k][j];
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++)
++            for (int k = 0; k < 3; k++) M[i][j] += Ai[i][k] * DA[k][j];
++    for (int col = 0; col < 3; col++)
++        for (int row = 0; row < 3; row++) m[col * 3 + row] = (float)M[row][col];
++}
++
+ struct Viewer {
+     JavaVM *vm = nullptr;
+     jobject activity = nullptr;
+@@ -64,8 +121,54 @@ struct Viewer {
+     GLuint prog = 0;
+     bool external = false;   // whole frame as one YUV external texture (Mali) instead of R8 + GR88 (Panfrost)
+     int lastSignal = -1;
++    // picture controls
++    GLint uPqm = -1, uSharp = -1, uTexel = -1;
++    std::string pqSpec = "-";   // the property value last applied ("-": none yet)
++    VideoPq pq;
++    int ctrlSent[4] = {-1, -1, -1, -1};
+ };
+ 
++std::string readProp(const char *name) {
++    char v[PROP_VALUE_MAX] = {};
++    __system_property_get(name, v);
++    return v;
++}
++
++void setCtrl(Viewer *v, int slot, uint32_t id, int value) {
++    if (value < 0 || v->ctrlSent[slot] == value) return;
++    struct v4l2_control c = {};
++    c.id = id;
++    c.value = value;
++    if (ioctl(v->fd, VIDIOC_S_CTRL, &c)) LOGE("S_CTRL 0x%x=%d: %s", id, value, strerror(errno));
++    v->ctrlSent[slot] = value;
++}
++
++// Called on the render thread with the GL context current, every few frames: picks up a changed setting.
++void applyPicture(Viewer *v) {
++    std::string spec = readProp("sys.hy450.pq.hdmiv");
++    if (spec.empty()) spec = readProp("persist.sys.hy450.pq.hdmiv");
++    if (spec == v->pqSpec) return;
++    v->pqSpec = spec;
++    VideoPq p;
++    if (!spec.empty() && !parseVideoPq(spec.c_str(), &p)) {
++        LOGE("ignoring malformed picture setting '%s'", spec.c_str());
++        p = VideoPq();
++    }
++    v->pq = p;
++    float m[9];
++    pqMatrix(p, m);
++    glUseProgram(v->prog);
++    glUniformMatrix3fv(v->uPqm, 1, GL_FALSE, m);
++    // 50 = off; above sharpens (unsharp mask on the luma/RGB, gain up to 1.5), below softens
++    glUniform1f(v->uSharp, (p.sharp - 50) / 50.0f * (p.sharp > 50 ? 1.5f : 1.0f));
++    setCtrl(v, 0, kCidTnr, p.tnr);
++    setCtrl(v, 1, kCidSnr, p.snr);
++    setCtrl(v, 2, kCidDci, p.dci);
++    setCtrl(v, 3, kCidBlackExt, p.be);
++    LOGI("picture: saturation %d hue %d sharpness %d tnr %d snr %d dci %d black ext %d", p.sat, p.hue, p.sharp, p.tnr,
++         p.snr, p.dci, p.be);
++}
++
+ std::string findDevice() {
+     DIR *d = opendir("/sys/class/video4linux");
+     if (!d) return "";
+@@ -259,15 +362,28 @@ bool initGl(Viewer *v) {
+     }
+     const char *vs = "attribute vec2 pos; varying vec2 uv;\n"
+                      "void main(){ uv = vec2(pos.x*0.5+0.5, 0.5-pos.y*0.5); gl_Position = vec4(pos,0.0,1.0); }\n";
+-    // BT.709, limited range (16-235 / 16-240), what an HDMI source sends for 1080p
++    // BT.709, limited range (16-235 / 16-240), what an HDMI source sends for 1080p.
++    // Picture controls: sharp != 0 is an unsharp mask on the luma (four neighbours; costs GPU time, so only then),
++    // pqm the saturation/hue matrix in RGB (identity at 50/50).
+     const char *fs = "precision mediump float; varying vec2 uv; uniform sampler2D ty; uniform sampler2D tc;\n"
+-                     "void main(){ float y = (texture2D(ty, uv).r - 0.0625) * 1.1644;\n"
++                     "uniform mat3 pqm; uniform float sharp; uniform vec2 texel;\n"
++                     "void main(){ float y0 = texture2D(ty, uv).r;\n"
++                     "  if (sharp != 0.0) { float n = texture2D(ty, uv + vec2(texel.x, 0.0)).r\n"
++                     "    + texture2D(ty, uv - vec2(texel.x, 0.0)).r + texture2D(ty, uv + vec2(0.0, texel.y)).r\n"
++                     "    + texture2D(ty, uv - vec2(0.0, texel.y)).r; y0 += sharp * (y0 - 0.25 * n); }\n"
++                     "  float y = (y0 - 0.0625) * 1.1644;\n"
+                      "  vec2 c = texture2D(tc, uv).rg - vec2(0.5); float u = c.x * 1.1384, v = c.y * 1.1384;\n"
+-                     "  gl_FragColor = vec4(y + 1.5748*v, y - 0.1873*u - 0.4681*v, y + 1.8556*u, 1.0); }\n";
++                     "  vec3 rgb = vec3(y + 1.5748*v, y - 0.1873*u - 0.4681*v, y + 1.8556*u);\n"
++                     "  gl_FragColor = vec4(clamp(pqm * rgb, 0.0, 1.0), 1.0); }\n";
+     // external texture: the driver does YUV -> RGB with the hints given at import
+     const char *fsExt = "#extension GL_OES_EGL_image_external : require\n"
+                         "precision mediump float; varying vec2 uv; uniform samplerExternalOES ty;\n"
+-                        "void main(){ gl_FragColor = vec4(texture2D(ty, uv).rgb, 1.0); }\n";
++                        "uniform mat3 pqm; uniform float sharp; uniform vec2 texel;\n"
++                        "void main(){ vec3 rgb = texture2D(ty, uv).rgb;\n"
++                        "  if (sharp != 0.0) { vec3 n = texture2D(ty, uv + vec2(texel.x, 0.0)).rgb\n"
++                        "    + texture2D(ty, uv - vec2(texel.x, 0.0)).rgb + texture2D(ty, uv + vec2(0.0, texel.y)).rgb\n"
++                        "    + texture2D(ty, uv - vec2(0.0, texel.y)).rgb; rgb += sharp * (rgb - 0.25 * n); }\n"
++                        "  gl_FragColor = vec4(clamp(pqm * rgb, 0.0, 1.0), 1.0); }\n";
+     v->prog = glCreateProgram();
+     glAttachShader(v->prog, shader(GL_VERTEX_SHADER, vs));
+     glAttachShader(v->prog, shader(GL_FRAGMENT_SHADER, v->external ? fsExt : fs));
+@@ -279,6 +395,12 @@ bool initGl(Viewer *v) {
+     glUseProgram(v->prog);
+     glUniform1i(glGetUniformLocation(v->prog, "ty"), 0);
+     if (!v->external) glUniform1i(glGetUniformLocation(v->prog, "tc"), 1);
++    v->uPqm = glGetUniformLocation(v->prog, "pqm");
++    v->uSharp = glGetUniformLocation(v->prog, "sharp");
++    v->uTexel = glGetUniformLocation(v->prog, "texel");
++    glUniform2f(v->uTexel, 1.0f / v->w, 1.0f / v->h);
++    v->pqSpec = "-";
++    applyPicture(v);
+     return true;
+ }
+ 
+@@ -304,8 +426,11 @@ void *loop(void *arg) {
+     v->vm->AttachCurrentThread(&env, nullptr);
+     bool ok = openCapture(v) && initGl(v);
+     if (!ok) notifySignal(v, false);
++    // the HDMI curve on the CRTC while the input is shown (drm_hwcomposer, hy450/Hy450Picture)
++    if (ok) __system_property_set("sys.hy450.pq.source", "hdmi");
+     long frames = 0;
+     while (ok && v->run) {
++        if (frames % 15 == 0) applyPicture(v);
+         struct pollfd p = {v->fd, POLLIN, 0};
+         if (poll(&p, 1, 500) <= 0) {
+             notifySignal(v, signalPresent(v));
+@@ -322,6 +447,7 @@ void *loop(void *arg) {
+         ioctl(v->fd, VIDIOC_QBUF, &buf);
+         if (++frames % 600 == 0) LOGI("%ld frames", frames);
+     }
++    __system_property_set("sys.hy450.pq.source", "ui");
+     if (v->fd >= 0) { int type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE; ioctl(v->fd, VIDIOC_STREAMOFF, &type); }
+     if (v->dpy != EGL_NO_DISPLAY) {
+         auto destroyImage = (PFNEGLDESTROYIMAGEKHRPROC)eglGetProcAddress("eglDestroyImageKHR");
+diff --git a/HY450Hdmi/src/org/hy450/hdmi/MainActivity.java b/HY450Hdmi/src/org/hy450/hdmi/MainActivity.java
+index 6ad1b05..b75fb20 100644
+--- a/HY450Hdmi/src/org/hy450/hdmi/MainActivity.java
++++ b/HY450Hdmi/src/org/hy450/hdmi/MainActivity.java
+@@ -38,6 +38,22 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Hd
+                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+     }
+ 
++    /** MENU (or the remote's settings/info key) opens the picture panel over the live input. */
++    @Override
++    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
++        if (keyCode == android.view.KeyEvent.KEYCODE_MENU || keyCode == android.view.KeyEvent.KEYCODE_SETTINGS
++                || keyCode == android.view.KeyEvent.KEYCODE_INFO) {
++            try {
++                startActivity(new android.content.Intent("org.hy450.picture.PICTURE_SETTINGS")
++                        .setPackage("org.hy450.picture").putExtra("source", "hdmi"));
++            } catch (android.content.ActivityNotFoundException e) {
++                android.util.Log.w("HY450Hdmi", "picture settings not installed");
++            }
++            return true;
++        }
++        return super.onKeyDown(keyCode, event);
++    }
++
+     @Override
+     public void onSignal(final boolean on) {
+         runOnUiThread(new Runnable() {

@@ -1,0 +1,7 @@
+# SYS_NICE: sched_setattr() uclamp on other apps' render threads (ADPF hint sessions)
+service vendor.power-hy450 /vendor/bin/hw/android.hardware.power-service.hy450
+    class hal
+    user system
+    group system
+    capabilities SYS_NICE
+    interface aidl android.hardware.power.IPower/default

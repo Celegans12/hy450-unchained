@@ -34,7 +34,7 @@ for app in StoreOs_QZ HtcOtaUpdate_QZ UpdateService_L010 ExpandSDK EventUploadSe
   mkdir -p $M/system/product/app/$app && touch $M/system/product/app/$app/.replace
 done
 chmod 755 $M/system/bin/wifi $M/system/bin/qw $M/system/bin/hotel_server.sh $M/system/bin/replace_file.sh $M/system/bin/systemmixservice $M/system/vendor/bin/dbgserver $M/*.sh $M/META-INF/com/google/android/update-binary
-OUT=<project>/mods/hardening-module/HY450-Hardening-v1.3.zip
+OUT=<project>/mods/hardening-module/HY450-Hardening-$(sed -n 's/^version=//p' $S/module.prop | tr -d '\r').zip
 rm -f $OUT; (cd $M && zip -q -r -X $OUT .)
 unzip -l $OUT | awk 'NR>3 && $4!="" {print $4}' | head -40
 sha256sum $OUT

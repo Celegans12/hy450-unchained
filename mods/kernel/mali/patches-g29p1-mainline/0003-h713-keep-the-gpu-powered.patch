@@ -1,0 +1,22 @@
+From: HY450 owner's local build
+Subject: h713: keep the GPU powered while kbase is bound
+
+Runtime suspend switched the PPU domain off after 100 ms idle; the first Mali Android session froze the
+whole system without a message (2026-12-06). pm_runtime_forbid() keeps domain and clocks on, as stock does.
+---
+--- a/drivers/gpu/arm/bifrost/platform/h713/mali_kbase_runtime_pm.c
++++ b/drivers/gpu/arm/bifrost/platform/h713/mali_kbase_runtime_pm.c
+@@ -206,6 +206,13 @@
+ 	 * suspended makes the first pm_runtime_get_sync() power the domain and run runtime_on (clocks).
+ 	 */
+ 	pm_runtime_enable(kbdev->dev);
++	/*
++	 * H713: keep the GPU powered while the driver is bound (as stock runs it). With runtime suspend the PPU domain
++	 * went off whenever the GPU idled for 100 ms; the first Mali Android session froze the whole system without a
++	 * message 13 min in (2026-12-06), the classic sign of a bus access to a powered-down block on Allwinner. The
++	 * first resume (no set_active, see above) still brings the domain and clocks up; forbid() then keeps them.
++	 */
++	pm_runtime_forbid(kbdev->dev);
+ 
+ 	if (!pm_runtime_enabled(kbdev->dev)) {
+ 		dev_warn(kbdev->dev, "pm_runtime not enabled");

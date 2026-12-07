@@ -1,0 +1,12 @@
+diff --git a/Android.bp b/Android.bp
+index 1b8c9c6..d15a498 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -25,6 +25,7 @@ cc_library {
+     vendor_available: true,
+     visibility: [
+         "//external/ffmpeg/libavcodec",
++        "//external/ffmpeg/libavutil",
+         "//external/igt-gpu-tools",
+         "//external/v4l-utils/utils/media-ctl",
+         "//vendor:__subpackages__",

@@ -1,0 +1,56 @@
+#!/hy450/busybox sh
+# HY450 pre-init (rdinit=/hy450/preinit) in front of Android's first-stage /init, for boots without a UART:
+# bring up the panel (the display drivers are vendor modules that Android loads only in its second stage),
+# so the kernel console (fbcon on tty0) shows everything that follows, including first-stage init's errors.
+# Then show the disks the kernel sees and exec Android's /init as PID 1. Writes nothing anywhere.
+B=/hy450/busybox
+$B mount -t proc proc /proc
+$B mount -t sysfs sysfs /sys
+$B mount -t devtmpfs devtmpfs /dev 2>/dev/null
+say() { echo "hy450-preinit: $*" > /dev/kmsg; }
+say "start, kernel $($B uname -r)"
+for m in hy310-cpu-comm sun50i-h713-mips sun50i-h713-afbd; do
+	if $B insmod /hy450/$m.ko 2>/tmp-insmod; then say "insmod $m ok"; else say "insmod $m FAILED: $($B cat /tmp-insmod)"; fi
+done
+$B sleep 2
+say "fb: $($B cat /sys/class/graphics/fb0/virtual_size 2>/dev/null) drm: $($B ls /sys/class/drm 2>/dev/null | $B tr '\n' ' ')"
+# USB stick: wait up to 60 s for a SCSI disk on the USB0 host (was 20 s; the logger never ran on the Mali boots)
+n=0
+while [ $n -lt 60 ]; do
+	[ -n "$($B ls /sys/block | $B grep '^sd')" ] && break
+	$B sleep 1; n=$((n+1))
+done
+say "usb: $($B ls /sys/bus/usb/devices 2>/dev/null | $B tr '\n' ' ')"
+for d in /sys/block/sd*; do
+	[ -e "$d" ] || continue
+	say "disk ${d##*/}: $(($($B cat $d/size)/2048)) MiB, path $($B readlink -f $d | $B cut -d/ -f1-8)"
+	for p in $d/${d##*/}*; do
+		[ -e "$p/uevent" ] && say "  ${p##*/}: $($B grep PARTNAME $p/uevent)"
+	done
+done
+[ -z "$($B ls /sys/block | $B grep '^sd')" ] && say "NO USB DISK after 20 s"
+# keep the kernel log on the stick's boot partition (Android never mounts it) from now until the device dies
+for p in /sys/block/sd*/sd*; do
+	[ -e "$p/uevent" ] || continue
+	if $B grep -q '^PARTNAME=hy450_boot$' $p/uevent; then
+		mj=$($B sed -n 's/^MAJOR=//p' $p/uevent); mn=$($B sed -n 's/^MINOR=//p' $p/uevent)
+		$B mknod /hy450/bootdev b $mj $mn && $B mkdir -p /hy450/mnt /hy450/mnt0
+		# synchronous proof first (2026-12-07): busybox mount, preinit snapshot, unmount; says whether the
+		# partition mounts at all, independent of the background logger
+		if $B mount -t ext4 /hy450/bootdev /hy450/mnt0 2>/tmp-mnt; then
+			$B mkdir -p /hy450/mnt0/hy450-log
+			$B dmesg > /hy450/mnt0/hy450-log/preinit-dmesg.txt
+			$B sync; $B umount /hy450/mnt0 && say "preinit snapshot written to hy450_boot:/hy450-log/"
+		else
+			say "preinit mount of ${p##*/} FAILED: $($B cat /tmp-mnt)"
+		fi
+		( /hy450/hy450log /hy450/bootdev /hy450/mnt; echo "hy450-preinit: hy450log exited $?" > /dev/kmsg ) &
+		say "logger started on ${p##*/} ($mj:$mn) -> hy450_boot:/hy450-log/"
+	fi
+done
+say "starting Android first-stage init"
+$B rm -f /tmp-insmod /tmp-mnt
+$B umount /dev 2>/dev/null
+$B umount /sys
+$B umount /proc
+exec /init

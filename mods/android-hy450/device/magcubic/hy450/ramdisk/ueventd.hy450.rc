@@ -9,6 +9,8 @@ modalias_handling enabled
 # DMA heaps (minigbm, codec2)
 /dev/dma_heap/system            0444   system     system
 /dev/dma_heap/linux,cma         0666   system     graphics
+# mainline 6.18 names the cma= heap after its region (Arm gralloc for the Mali build allocates scanout buffers here)
+/dev/dma_heap/default_cma_region 0666  system     graphics
 
 # GPU / display
 /dev/dri/*                      0666   system     graphics
@@ -22,3 +24,9 @@ modalias_handling enabled
 
 # Mali kbase (aosp_hy450_tv_mali)
 /dev/mali0                      0666   system     graphics
+
+# HDMI-in (sun50i-h713-hdmirx) for the HDMI viewer app (apps/HY450Hdmi); the node number depends on probe order
+/dev/video*                 0666   media      camera
+
+# Focus motor (hy310-focus-motor): the HY450Focus app (remote F4/F5) writes the lens moves
+/sys/devices/platform/motor-ctr motor_ctrl 0666 system system

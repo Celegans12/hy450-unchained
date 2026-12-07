@@ -1,0 +1,99 @@
+# Own Android 17 vs stock: performance and specs
+
+Measured 2026-12-06 over ADB/Wi-Fi on our Android 17 (kernel 6.18.38, tree fc9dfc99), running from the USB stick
+with kernel/DTB/ramdisk loaded over FEL. Stock numbers come from `device-audit/ota-bench-before.txt` (2026-12-01,
+stock Android 11 / kernel 5.4, before init_on_free) and `device-audit/perf-baseline-july.txt`. Same commands on
+both where possible (toybox `dd | sha256sum`, `mods/kernel/tools/memchurn.c`). Script: `device-audit/own-android-bench.sh` (output own-android-bench-20261206.txt);
+rerun it on stock for the missing cells.
+
+## Specs
+
+| | Stock (Android 11, 5.4, 32-bit userspace) | Ours now (Android 17, 6.18, 64-bit) |
+|---|---|---|
+| CPU max | 1512 MHz @ 1.10 V | **1296 MHz** (HY310 OPP table in the mainline DTB) |
+| CPU governor | schedutil | schedutil |
+| CPU thermal | throttling starts at **105 C** (80 C trip has nothing bound) | passive trips **75 / 85 C** - throttles almost all the time (board idles at ~70 C) |
+| GPU | Mali-G31, blob r20p0, **fixed 700 MHz** | Mali-G31 with Panfrost + Mesa 26.3.1, devfreq 150-**600 MHz** (sits at 200) |
+| RAM total | 2000 MB (CMA 24 MB) | 1946 MB (CMA 128 MB: AFBD scanout) |
+| zram | 1.5 GB lzo-rle | **none** (configured, never switched on) |
+| Storage | eMMC | USB stick, ~25 MB/s read (`dd` 256 MB from the system partition: 10.1 s) |
+| Composition | vendor HWC 2.2 | drm_hwcomposer client backend (GPU composes everything) |
+
+## Benchmarks
+
+| Test | Stock | Ours | Note |
+|---|---|---|---|
+| sha256 of 256 MB, 1 core | 1.23 / 1.25 / 1.25 s | 1.20 / 1.21 / 1.27 s | Equal although ours ran at <= 1296 MHz vs 1512 (64-bit userspace makes up the clock gap) |
+| 4 x sha256 256 MB in parallel | - | 2.09 / 2.15 s | |
+| memchurn 64 MB x 40 | 458-464 MB/s | **548-592 MB/s** (+20-27 %) | |
+| `dd` 2 GB zero -> null | - | 1.16 s | |
+| TV Settings cold start (warm runs) | - | 1115 ms; 940 ms after a full AOT compile; 893 ms + performance governor | Stock to measure (same app exists) |
+| Boot: boot_progress_enable_screen | 21.6 s | 117 s | Not comparable yet: first boot (dexopt), 5 s debug pause in preinit, USB stick at 25 MB/s, 45 s FEL wait not counted |
+
+## UI frame timing (TV Settings, 30 DPAD presses, `dumpsys gfxinfo`)
+
+| Setup | Janky | p50 | p90 | p99 | GPU p50 |
+|---|---|---|---|---|---|
+| As built (apps "verify" only, schedutil, thermal-capped) | 12.8 % | 19 ms | 34 ms | 85 ms | 4 ms |
+| + full AOT compile of Settings/SystemUI/launcher | 10.8 % | 18 ms | 34 ms | 69 ms | 4 ms |
+| + performance governor (still capped to 1104-1200 MHz by the 75 C trip) | 8.6 % | 17 ms | 27 ms | 57 ms | 4 ms |
+
+The GPU is not the limit (4 ms per frame); the delays are CPU-side (slow UI thread, slow issue of draw commands).
+
+## RAM (idle, 21 min after boot, launcher + Settings)
+
+- `dumpsys meminfo`: Used 1097 MB (773 MB PSS + 324 MB kernel), Free 880 MB, status **moderate** (no zram).
+- Biggest: system_server 165 MB, surfaceflinger 92 MB (GPU composition buffers), SystemUI 68 MB, zygote64 41 MB.
+- Stock at 2 min: MemAvailable 1357 MB with 1.5 GB zram, but ~25 vendor/Google processes (mphotool cast/DLNA/AirPlay,
+  toofifi, GMS, katniss); none of those run on ours.
+
+## What to change for the full build (ranked by effect)
+
+1. **Thermal trips like stock** (control from 105 C, critical 115 C) instead of 75/85 C - removes the constant CPU cap.
+2. **CPU OPPs of our unit**: 1416 MHz @ 1.06 V and 1512 MHz @ 1.10 V (measured on stock; the mainline cap at 1296
+   came from the HY310, where 1416 corrupted memory). Validate with a long memory test before keeping 1512.
+3. **GPU 700 MHz** OPP for our bin (0x000a0040).
+4. **AOT-compile apps** (PRODUCT_DEX_PREOPT_DEFAULT_COMPILER_FILTER / system server filter speed-profile).
+5. **zram on** (`swapon_all /vendor/etc/fstab.hy450`).
+6. Internal eMMC instead of the USB stick, drop the 5 s preinit pause -> boot time comparable with stock.
+
+To finish the comparison: run the same benchmark on stock once (Settings cold start, gfxinfo scroll in its Settings).
+
+## Stock vs build 1, same tests (2026-12-07)
+Stock: Android 11 July 2025 firmware on the eMMC, measured over USB ADB 07:20-07:35 device time, screen on and awake.
+Build 1: our Android 17 (Mali image, kernel fbe0a05a, CPU cap 1320, from the USB stick), 13:15-14:12.
+Tools: re/newos Settings DPAD benchmark (bench.sh/b2.sh), mods/android-hy450/tools/codecbench (NDK AMediaCodec into
+an AImageReader surface; 64-bit for ours, 32-bit `codecbench32` for stock, whose userspace is 32-bit only), 10 s
+test clips (testsrc2 + noise, ffmpeg 8.1.1) in the scratchpad.
+
+| Test | Stock | Build 1 | Note |
+|---|---|---|---|
+| Idle CPU busy (screen on, 15 s) | 12.7 % (sugov 22 %, stk_acc_int accel IRQ kworker 12 %) | ~9-10 % (sugov 8.6 %, SF vsync thread 5 %) | |
+| Idle temperature | **74.5 °C** | 80-83 °C | stock has CPU idle + lower voltage per OPP (I6) |
+| Settings warm start | 957-1112 ms (phone-style com.android.settings) | 706-794 ms (TV Settings) | different apps |
+| Settings scroll frame times | p50 10-11 ms, p99 34-61 ms (Android 11 "janky" 24-27 %, not comparable) | p50 16-19 ms, p99 105-200 ms, janky 7.9-10.7 % | different apps; our tail is long |
+| YouTube cold / warm start | **1405 ms** / - | 4884 / 297 ms | stick I/O (I3) |
+| Play Store cold / hot | **1192** / 239 ms | 3434 / 486 ms | stick I/O |
+| I/O pressure during starts | ~1.5 % some | 55 % some, 30 % full | stick: 13 MB/s, eMMC HS400 146 MB/s |
+| YouTube 1080p VP9 playback | decoder process 12 %, YouTube 45 %, SF 30 %; **79 °C** | c2 service 56 %, YouTube 53 %, SF 19 %; **93 °C** | our NV12->YV12 copy + GPU composition (I1) |
+
+**Decoders (max fps / real-time total CPU of 4 cores / decoder process % of one core):**
+
+| Clip | Stock (Allwinner OMX, hardware) | Build 1 (c2.ffmpeg via v4l2-request: cedrus) |
+|---|---|---|
+| H.264 1080p30 | 114.5 / 22 % / 16 % | 49.5 / 35 % / 63 % |
+| H.264 1080p60 | 129.4 / 25 % / 18 % | **49.9 / 45 % / 96 %, cannot keep up (600/600 late)** |
+| HEVC 1080p30 | 256 / 19 % / 14 % | not run (hang before) |
+| HEVC Main10 1080p30 | **213.9, paced 29.8 fps 4 late, 74-76 °C** | fast 45.2; **paced run: silent hard hang ~4 s in (89 °C)** |
+| HEVC 2160p30 | 67.2 / 22 % / 16 % | not run |
+| VP9 1080p30 / 60 | 150.9 / 22 % ; 173.8 / 27 % | not run (YouTube VP9: see above) |
+| AV1 1080p30 | 124.2 / 21 % / 23 % (OMX av1) | no decoder in build 1 (AV1 is build 2) |
+| VP8 1080p30 | 111.1 / 21 % | not run |
+| MPEG-4 1080p30 | 112.6 / 20 % | not run |
+| MPEG-2 1080p30 (.mpg) | no decoder found for the track | not run |
+
+Reading: the VE hardware is 2-5x faster than what our path delivers, at a fraction of the CPU. Our bottleneck is the
+copy out of the decoder buffer (patch 0042 in build 2b) and the YV12 output that cannot be scanned out (GPU
+composition). Stock hands decoder buffers to the display directly. Zero-copy output into scan-out-capable buffers
+(NV12 in CMA, device composition) is the big next item. HEVC 10-bit: the hardware handles it on stock, so the hang
+is in our cedrus/v4l2 path or thermal; retest on 2b cool, alone, with the bootlog running.

@@ -1,5 +1,5 @@
 # Audio (placeholder until the first boot shows the ALSA card names)
-persist.vendor.audio.device=hdmi0
+# audio device: set in device.mk (dac = card 0, the H713 codec; hdmi0 is the Pi HDMI card and broke all audio)
 ro.boot.audio.tinyalsa.simulate_input=true
 ro.config.media_vol_default=20
 ro.config.media_vol_steps=25

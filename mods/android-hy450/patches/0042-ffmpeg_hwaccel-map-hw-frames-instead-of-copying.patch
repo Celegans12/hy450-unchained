@@ -1,0 +1,34 @@
+From: hy450-unchained
+Subject: [PATCH] ffmpeg_hwaccel: map hw frames instead of copying them
+
+Zero-copy read of the decoder's NV12 buffer (av_hwframe_map), the copy path stays as a fallback.
+1080p VP9 on the HY450: the copy into a freshly allocated frame was ~half of the codec service's CPU
+(simpleperf 2026-12-07: memmove 24 %, page faults/zeroing ~30 %).
+
+---
+--- a/ffmpeg_utils/ffmpeg_hwaccel.c
++++ b/ffmpeg_utils/ffmpeg_hwaccel.c
+@@ -171,10 +171,19 @@
+         return AVERROR(ENOMEM);
+     }
+ 
+-    // Let the hwcontext pick its first transfer format (the decoder output, e.g. NV12 from Cedrus): the
+-    // v4l2request hwcontext copies without converting, and the component converts to YUV420P with swscale.
+-
+-    err = av_hwframe_transfer_data(output, frame, 0);
++    // Map the decoded frame for reading (zero-copy: the component's swscale reads the decoder's NV12 buffer
++    // directly and writes the output block). The transfer path below copied every frame into a freshly
++    // allocated buffer first: one extra 1080p copy plus page faults and zeroing per frame, about half of the
++    // service's CPU during 1080p VP9 (simpleperf on the HY450, 2026-12-07). The mapping keeps a reference to
++    // the decoder frame until the next frame replaces it. Fall back to the copy when mapping is not offered.
++    output->format = AV_PIX_FMT_NONE;
++    err = av_hwframe_map(output, frame, AV_HWFRAME_MAP_READ);
++    if (err < 0) {
++        av_frame_unref(output);
++        // Let the hwcontext pick its first transfer format (the decoder output, e.g. NV12 from Cedrus): the
++        // v4l2request hwcontext copies without converting, and the component converts to YUV420P with swscale.
++        err = av_hwframe_transfer_data(output, frame, 0);
++    }
+     if (err < 0) {
+         ALOGE("ffmpeg_hwaccel_get_frame failed to transfer data: %s (%08x)",
+               av_err2str(err), err);

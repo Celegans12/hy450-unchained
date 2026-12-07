@@ -164,6 +164,7 @@ Each step is undone by a reboot or by removing a flag file. Stop at the first pr
 - **Device use during real activity [C, device-audit/nodes-watch.txt, 2026-12-02]** (driven over ADB: wake, 8 s `screenrecord` = HW encoder, playback in TvdVideo = HW decoder, MagcubicOS keystone screen, vendor live-TV app for HDMI without a cable). Phone casting was not tested, and HDMI with a live signal neither.
   - Only two holders ever appeared: **tvserver (root)** → cpu_comm, mcu_comm; **mediaserver (uid media, groups incl. camera/graphics)** → cedar_dev during encode/decode. hidtvreg, demux, sunxi_memremap, sunxi_smc and cedar_go were never opened.
   - **So `lock_nodes` (system:media / media:camera 0660) keeps every observed user working**: root ignores file modes, and mediaserver is the cedar owner (media). Remaining risk: HDMI with a real signal and casting. Both go through root tvserver / mediaserver [I], so retest when HDMI is connected.
+  - **Tested 2026-12-05: HDMI with a real signal was broken by `lock_nodes`** (black picture, `sunxi_memremap open fail, errno:13` in the app-uid TV input service). Fixed in module v1.3.1 (security.md). Casting still untested.
 - **Heat:** during this test the CPU reached 79.7–86.9 °C, starting from about 76 °C after the screensaver period (fan off). With the screen and fan back on it settled at 75–78 °C. Thermal trip 1 at 90 °C (v1.3) still leaves headroom; the power_allocator governor manages from 80 °C.
 
 ## Installed 2026-12-02: module v1.3 + Guard 2.0, with `lock_nodes` + `oem_ro` [C, device-audit/v13-verify.txt]

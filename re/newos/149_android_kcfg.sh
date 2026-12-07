@@ -52,9 +52,15 @@ CONFIG_UHID=y
 CONFIG_TMPFS_POSIX_ACL=y
 CONFIG_TMPFS_XATTR=y
 CONFIG_EROFS_FS=y
+# ext4 must carry SELinux labels (security.* xattrs): without it init cannot read file contexts on
+# system/vendor and dies relabelling /system/bin/init on a read-only fs (first Android FEL boot, 2026-12-05)
+CONFIG_EXT4_FS_SECURITY=y
+CONFIG_EXT4_FS_POSIX_ACL=y
 CONFIG_TUN=y
 CONFIG_VETH=y
 EOF
+  # GKI options Android's userspace relies on (cgroups v1, dm, f2fs, netfilter, ...): see the file's header
+  tr -d '\r' < <project>/re/newos/149_android_gki_userspace.config
 } | grep -vE '^\s*$' > $W/raw.config
 
 # keep only symbols this kernel tree defines

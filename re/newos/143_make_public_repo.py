@@ -31,6 +31,7 @@ ALLOW = [
     ('mods/kernel/mali/out-*/SHA256SUMS', 'mods/'),
     ('mods/mainline-hy450/arch/**', 'mods/'), ('mods/mainline-hy450/boards/**', 'mods/'),
     ('mods/mainline-hy450/u-boot/**', 'mods/'), ('mods/mainline-hy450/out/BUILD.txt', 'mods/'),
+    ('mods/mainline-hy450/patches-av1/**', 'mods/'), ('mods/mainline-hy450/usbhost/**', 'mods/'),   # 2026-12-07: AV1 kernel patches, FEL preinit/logger
     ('mods/mainline-hy450/out/SHA256SUMS', 'mods/'), ('mods/mainline-hy450/out/*.its', 'mods/'),
     ('mods/android-hy450/**', 'mods/'),   # Android 17 device tree, n2s project, README (text only)
     ('mods/gpu-android/*.ini', 'mods/'), ('mods/gpu-android/SHA256SUMS', 'mods/'),

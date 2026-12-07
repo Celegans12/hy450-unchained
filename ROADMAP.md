@@ -21,16 +21,21 @@ Rough order. Dates are when things happened, not promises.
 - [x] HY450 device tree for Android: kernel 6.18 + Android config, Panfrost first, minigbm, drm_hwcomposer, AIC8800 Wi-Fi
 - [x] USB-stick image script (GPT by name, extlinux boot partition for our U-Boot)
 - [x] First full `aosp_hy450_tv` build (2026-12-02)
-- [ ] First boot on the projector (FEL + USB stick)
+- [x] First boot on the projector (FEL + USB stick, 2026-12-05/06): Android 17 boots to the launcher
 - [x] gralloc with mapper 5 + in-process mapper 4 adapter for the closed driver (Arm r54p3 gralloc, 2026-12-03)
 - [x] Closed-driver Android 17 product `aosp_hy450_tv_mali` builds (2026-12-03)
-- [ ] Boot the closed-driver image after the Panfrost one
+- [x] Closed-driver (Mali) image boots and runs: Wi-Fi, BT, remote, sound, Google login, YouTube + Widevine L3, HDMI-in (2026-12-06/07)
+- [x] Hardware video decode via V4L2 request (cedrus: H.264/HEVC/VP8/VP9; AV1 core via hantro, fixed 2026-12-07)
+- [x] Freeze at stock CPU clocks traced to the vdd-cpu ramp delay (stock 25 µV/µs vs 2500); verification running
+- [x] Same benchmarks on stock and ours (docs/own-os-performance.md)
+- [ ] Zero-copy video output and display overlay planes (to reach stock's video efficiency)
+- [ ] Install on the internal eMMC, boot like stock, keep FEL reachable
 
 ## Next
-- [ ] First boot over USB FEL into RAM (eMMC untouched); prove 2 GB DRAM, panel, HDMI-in, Wi-Fi, IR
+- [x] First boot over USB FEL into RAM (eMMC untouched); 2 GB DRAM, panel, HDMI-in, Wi-Fi, IR proven
 - [ ] Restore stock CPU/GPU clocks on mainline (1512 / 700 MHz) and soak-test them
 - [ ] Debian first-boot kit; GPU benchmark stock vs Panfrost vs closed driver
-- [ ] Projector pieces for Android: keystone, HDMI input, picture settings, audio, remote, fan/thermal
+- [ ] Projector pieces for Android: keystone, picture settings, audio modes written (device tests pending); HDMI input, remote done
 - [ ] Publish the reconstructed vendor driver sources after a licence review
 - [ ] Upstream the HY450 board profile
 

@@ -1,0 +1,26 @@
+diff --git a/hwc/HwcDisplay.cpp b/hwc/HwcDisplay.cpp
+index c10c87c..368b0c4 100644
+--- a/hwc/HwcDisplay.cpp
++++ b/hwc/HwcDisplay.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include "HwcDisplay.h"
+ 
++#include <cutils/properties.h>
+ #include <cutils/trace.h>
+ #include <drm/drm_fourcc.h>
+ #include <drm/drm_mode.h>
+@@ -1026,7 +1027,12 @@ HwcDisplay::Error HwcDisplay::SetPowerMode(PowerMode mode) {
+     a_args.hdcp_content_type = HdcpContentType::kType0;
+   }
+   if (!enabled) {
+-    a_args.teardown = !GetPipe().atomic_state_manager->IsActive();
++    // HY450: a power-off that keeps the CRTC enabled with its mode (ACTIVE=0) but takes the planes off is
++    // refused by simple-KMS drivers (drm_atomic_helper_check_crtc_primary_plane: "primary plane missing").
++    // With this property every power-off is a full teardown (ACTIVE=0, MODE_ID=0, CRTC_ID=0); power-on then
++    // takes the existing re-enable-after-teardown path (SetConfig with the last config).
++    a_args.teardown = !GetPipe().atomic_state_manager->IsActive() ||
++                      property_get_bool("vendor.hwc.drm.teardown_on_power_off", false);
+   }
+ 
+   const auto result = ExecuteAtomicCommit(a_args);

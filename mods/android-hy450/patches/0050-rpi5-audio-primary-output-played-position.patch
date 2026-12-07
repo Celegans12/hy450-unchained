@@ -1,0 +1,244 @@
+From 811da9b0f9bf07456ae07c510ef57dbd7056a5fb Mon Sep 17 00:00:00 2001
+From: hy450-unchained <noreply@hy450.invalid>
+Date: Mon, 7 Dec 2026 03:17:21 +0100
+Subject: [PATCH 1/3] audio: report the played position of the primary output,
+ not the accepted one
+
+---
+ audio/alsa/StreamAlsaMonoPipe.cpp            | 121 +++++++++++++++++--
+ audio/include/core-impl/StreamAlsaMonoPipe.h |  23 ++++
+ audio/primary/StreamPrimary.cpp              |   2 +-
+ 3 files changed, 137 insertions(+), 9 deletions(-)
+
+diff --git a/audio/alsa/StreamAlsaMonoPipe.cpp b/audio/alsa/StreamAlsaMonoPipe.cpp
+index 3738f30..ed7961e 100644
+--- a/audio/alsa/StreamAlsaMonoPipe.cpp
++++ b/audio/alsa/StreamAlsaMonoPipe.cpp
+@@ -17,7 +17,12 @@
+ #define LOG_TAG "AHAL_StreamAlsaMonoPipe"
+ #include <Log.h>
+ 
++#include <algorithm>
++
++#include <android-base/properties.h>
++#include <audio_utils/clock.h>
+ #include <media/AidlConversionCppNdk.h>
++#include <utils/Timers.h>
+ 
+ #include "core-impl/StreamAlsaMonoPipe.h"
+ 
+@@ -27,7 +32,66 @@ namespace aidl::android::hardware::audio::core {
+ 
+ StreamAlsaMonoPipe::StreamAlsaMonoPipe(StreamContext* context, const Metadata& metadata,
+                                        int readWriteRetries)
+-    : StreamAlsaBase(context, metadata, readWriteRetries) {}
++    : StreamAlsaBase(context, metadata, readWriteRetries),
++      mOutExtraDelayFrames(static_cast<int64_t>(::android::base::GetIntProperty(
++                                   "ro.vendor.audio.output_delay_ms", 0, 0, 1000)) *
++                           mSampleRate / 1000) {}
++
++void StreamAlsaMonoPipe::resetOutputPosition() {
++    std::lock_guard l(mOutPositionLock);
++    mOutFramesIntoPipe = 0;
++    mOutFramesToAlsa = 0;
++    mOutFramesDropped = 0;
++    mOutDroppedPassed = 0;
++    mOutDrops.clear();
++}
++
++int64_t StreamAlsaMonoPipe::droppedBeforeLocked(int64_t pipeFrames) {
++    while (!mOutDrops.empty() && mOutDrops.front().first <= pipeFrames) {
++        mOutDroppedPassed += mOutDrops.front().second;
++        mOutDrops.pop_front();
++    }
++    return mOutDroppedPassed;
++}
++
++// The framework's frame count (position->frames on entry) counts every frame the HAL accepted.
++// A frame reaches the speaker only after the pipe, the I/O thread and the ALSA ring, so the
++// played position is counted here from the frames written to ALSA minus the ring's fill, and
++// mapped back to the framework's numbering (frames lost to a full pipe are counted where they
++// would have played). The alsa_utils copy of this tree instead subtracts one whole buffer from
++// "accepted minus queued" as a fixed guess, which is right only when pipe + thread hold exactly
++// one buffer. Only the output of a tinyalsa device 0 is handled; everything else keeps the base.
++::android::status_t StreamAlsaMonoPipe::refinePosition(StreamDescriptor::Position* position) {
++    if (mIsInput || mAlsaDeviceProxies.empty()) {
++        return StreamAlsaBase::refinePosition(position);
++    }
++    alsa_device_proxy* proxy = mAlsaDeviceProxies[0].get();
++    if (proxy == nullptr || proxy->hdmi || proxy->pcm == nullptr) {
++        return StreamAlsaBase::refinePosition(position);
++    }
++    std::lock_guard l(mOutPositionLock);
++    unsigned int avail = 0;
++    struct timespec ts = {};
++    if (pcm_get_htimestamp(proxy->pcm, &avail, &ts) != 0) {
++        // Not running yet (or recovering from an underrun): nothing new has been played.
++        return ::android::INVALID_OPERATION;
++    }
++    const int64_t bufferFrames = pcm_get_buffer_size(proxy->pcm);
++    const int64_t queued = bufferFrames - std::min<int64_t>(avail, bufferFrames);
++    const int64_t played = std::max<int64_t>(0, mOutFramesToAlsa - queued);
++    const int64_t accepted = mOutFramesIntoPipe + mOutFramesDropped;
++    // position->frames - accepted = frames the framework counted before this pipe existed
++    // (an earlier start, or frames consumed while disconnected).
++    const int64_t frames = position->frames - accepted + played + droppedBeforeLocked(played) -
++                           mOutExtraDelayFrames;
++    if (frames < 0) {
++        return ::android::INVALID_OPERATION;
++    }
++    position->frames = frames;
++    position->timeNs = (ts.tv_sec != 0 || ts.tv_nsec != 0) ? audio_utils_ns_from_timespec(&ts)
++                                                           : systemTime(SYSTEM_TIME_MONOTONIC);
++    return ::android::OK;
++}
+ 
+ StreamAlsaMonoPipe::~StreamAlsaMonoPipe() {
+     cleanupWorker();
+@@ -94,6 +158,7 @@ StreamAlsaMonoPipe::~StreamAlsaMonoPipe() {
+     mAlsaDeviceProxies = std::move(alsaDeviceProxies);
+     mSources = std::move(sources);
+     mSinks = std::move(sinks);
++    if (!mIsInput) resetOutputPosition();
+     mIoThreadIsRunning = true;
+     for (size_t i = 0; i < mAlsaDeviceProxies.size(); ++i) {
+         mIoThreads.emplace_back(
+@@ -130,12 +195,25 @@ StreamAlsaMonoPipe::~StreamAlsaMonoPipe() {
+             LOG(VERBOSE) << __func__ << ": writing into sink " << i;
+             ssize_t framesWritten = mSinks[i]->write(buffer, frameCount);
+             LOG_IF(FATAL, framesWritten < 0) << "Error writing into the pipe: " << framesWritten;
+-            if (ssize_t framesLost = static_cast<ssize_t>(frameCount) - framesWritten;
+-                framesLost > 0) {
++            const ssize_t framesLost = static_cast<ssize_t>(frameCount) - framesWritten;
++            if (framesLost > 0) {
+                 LOG(WARNING) << __func__ << ": sink " << i << " incomplete data sent, dropping "
+                              << framesLost << " frames";
+             }
+-            maxLatency = std::max(maxLatency, proxy_get_latency(mAlsaDeviceProxies[i].get()));
++            unsigned latency = proxy_get_latency(mAlsaDeviceProxies[i].get());
++            if (i == 0) {
++                std::lock_guard l(mOutPositionLock);
++                mOutFramesIntoPipe += std::max<ssize_t>(framesWritten, 0);
++                if (framesLost > 0) {
++                    mOutDrops.emplace_back(mOutFramesIntoPipe, framesLost);
++                    mOutFramesDropped += framesLost;
++                }
++                // what waits in front of the ALSA ring, plus the delay behind it
++                const int64_t waiting = std::max<int64_t>(0, mOutFramesIntoPipe - mOutFramesToAlsa);
++                latency += static_cast<unsigned>((waiting + mOutExtraDelayFrames) * 1000 /
++                                                 std::max(mSampleRate, 1));
++            }
++            maxLatency = std::max(maxLatency, latency);
+         }
+     }
+     *actualFrameCount = frameCount;
+@@ -187,14 +265,41 @@ void StreamAlsaMonoPipe::outputIoThread(size_t idx) {
+     const std::string threadName = (std::string("out_") + std::to_string(idx)).substr(0, 15);
+     pthread_setname_np(pthread_self(), threadName.c_str());
+ #endif
+-    const size_t bufferSize = mBufferSizeFrames * mFrameSizeBytes;
+-    std::vector<char> buffer(bufferSize);
++    alsa_device_proxy* proxy = mAlsaDeviceProxies[idx].get();
++    // A tinyalsa device takes at most one period per write, and only as much as fits without
++    // blocking, so frames never sit uncounted in this thread while ALSA waits (refinePosition).
++    const bool tiny = proxy != nullptr && !proxy->hdmi && proxy->pcm != nullptr;
++    const size_t chunkFrames =
++            tiny ? std::clamp<size_t>(proxy_get_period_size(proxy), 1, mBufferSizeFrames)
++                 : mBufferSizeFrames;
++    std::vector<char> buffer(chunkFrames * mFrameSizeBytes);
+     while (mIoThreadIsRunning) {
+-        ssize_t framesReadOrError = mSources[idx]->read(&buffer[0], mBufferSizeFrames);
++        size_t room = chunkFrames;
++        if (tiny) {
++            unsigned int avail = 0;
++            struct timespec ts;
++            if (pcm_get_htimestamp(proxy->pcm, &avail, &ts) == 0) {  // running
++                if (avail == 0) {
++                    pcm_wait(proxy->pcm, 10 /*ms*/);
++                    continue;
++                }
++                room = std::min<size_t>(room, avail);
++            }
++        }
++        ssize_t framesReadOrError = mSources[idx]->read(&buffer[0], room);
+         if (framesReadOrError > 0) {
+-            int ret = proxy_write_with_retries(mAlsaDeviceProxies[idx].get(), &buffer[0],
++            int ret;
++            if (idx == 0) {
++                std::lock_guard l(mOutPositionLock);
++                ret = proxy_write_with_retries(proxy, &buffer[0],
+                                                framesReadOrError * mFrameSizeBytes,
+                                                mReadWriteRetries);
++                mOutFramesToAlsa += framesReadOrError;  // gone from the pipe either way
++            } else {
++                ret = proxy_write_with_retries(proxy, &buffer[0],
++                                               framesReadOrError * mFrameSizeBytes,
++                                               mReadWriteRetries);
++            }
+             // Errors when the stream is being stopped are expected.
+             LOG_IF(WARNING, ret != 0 && mIoThreadIsRunning)
+                     << __func__ << "[" << idx << "]: Error writing into ALSA: " << ret;
+diff --git a/audio/include/core-impl/StreamAlsaMonoPipe.h b/audio/include/core-impl/StreamAlsaMonoPipe.h
+index 98f4d3b..aa7f107 100644
+--- a/audio/include/core-impl/StreamAlsaMonoPipe.h
++++ b/audio/include/core-impl/StreamAlsaMonoPipe.h
+@@ -17,9 +17,13 @@
+ #pragma once
+ 
+ #include <atomic>
++#include <deque>
++#include <mutex>
+ #include <thread>
++#include <utility>
+ #include <vector>
+ 
++#include <android-base/thread_annotations.h>
+ #include <media/nbaio/MonoPipe.h>
+ #include <media/nbaio/MonoPipeReader.h>
+ 
+@@ -41,6 +45,8 @@ class StreamAlsaMonoPipe : public StreamAlsaBase {
+     ::android::status_t start() override;
+     ::android::status_t transfer(void* buffer, size_t frameCount, size_t* actualFrameCount,
+                                  int32_t* latencyMs) override;
++    // Output: reports the frames really played, not the frames accepted (see the .cpp).
++    ::android::status_t refinePosition(StreamDescriptor::Position* position) override;
+     void shutdown() override;
+ 
+   private:
+@@ -57,6 +63,23 @@ class StreamAlsaMonoPipe : public StreamAlsaBase {
+     std::vector<::android::sp<::android::MonoPipeReader>> mSources;
+     std::vector<std::thread> mIoThreads;
+     std::atomic<bool> mIoThreadIsRunning = false;  // used by all threads
++
++    // Output position bookkeeping for device 0 (hy450, 2026-12-07). The framework counts the
++    // frames the HAL accepted, but those wait in the pipe and in the I/O thread's buffer before
++    // ALSA sees them, so "accepted minus the ALSA queue" ran ahead of the speaker by up to a pipe
++    // and a buffer (~85-170 ms): video was shown before its sound. Shared by the worker thread and
++    // the output I/O thread.
++    void resetOutputPosition();
++    int64_t droppedBeforeLocked(int64_t pipeFrames) REQUIRES(mOutPositionLock);
++    std::mutex mOutPositionLock;
++    int64_t mOutFramesIntoPipe GUARDED_BY(mOutPositionLock) = 0;  // accepted by sink 0
++    int64_t mOutFramesToAlsa GUARDED_BY(mOutPositionLock) = 0;    // written to ALSA device 0
++    int64_t mOutFramesDropped GUARDED_BY(mOutPositionLock) = 0;   // lost because the pipe was full
++    int64_t mOutDroppedPassed GUARDED_BY(mOutPositionLock) = 0;   // lost frames ALSA has passed
++    // (frames into the pipe when a loss happened, frames lost), oldest first
++    std::deque<std::pair<int64_t, int64_t>> mOutDrops GUARDED_BY(mOutPositionLock);
++    // Extra delay after the ALSA device (DSP path, amplifier), ro.vendor.audio.output_delay_ms.
++    const int64_t mOutExtraDelayFrames;
+ };
+ 
+ }  // namespace aidl::android::hardware::audio::core
+diff --git a/audio/primary/StreamPrimary.cpp b/audio/primary/StreamPrimary.cpp
+index 164abfb..fd4a6b3 100644
+--- a/audio/primary/StreamPrimary.cpp
++++ b/audio/primary/StreamPrimary.cpp
+@@ -138,7 +138,7 @@ StreamPrimary::StreamPrimary(StreamContext* context, const Metadata& metadata)
+     const bool refinePosition =
+             GetBoolProperty("persist.vendor.audio.refine_position", true);
+     if (refinePosition) {
+-        RETURN_STATUS_IF_ERROR(StreamAlsaBase::refinePosition(position));
++        RETURN_STATUS_IF_ERROR(StreamAlsaMonoPipe::refinePosition(position));
+     }
+     return ::android::OK;
+ }

@@ -1,0 +1,75 @@
+From: HY450 owner's local build
+Subject: h713: runtime PM fixes for the H713 GPU
+
+1. Start runtime PM suspended so the first get_sync powers the PPU domain: genpd switches it off as unused
+   before the module loads, and pm_runtime_set_active() skipped the first resume, so GPU_ID read 0
+   ("Unknown GPU Product ID 0", probe -22).
+2. A non-zero runtime usage count at init (left by Panfrost after a live driver swap) is only warned about.
+3. No regulator handling: mali-supply is vdd-sys, a shared always-on rail; the disable hit an unbalanced
+   count (WARN at every GPU idle).
+(2026-12-06)
+---
+--- a/drivers/gpu/arm/bifrost/platform/h713/mali_kbase_runtime_pm.c
++++ b/drivers/gpu/arm/bifrost/platform/h713/mali_kbase_runtime_pm.c
+@@ -33,14 +33,11 @@
+ {
+ 	unsigned int i;
+ 
+-#if defined(CONFIG_REGULATOR)
+-	for (i = 0; i < kbdev->nr_regulators; i++) {
+-		if (WARN_ON(kbdev->regulators[i] == NULL))
+-			;
+-		else if (!regulator_is_enabled(kbdev->regulators[i]))
+-			WARN_ON(regulator_enable(kbdev->regulators[i]));
+-	}
+-#endif
++	/*
++	 * H713: no regulator handling. The DT mali-supply is vdd-sys, a shared always-on system rail; it is on
++	 * already, so kbase never enabled it and the disable below hit an unbalanced count (WARN at every GPU idle,
++	 * 2026-12-06). Leaving it alone is correct for a fixed shared rail.
++	 */
+ 
+ 	for (i = 0; i < kbdev->nr_clocks; i++) {
+ 		if (WARN_ON(kbdev->clocks[i] == NULL))
+@@ -63,14 +60,7 @@
+ 		}
+ 	}
+ 
+-#if defined(CONFIG_REGULATOR)
+-	for (i = 0; i < kbdev->nr_regulators; i++) {
+-		if (WARN_ON(kbdev->regulators[i] == NULL))
+-			;
+-		else if (regulator_is_enabled(kbdev->regulators[i]))
+-			WARN_ON(regulator_disable(kbdev->regulators[i]));
+-	}
+-#endif
++	/* H713: no regulator handling, see enable_gpu_power_control() */
+ 
+ }
+ 
+@@ -209,16 +199,22 @@
+ 	pm_runtime_set_autosuspend_delay(kbdev->dev, AUTO_SUSPEND_DELAY);
+ 	pm_runtime_use_autosuspend(kbdev->dev);
+ 
+-	pm_runtime_set_active(kbdev->dev);
++	/*
++	 * H713: no pm_runtime_set_active() here. The GPU sits in a PPU power domain that genpd switches off as
++	 * unused before this module loads; marking the device active skipped the first resume, so the domain stayed
++	 * off and every register (GPU_ID included) read 0 ("Unknown GPU Product ID 0", 2026-12-06). Starting
++	 * suspended makes the first pm_runtime_get_sync() power the domain and run runtime_on (clocks).
++	 */
+ 	pm_runtime_enable(kbdev->dev);
+ 
+ 	if (!pm_runtime_enabled(kbdev->dev)) {
+ 		dev_warn(kbdev->dev, "pm_runtime not enabled");
+ 		ret = -EINVAL;
+ 	} else if (atomic_read(&kbdev->dev->power.usage_count)) {
+-		dev_warn(kbdev->dev, "%s: Device runtime usage count unexpectedly non zero %d",
++		/* H713: a warning only. After Panfrost let go of the GPU (live driver swap) the count can stay at 1; it
++		 * keeps the device powered, which is harmless, while -EINVAL aborted the probe (2026-12-06). */
++		dev_warn(kbdev->dev, "%s: Device runtime usage count unexpectedly non zero %d (continuing)",
+ 			 __func__, atomic_read(&kbdev->dev->power.usage_count));
+-		ret = -EINVAL;
+ 	}
+ 
+ 	return ret;

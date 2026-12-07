@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.hy450.overlay.framework">
+    <overlay android:targetPackage="android" android:isStatic="true" android:priority="100" />
+</manifest>

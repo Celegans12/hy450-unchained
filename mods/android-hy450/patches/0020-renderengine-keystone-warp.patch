@@ -1,0 +1,144 @@
+HY450 keystone (1/2), RenderEngine: DisplaySettings carries an optional projective 3x3 warp
+(keystoneEnabled + keystoneMatrix, row-major, physicalDisplay pixel coordinates). SkiaRenderEngine
+concatenates it as the outermost canvas transform in initCanvas, so every client-composed layer is
+drawn straight into the keystone quad (one pass, each layer sampled once, no offscreen copy), and
+smooths the quad's outline with four thin anti-aliased black strips (convex paths) after the
+layers. Default off: nothing changes unless SurfaceFlinger sets it (patch 0021).
+
+diff --git a/libs/renderengine/include/renderengine/DisplaySettings.h b/libs/renderengine/include/renderengine/DisplaySettings.h
+index cc3c900..86bbc57 100644
+--- a/libs/renderengine/include/renderengine/DisplaySettings.h
++++ b/libs/renderengine/include/renderengine/DisplaySettings.h
+@@ -18,6 +18,7 @@
+ 
+ #include <aidl/android/hardware/graphics/composer3/DimmingStage.h>
+ #include <aidl/android/hardware/graphics/composer3/RenderIntent.h>
++#include <array>
+ #include <cstdint>
+ #include <iosfwd>
+ 
+@@ -107,6 +108,12 @@ struct DisplaySettings {
+ 
+     // For now, meaningful primarily when the TonemappingStrategy is Local
+     float targetHdrSdrRatio = 1.f;
++
++    // HY450 keystone: a projective (3x3, row-major) warp in physicalDisplay pixel coordinates,
++    // applied after every other transform, so the whole composed frame is drawn into a
++    // quadrilateral. Only used when keystoneEnabled; everything outside the quad stays black.
++    bool keystoneEnabled = false;
++    std::array<float, 9> keystoneMatrix = {1.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f};
+ };
+ 
+ static inline bool operator==(const DisplaySettings& lhs, const DisplaySettings& rhs) {
+@@ -118,7 +125,9 @@ static inline bool operator==(const DisplaySettings& lhs, const DisplaySettings&
+             lhs.deviceHandlesColorTransform == rhs.deviceHandlesColorTransform &&
+             lhs.orientation == rhs.orientation &&
+             lhs.targetLuminanceNits == rhs.targetLuminanceNits &&
+-            lhs.dimmingStage == rhs.dimmingStage && lhs.renderIntent == rhs.renderIntent;
++            lhs.dimmingStage == rhs.dimmingStage && lhs.renderIntent == rhs.renderIntent &&
++            lhs.keystoneEnabled == rhs.keystoneEnabled &&
++            (!lhs.keystoneEnabled || lhs.keystoneMatrix == rhs.keystoneMatrix);
+ }
+ 
+ static const char* orientation_to_string(uint32_t orientation) {
+@@ -167,6 +176,14 @@ static inline void PrintTo(const DisplaySettings& settings, ::std::ostream* os,
+         << aidl::android::hardware::graphics::composer3::toString(settings.dimmingStage).c_str();
+     *os << newline << ".renderIntent = "
+         << aidl::android::hardware::graphics::composer3::toString(settings.renderIntent).c_str();
++    *os << newline << ".keystoneEnabled = " << settings.keystoneEnabled;
++    if (settings.keystoneEnabled) {
++        *os << newline << ".keystoneMatrix = [";
++        for (size_t i = 0; i < settings.keystoneMatrix.size(); i++) {
++            *os << (i ? ", " : "") << settings.keystoneMatrix[i];
++        }
++        *os << "]";
++    }
+     *os << IndentedNewline(currentIndent) << "}";
+ }
+ 
+diff --git a/libs/renderengine/skia/SkiaRenderEngine.cpp b/libs/renderengine/skia/SkiaRenderEngine.cpp
+index c4b5c1f..4eee8a2 100644
+--- a/libs/renderengine/skia/SkiaRenderEngine.cpp
++++ b/libs/renderengine/skia/SkiaRenderEngine.cpp
+@@ -761,6 +761,59 @@ sk_sp<SkShader> SkiaRenderEngine::localTonemap(sk_sp<SkShader> shader, float inp
+                                      targetHdrSdrRatio);
+ }
+ 
++// HY450 keystone: the 3x3 row-major warp of DisplaySettings as a Skia matrix.
++static SkMatrix keystoneSkMatrix(const DisplaySettings& display) {
++    const auto& k = display.keystoneMatrix;
++    return SkMatrix::MakeAll(k[0], k[1], k[2], k[3], k[4], k[5], k[6], k[7], k[8]);
++}
++
++// HY450 keystone: layers are drawn into the quad without anti-aliasing (anti-aliasing every
++// layer would show seams between neighbouring layers). The quad's outline is smoothed instead
++// by four thin anti-aliased black strips laid along its edges, just outside the quad: each is
++// a small convex polygon, so Ganesh draws it with its analytic convex path renderer.
++static void drawKeystoneEdges(SkCanvas* canvas, const DisplaySettings& display) {
++    const auto& k = display.keystoneMatrix;
++    const Rect& r = display.physicalDisplay;
++    const float src[4][2] = {{float(r.left), float(r.top)},
++                             {float(r.right), float(r.top)},
++                             {float(r.right), float(r.bottom)},
++                             {float(r.left), float(r.bottom)}};
++    SkPoint quad[4];
++    float cx = 0.f, cy = 0.f;
++    for (int i = 0; i < 4; i++) {
++        const float x = src[i][0], y = src[i][1];
++        const float w = k[6] * x + k[7] * y + k[8];
++        if (!(w > 1e-6f)) return; // degenerate warp: leave the frame as it is
++        quad[i] = SkPoint::Make((k[0] * x + k[1] * y + k[2]) / w, (k[3] * x + k[4] * y + k[5]) / w);
++        cx += quad[i].x() / 4.f;
++        cy += quad[i].y() / 4.f;
++    }
++    constexpr float kStrip = 2.f; // px, wider than the anti-aliasing ramp
++    SkAutoCanvasRestore acr(canvas, true);
++    canvas->resetMatrix();
++    SkPaint paint;
++    paint.setAntiAlias(true);
++    paint.setColor(SK_ColorBLACK);
++    for (int i = 0; i < 4; i++) {
++        const SkPoint a = quad[i];
++        const SkPoint b = quad[(i + 1) % 4];
++        float nx = b.y() - a.y();
++        float ny = a.x() - b.x();
++        const float len = std::sqrt(nx * nx + ny * ny);
++        if (len < 1.f) continue;
++        nx /= len;
++        ny /= len;
++        // Point the normal away from the quad's centre.
++        if ((a.x() - cx) * nx + (a.y() - cy) * ny < 0.f) {
++            nx = -nx;
++            ny = -ny;
++        }
++        const SkPoint strip[4] = {a, b, SkPoint::Make(b.x() + nx * kStrip, b.y() + ny * kStrip),
++                                  SkPoint::Make(a.x() + nx * kStrip, a.y() + ny * kStrip)};
++        canvas->drawPath(SkPath::Polygon(strip, true), paint);
++    }
++}
++
+ void SkiaRenderEngine::initCanvas(SkCanvas* canvas, const DisplaySettings& display) {
+     if (CC_UNLIKELY(mCapture->isCaptureRunning())) {
+         // Record display settings when capture is running.
+@@ -776,6 +829,10 @@ void SkiaRenderEngine::initCanvas(SkCanvas* canvas, const DisplaySettings& displ
+     // displays might have different scaling when compared to the physical screen.
+ 
+     canvas->clipRect(getSkRect(display.physicalDisplay));
++    if (CC_UNLIKELY(display.keystoneEnabled)) {
++        // Outermost transform: everything below is drawn through the keystone warp.
++        canvas->concat(keystoneSkMatrix(display));
++    }
+     canvas->translate(display.physicalDisplay.left, display.physicalDisplay.top);
+ 
+     const auto clipWidth = display.clip.width();
+@@ -1628,6 +1685,10 @@ void SkiaRenderEngine::drawLayersInternal(
+         }
+     }
+ 
++    if (CC_UNLIKELY(display.keystoneEnabled)) {
++        drawKeystoneEdges(canvas, display);
++    }
++
+     surfaceAutoSaveRestore.restore();
+     mCapture->endCapture();
+ 

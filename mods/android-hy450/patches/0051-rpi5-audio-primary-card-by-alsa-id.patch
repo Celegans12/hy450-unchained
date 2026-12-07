@@ -1,0 +1,62 @@
+From 6402d61626c82b4ed4ad106999191f35be9f08a9 Mon Sep 17 00:00:00 2001
+From: hy450-unchained <noreply@hy450.invalid>
+Date: Mon, 7 Dec 2026 03:17:50 +0100
+Subject: [PATCH 2/3] audio: choose the primary card by its ALSA id, with a
+ fallback list
+
+---
+ audio/primary/StreamPrimary.cpp | 30 +++++++++++++++++++++++-------
+ 1 file changed, 23 insertions(+), 7 deletions(-)
+
+diff --git a/audio/primary/StreamPrimary.cpp b/audio/primary/StreamPrimary.cpp
+index fd4a6b3..e1db18f 100644
+--- a/audio/primary/StreamPrimary.cpp
++++ b/audio/primary/StreamPrimary.cpp
+@@ -194,12 +194,24 @@ StreamPrimary::AlsaDeviceId StreamPrimary::getCardId() {
+         return cardAndDeviceId;
+     }
+ 
+-    const std::string deviceName = GetProperty("persist.vendor.audio.device", "hdmi0");
+-    std::string cardPath;
+-    for (int i = 0; i < 8; i++) {
+-        cardPath = "/proc/asound/card" + std::to_string(i) + "/id";
+-        std::string cardName;
+-        if (ReadFileToString(cardPath, &cardName)) {
++    // A comma-separated list, tried in order (hy450, 2026-12-07): "jack", "dac", or
++    // "card:<id>" = the card whose /proc/asound/cardN/id is exactly <id> (card numbers move with
++    // the probe order of the drivers, ids do not). Example: "card:hy310hdmi,dac" = the H713 audio
++    // DSP's bridge PCM, or the first DAC if the DSP card is absent.
++    const std::string deviceList = GetProperty("persist.vendor.audio.device", "hdmi0");
++    size_t start = 0;
++    while (start <= deviceList.size()) {
++        size_t end = deviceList.find(',', start);
++        if (end == std::string::npos) end = deviceList.size();
++        const std::string deviceName = deviceList.substr(start, end - start);
++        start = end + 1;
++        for (int i = 0; i < 8; i++) {
++            const std::string cardPath = "/proc/asound/card" + std::to_string(i) + "/id";
++            std::string cardName;
++            if (!ReadFileToString(cardPath, &cardName)) continue;
++            while (!cardName.empty() && (cardName.back() == '\n' || cardName.back() == ' ')) {
++                cardName.pop_back();
++            }
+             if (deviceName == "jack" && cardName.starts_with("Headphones")) {
+                 LOG(INFO) << "Using PCM card " << i << " for 3.5mm audio jack";
+                 cardAndDeviceId.first = i;
+@@ -209,11 +221,15 @@ StreamPrimary::AlsaDeviceId StreamPrimary::getCardId() {
+                 LOG(INFO) << "Using PCM card " << i << " for audio DAC " << cardName;
+                 cardAndDeviceId.first = i;
+                 return cardAndDeviceId;
++            } else if (deviceName.starts_with("card:") && cardName == deviceName.substr(5)) {
++                LOG(INFO) << "Using PCM card " << i << " (" << cardName << ")";
++                cardAndDeviceId.first = i;
++                return cardAndDeviceId;
+             }
+         }
+     }
+ 
+-    LOG(INFO) << "Could not probe PCM card for " << deviceName << ", falling back to PCM card 0";
++    LOG(INFO) << "Could not probe PCM card for " << deviceList << ", falling back to PCM card 0";
+     cardAndDeviceId.first = 0;
+     return cardAndDeviceId;
+ }

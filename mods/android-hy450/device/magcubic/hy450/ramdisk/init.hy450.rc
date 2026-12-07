@@ -2,7 +2,9 @@
 
 on early-init
     # vendor modules (panfrost, Wi-Fi/BT) are listed in modules.load by the build
-    exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules sun50i-h713-afbd panfrost
+    # display: cpu-comm (MIPS mailbox) and mips (coprocessor window) must come before afbd, as in the RAM test
+    # and the pre-init (2026-12-05); afbd has no modules.dep link to them
+    exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules hy310-cpu-comm sun50i-h713-mips sun50i-h713-afbd panfrost
 
 on init
     symlink /sdcard /storage/sdcard0
@@ -37,6 +39,62 @@ service hy450_wifi_load /vendor/bin/modprobe -d /vendor/lib/modules aic8800_fdrv
 on property:init.svc.hy450_wifi_load=stopped
     setprop vendor.hy450.wifi_loaded 1
 
+# CPU: the DT carries this die's stock points up to 1512 MHz (kernel 0900). 1416 corrupted memory on an HY310,
+# so this unit was soaked first: 20 min, 4 cores + memory pressure, max 1512, 15,144 hash checks, 0 mismatches
+# (2026-12-06). Full table allowed (user decision 2026-12-06; a heatsink is planned). Under sustained load the
+# thermal trips (95/105/115 C) bring the clock down anyway; 1416/1512 serve short bursts.
+# 2026-12-07: back to 1320. Every silent hard freeze (4 of them, 3-30 min after boot) had 1416/1512 allowed;
+# freeze 2 showed corrupted code pages at 1416 (the HY310 finding); boots capped at 1320 ran for hours without one.
+on boot
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 1320000
+    # the Power HAL (user system) raises the CPU floor for key presses and app launches
+    chown system system /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
+    chmod 0664 /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
+
 on property:sys.boot_completed=1
-    # the fan and the LED share one switch (PB5); nothing to do here, the board manager owns it
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 1320000
+    # UI smoothness with schedutil (user choice 2026-12-07, measured): the foreground app's threads ask for at least
+    # 60 % of the CPU while they run, so schedutil starts UI work at ~1200 MHz instead of ramping up from 480
+    # (Settings scroll jank 11.5 -> 9.5 %, faster app start); idle power is unchanged (uclamp only acts on
+    # runnable tasks).
+    write /dev/cpuctl/top-app/cpu.uclamp.min 60
     setprop vendor.hy450.booted 1
+    # speaker: line out on + level 4/31 (8/31 was already "quite loud" with a -15 dBFS tone, 2026-12-06) now come
+    # from /vendor/etc/init/init.hy450.audio.rc + hy450_audio_mixer.sh (build 2, wiki/audio.md); the level is
+    # persist.vendor.audio.hy450.speaker_level.
+    # first boot only: standby after 5 minutes without input (screen off -> light off below), no screensaver
+    exec_background u:r:su:s0 system system -- /system/bin/sh /vendor/etc/hy450_defaults.sh
+    # debugging over Wi-Fi: join the developer's network if the build carries one (device.mk, local only)
+    exec_background u:r:su:s0 root root -- /system/bin/sh /vendor/etc/hy450_wifi.sh
+
+# Mali (closed driver): kbase's simple_ondemand gets no load figures from this kbase/blob pair and sat at 174 MHz
+# (GPU frames up to 4.95 s); fixed at 696 MHz like stock (700) it gave GPU p90 12 ms (2026-12-06). min_freq only:
+# thermal cooling still lowers max_freq, and devfreq clamps min to max.
+on property:sys.boot_completed=1 && property:ro.hardware.egl=mali
+    write /sys/class/devfreq/1800000.gpu/min_freq 696000000
+    # the shader core stays powered between jobs (coarse_demand powered it off 0.8 ms after each one and back on
+    # for the next frame): Settings scroll jank 14.0 -> 10.9 % (2026-12-07)
+    write /sys/class/devfreq/1800000.gpu/device/power_policy always_on
+
+# Standby without suspend (decided 2026-12-06): in s2idle only the projector's own key could wake it (the IR
+# receiver is no wakeup source), so the screen-off state switches the lamp + fan rail (PB5) off instead, and
+# the remote keeps working. PowerManager sets debug.tracing.screen_state: 1 = off, 2 = on (measured).
+# drm_hwcomposer tears the CRTC down on power-off (vendor.hwc.drm.teardown_on_power_off, patch 0002).
+on property:debug.tracing.screen_state=1
+    write /sys/devices/platform/fan/light 0
+
+on property:debug.tracing.screen_state=2
+    write /sys/devices/platform/fan/light 1
+
+# Android TV's I/O watchdog (atv_system.mk) exits at once on this build (no overuse configuration) and init
+# restarts it every 5 s; it has nothing to watch here.
+on property:init.svc.iowatchdogd=restarting
+    stop iowatchdogd
+
+# --- debugging without a UART ---
+# Boot and runtime logs: bootlog/hy450-bootlog.rc (debug builds) on the stick's hy450_boot partition, from
+# post-fs, no /data needed. The three earlier loggers (dmesg+getprop and logcat to /data/hy450, dmesg to
+# /metadata/hy450, each synced every 5 s to the slow stick) were removed 2026-12-07.
+# The wake lock keeps the system out of suspend for good: standby here is the light switch above, not a suspend.
+on post-fs-data
+    write /sys/power/wake_lock hy450nosuspend

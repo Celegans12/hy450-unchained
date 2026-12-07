@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 320x180 TV banner: a trapezoid squared up into a rectangle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="320dp" android:height="180dp"
+        android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#FF20262E" android:pathData="M0,0h320v180h-320z" />
+    <path android:strokeColor="#FF5A6470" android:strokeWidth="6"
+          android:pathData="M70,40 L250,40 L285,140 L35,140 Z" />
+    <path android:strokeColor="#FFFFB300" android:strokeWidth="8"
+          android:pathData="M90,50 L230,50 L230,130 L90,130 Z" />
+</vector>

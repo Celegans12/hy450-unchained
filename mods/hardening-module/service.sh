@@ -99,6 +99,14 @@ lock_nodes() {
   for n in hidtvreg sunxi_memremap cpu_comm demux mcu_comm; do
     [ -c /dev/$n ] && { chown system:media /dev/$n; chmod 0660 /dev/$n; }
   done
+  # HDMI input needs sunxi_memremap in the vendor TV input service (package com.softwinner.vis, process
+  # com.softwinner.awtvinputservice), an ordinary app uid outside the media group: with system:media 0660
+  # it logs "sunxi_memremap open fail, errno:13" and the HDMI picture stays black (found 2026-12-05).
+  # Make that one app the owner, so it and system/media can open the node and other apps still cannot.
+  VIS=$(awk '$1=="com.softwinner.vis"{print $2}' /data/system/packages.list 2>/dev/null)
+  case "$VIS" in
+    1[0-9][0-9][0-9][0-9]) [ -c /dev/sunxi_memremap ] && chown $VIS:media /dev/sunxi_memremap ;;
+  esac
   for n in cedar_dev cedar_go; do
     [ -c /dev/$n ] && { chown media:camera /dev/$n; chmod 0660 /dev/$n; }
   done

@@ -1,0 +1,12 @@
+// HY450 focus: the remote's focus keys (F4 = up, F5 = down, rc-h713-fd02 0x51/0x50 via sunxi-ir.kl) drive the
+// lens motor (hy310-focus-motor, /sys/devices/platform/motor-ctr/motor_ctrl) from any screen. An accessibility
+// service filters just those two keys; everything else passes through untouched.
+android_app {
+    name: "HY450Focus",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+    sdk_version: "current",
+    product_specific: true,
+    certificate: "platform",
+}

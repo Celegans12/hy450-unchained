@@ -1,0 +1,30 @@
+// The HY450's TV input HAL: AOSP's example (hardware/interfaces/tv/input/aidl/default) reduced to the projector's one
+// HDMI socket, so Android TV lists HDMI in its inputs; the HY450 HDMI app's TvInputService shows it.
+cc_binary {
+    name: "android.hardware.tv.input-service.hy450",
+    relative_install_path: "hw",
+    init_rc: ["tvinput-hy450.rc"],
+    vintf_fragments: ["tvinput-hy450.xml"],
+    vendor: true,
+    cflags: [
+        "-Werror",
+        "-Wno-unused-parameter",
+    ],
+    srcs: [
+        "TvInput.cpp",
+        "service.cpp",
+    ],
+    static_libs: [
+        "libaidlcommonsupport",
+    ],
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "libfmq",
+        "libutils",
+        "libcutils",
+        "libbinder_ndk",
+        "android.hardware.tv.input-V1-ndk",
+        "android.hardware.common.fmq-V1-ndk",
+    ],
+}

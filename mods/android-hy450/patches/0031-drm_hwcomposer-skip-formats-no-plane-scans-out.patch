@@ -1,0 +1,52 @@
+From: hy450-unchained
+Subject: [PATCH] DrmFbImporter: skip formats no plane can scan out
+
+The H713 display planes take RGB, NV12 and NV16; YV12 video buffers failed drmModeAddFB2 every frame.
+
+---
+diff --git a/drm/DrmFbImporter.cpp b/drm/DrmFbImporter.cpp
+index 6893b16..dd61151 100644
+--- a/drm/DrmFbImporter.cpp
++++ b/drm/DrmFbImporter.cpp
+@@ -34,6 +34,7 @@
+ 
+ #include "bufferinfo/BufferInfo.h"
+ #include "drm/DrmDevice.h"
++#include "drm/DrmPlane.h"
+ #include "utils/log.h"
+ 
+ namespace android::drm_hwcomposer {
+@@ -103,8 +104,8 @@ DrmFbIdHandle::~DrmFbIdHandle() {
+   // NOLINTNEXTLINE(misc-const-correctness)
+   ATRACE_NAME("Close FB and dmabufs");
+ 
+-  /* Destroy framebuffer object */
+-  if (drmModeRmFB(*drm_fd_, fb_id_) != 0) {
++  /* Destroy framebuffer object (none when the import failed) */
++  if (fb_id_ != 0 && drmModeRmFB(*drm_fd_, fb_id_) != 0) {
+     ALOGE("Failed to rm fb");
+   }
+ 
+@@ -149,6 +150,22 @@ auto DrmFbCachedImporter::GetOrCreateFbId(BufferInfo *bo)
+     drm_fd_ = drm_->GetFd();
+   }
+ 
++  /* HY450: a format no plane can scan out (YV12 video from the codec) never becomes a framebuffer: skip the
++   * import instead of failing it every frame (drmModeAddFB2 EINVAL + "Failed to rm fb", 961 times during one
++   * YouTube video, 2026-12-07). The layer goes to client composition as before. */
++  {
++    bool scanout = false;
++    for (const auto &plane : drm_->GetPlanes()) {
++      if (plane->IsFormatSupported(bo->format)) {
++        scanout = true;
++        break;
++      }
++    }
++    if (!scanout) {
++      return {};
++    }
++  }
++
+   /* Lookup DrmFbIdHandle in cache first. First handle serves as a cache key. */
+   GemHandle first_handle = 0;
+   auto err = drmPrimeFDToHandle(*drm_fd_, bo->prime_fds[0], &first_handle);

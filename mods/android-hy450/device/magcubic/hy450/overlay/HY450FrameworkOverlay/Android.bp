@@ -1,0 +1,11 @@
+// HY450 framework overrides (runtime resource overlay on "android").
+// config_sensorStateChangedActivity: Android TV (values-television) names SystemUI's TvSensorPrivacyChangedActivity,
+// which SensorPrivacyService starts for every mic/camera toggle state at user start. This projector has neither a
+// microphone nor a camera; the launches queue up in a background task (seen 2026-12-06, app=null, 3 pending
+// intents) and can surface later. Empty = the service starts nothing.
+runtime_resource_overlay {
+    name: "HY450FrameworkOverlay",
+    resource_dirs: ["res"],
+    vendor: true,
+    sdk_version: "current",
+}

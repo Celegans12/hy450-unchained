@@ -1,0 +1,11 @@
+--- a/android/src/allocator/dma_buf_heaps/dma_buf_heaps.cpp	2026-12-06 06:46:56.336077180 +0100
++++ b/android/src/allocator/dma_buf_heaps/dma_buf_heaps.cpp	2026-12-06 06:46:56.344812123 +0100
+@@ -48,7 +48,7 @@
+ };
+ 
+ const custom_heap physically_contiguous_heap = {
+-	"linux,cma",
++	"default_cma_region", /* HY450: mainline names the cma= heap after its region */
+ 	{
+ 	    "linux,cma",
+ 	    0,

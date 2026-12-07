@@ -1,0 +1,24 @@
+# HY450 IR remote (input device "sunxi-ir"). The kernel keymap rc-h713-fd02 (the stock customer_ir_fd02.kl,
+# NEC address 0x02) turns the scancodes into Linux keys; this maps those to Android keys.
+# Needed because Android's Generic.kl does not map KEY_OK (352): without it the OK button does nothing.
+
+key 116   POWER
+key 113   VOLUME_MUTE
+key 115   VOLUME_UP
+key 114   VOLUME_DOWN
+key 103   DPAD_UP
+key 108   DPAD_DOWN
+key 105   DPAD_LEFT
+key 106   DPAD_RIGHT
+key 352   DPAD_CENTER
+key 28    DPAD_CENTER
+key 158   BACK
+key 172   HOME
+# the remote's "settings" key arrives as KEY_MENU (rc-h713-fd02)
+key 139   SETTINGS
+# F3 = mouse, F4/F5 = focus up/down (0x51/0x50), F6 = Bluetooth remote pairing: kept as F keys for our
+# focus app and pairing helper
+key 61    F3
+key 62    F4
+key 63    F5
+key 64    F6
