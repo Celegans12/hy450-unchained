@@ -49,7 +49,7 @@
 - **Driver side (2026-12-02, reconstructed pwm_fan.c):** the HY450 DT sets `ntc_num = 0`, so the prj driver runs no temperature fan curve; fan0 duty is set per mode (75/75/100/100 %) and the only automatic action is the tachometer stall guard. See vendor-driver-source.md.
 
 ## LED trimmer location, burn-spot cause, cooling plan (2026-12-02) [S + I]
-- **Trimmer hole (4PDA #18, Axxa 13.02.25, photos read in the browser; HY450, not 450C):** turn the projector
+- **Trimmer hole (4PDA #18 = post 135353105, Axxa 18.02.25, six photos in the post, links in public guide brightness-and-screen-burn.md; HY450, not 450C):** turn the projector
   **upside down**, the long side with the **power socket toward you, socket at your right**. Measure **80 mm (author
   ended at 83 mm) from the left short edge** and **39 mm from the far long edge**; that corner carries a rubber foot.
   The trimmer is ~20 mm deep: a blue multi-turn (3296-type) pot beside an "LED+" marking on the LED driver board.
