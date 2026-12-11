@@ -1,0 +1,4 @@
+vp9_1080p30.webm check HASH frames=300 total=6526b1759c113964 frames=300 c2.ffmpeg.vp9.decoder
+vp9_1080p30.webm seek HASH frames=386 total=750a2dd9d9621789 frames=386 c2.ffmpeg.vp9.decoder
+h264_1080p30.mp4 check HASH frames=300 total=58d74ea22eb52f06 frames=300 c2.ffmpeg.h264.decoder
+h264_1080p30.mp4 seek HASH frames=384 total=535d3faccc2de824 frames=384 c2.ffmpeg.h264.decoder

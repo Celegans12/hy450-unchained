@@ -30,6 +30,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Hd
         mNoSignal = new TextView(this);
         mNoSignal.setText("HDMI: no signal");
         mNoSignal.setTextColor(Color.WHITE);
+        // opaque: in direct mode the video plane under the UI keeps the last HDMI frame until the renderer blanks it
+        mNoSignal.setBackgroundColor(Color.BLACK);
         mNoSignal.setTextSize(32);
         mNoSignal.setGravity(Gravity.CENTER);
         root.addView(mNoSignal, new FrameLayout.LayoutParams(-1, -1));

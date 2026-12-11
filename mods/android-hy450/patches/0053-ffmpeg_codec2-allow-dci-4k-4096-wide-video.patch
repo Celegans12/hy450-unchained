@@ -1,0 +1,13 @@
+--- a/C2FFMPEGVideoDecodeInterface.cpp
++++ b/C2FFMPEGVideoDecodeInterface.cpp
+@@ -25,7 +25,9 @@
+ 
+ namespace android {
+ 
+-constexpr size_t kMaxDimension = 4080;
++// HY450 (2026-12-08): 4096, not 4080 - DCI 4K (4096x2160) was refused at configure ("Bad parameter value")
++// although cedrus decodes up to 4096x2304 and media_codecs_ffmpeg_c2.xml advertises 4096x4096.
++constexpr size_t kMaxDimension = 4096;
+ 
+ C2FFMPEGVideoDecodeInterface::C2FFMPEGVideoDecodeInterface(
+         const C2FFMPEGComponentInfo* componentInfo,

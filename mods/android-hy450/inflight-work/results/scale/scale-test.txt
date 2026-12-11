@@ -1,0 +1,43 @@
+same_hevc_2160p.mp4 max=1920x1080 check1 HASH frames=300 total=988bd5e7e9b0d0cf c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=7.22 fps=41.6 late=0 max_late_ms=0
+same_hevc_2160p.mp4 max=1920x1080 check2 HASH frames=300 total=988bd5e7e9b0d0cf c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=7.34 fps=40.9 late=0 max_late_ms=0
+DUMP 1920x1080 /data/local/tmp/inflight/res/scale/same_hevc_2160p.mp4.1920x1080.f100.yuv (frame 100, buffer 1920x1080)
+same_hevc_2160p.mp4 max=1920x1080 FAST frames=300 secs=6.15 fps=48.8 late=0 max_late_ms=0 temp=93
+  PACED cpu=17% of 4 cores, codec svc=21% of 1 core, frames=300 secs=10.07 fps=29.8 late=12 max_late_ms=156, start temp=94 C
+same_hevc_2160p.mp4 max=0 check1 HASH frames=300 total=8f0f823de76e2295 c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=21.93 fps=13.7 late=0 max_late_ms=0
+DUMP 3840x2160 /data/local/tmp/inflight/res/scale/same_hevc_2160p.mp4.0.f100.yuv (frame 100, buffer 3840x2160)
+same_hevc_2160p.mp4 max=0 FAST frames=300 secs=5.77 fps=52.0 late=0 max_late_ms=0 temp=93
+  PACED cpu=18% of 4 cores, codec svc=20% of 1 core, frames=300 secs=10.07 fps=29.8 late=14 max_late_ms=207, start temp=94 C
+hevc_2160p30.mp4 max=1920x1080 check1 HASH frames=300 total=89ec95246b213d19 c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=7.64 fps=39.3 late=0 max_late_ms=0
+hevc_2160p30.mp4 max=1920x1080 check2 HASH frames=300 total=89ec95246b213d19 c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=7.61 fps=39.4 late=0 max_late_ms=0
+DUMP 1920x1080 /data/local/tmp/inflight/res/scale/hevc_2160p30.mp4.1920x1080.f100.yuv (frame 100, buffer 1920x1080)
+hevc_2160p30.mp4 max=1920x1080 FAST frames=300 secs=6.31 fps=47.6 late=0 max_late_ms=0 temp=95
+  PACED cpu=18% of 4 cores, codec svc=21% of 1 core, frames=300 secs=10.07 fps=29.8 late=19 max_late_ms=246, start temp=95 C
+hevc_2160p30.mp4 max=0 check1 HASH frames=300 total=439ee93ac9eb2a71 c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=22.23 fps=13.5 late=0 max_late_ms=0
+DUMP 3840x2160 /data/local/tmp/inflight/res/scale/hevc_2160p30.mp4.0.f100.yuv (frame 100, buffer 3840x2160)
+hevc_2160p30.mp4 max=0 FAST frames=300 secs=5.97 fps=50.2 late=0 max_late_ms=0 temp=95
+  PACED cpu=21% of 4 cores, codec svc=20% of 1 core, frames=300 secs=10.07 fps=29.8 late=18 max_late_ms=234, start temp=95 C
+h264_2160p_test.mp4 max=1920x1080 check1 HASH frames=120 total=15efb40626a691dc c2.ffmpeg.h264.decoder mode=fast frames=120 secs=4.79 fps=25.0 late=0 max_late_ms=0
+h264_2160p_test.mp4 max=1920x1080 check2 HASH frames=120 total=15efb40626a691dc c2.ffmpeg.h264.decoder mode=fast frames=120 secs=4.72 fps=25.4 late=0 max_late_ms=0
+DUMP 1920x1080 /data/local/tmp/inflight/res/scale/h264_2160p_test.mp4.1920x1080.f100.yuv (frame 100, buffer 1920x1080)
+h264_2160p_test.mp4 max=1920x1080 FAST frames=120 secs=4.71 fps=25.5 late=0 max_late_ms=0 temp=95
+  PACED cpu=19% of 4 cores, codec svc=19% of 1 core, frames=120 secs=4.73 fps=25.4 late=120 max_late_ms=690, start temp=95 C
+h264_2160p_test.mp4 max=0 check1 HASH frames=120 total=440fe3fdf1f9178f c2.ffmpeg.h264.decoder mode=fast frames=120 secs=8.84 fps=13.6 late=0 max_late_ms=0
+DUMP 3840x2160 /data/local/tmp/inflight/res/scale/h264_2160p_test.mp4.0.f100.yuv (frame 100, buffer 3840x2160)
+h264_2160p_test.mp4 max=0 FAST frames=120 secs=4.58 fps=26.2 late=0 max_late_ms=0 temp=95
+  PACED cpu=19% of 4 cores, codec svc=19% of 1 core, frames=120 secs=4.59 fps=26.1 late=120 max_late_ms=555, start temp=96 C
+h264_dci4k_test.mp4 max=1920x1080 check1  c2.ffmpeg.h264.decoder CONFIGURE_FAILED
+h264_dci4k_test.mp4 max=1920x1080 check2  c2.ffmpeg.h264.decoder CONFIGURE_FAILED
+h264_dci4k_test.mp4 max=1920x1080 FAST RESULT mime=video/avc 4096x2160 decoder=c2.ffmpeg.h264.decoder CONFIGURE_FAILED temp=95
+  PACED cpu=29% of 4 cores, codec svc=3% of 1 core, RESULT mime=video/avc 4096x2160 decoder=c2.ffmpeg.h264.decoder CONFIGURE_FAILED, start temp=93 C
+h264_dci4k_test.mp4 max=0 check1  c2.ffmpeg.h264.decoder CONFIGURE_FAILED
+h264_dci4k_test.mp4 max=0 FAST RESULT mime=video/avc 4096x2160 decoder=c2.ffmpeg.h264.decoder CONFIGURE_FAILED temp=93
+  PACED cpu=30% of 4 cores, codec svc=1% of 1 core, RESULT mime=video/avc 4096x2160 decoder=c2.ffmpeg.h264.decoder CONFIGURE_FAILED, start temp=95 C
+hevc_1440p_test.mp4 max=1920x1080 check1 HASH frames=120 total=38b7aa9aee839f5b c2.ffmpeg.hevc.decoder mode=fast frames=120 secs=2.68 fps=44.9 late=0 max_late_ms=0
+hevc_1440p_test.mp4 max=1920x1080 check2 HASH frames=120 total=38b7aa9aee839f5b c2.ffmpeg.hevc.decoder mode=fast frames=120 secs=2.69 fps=44.6 late=0 max_late_ms=0
+DUMP 1920x1080 /data/local/tmp/inflight/res/scale/hevc_1440p_test.mp4.1920x1080.f100.yuv (frame 100, buffer 1920x1080)
+hevc_1440p_test.mp4 max=1920x1080 FAST frames=120 secs=1.21 fps=99.6 late=0 max_late_ms=0 temp=93
+  PACED cpu=19% of 4 cores, codec svc=16% of 1 core, frames=120 secs=4.07 fps=29.5 late=5 max_late_ms=119, start temp=93 C
+hevc_1440p_test.mp4 max=0 check1 HASH frames=120 total=4c4fe376844fb187 c2.ffmpeg.hevc.decoder mode=fast frames=120 secs=4.32 fps=27.8 late=0 max_late_ms=0
+DUMP 2560x1440 /data/local/tmp/inflight/res/scale/hevc_1440p_test.mp4.0.f100.yuv (frame 100, buffer 2560x1440)
+hevc_1440p_test.mp4 max=0 FAST frames=120 secs=1.08 fps=111.1 late=0 max_late_ms=0 temp=93
+  PACED cpu=17% of 4 cores, codec svc=16% of 1 core, frames=120 secs=4.07 fps=29.5 late=5 max_late_ms=119, start temp=92 C

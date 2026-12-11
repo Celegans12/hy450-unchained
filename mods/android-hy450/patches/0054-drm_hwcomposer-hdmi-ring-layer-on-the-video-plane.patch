@@ -1,0 +1,426 @@
+From: hy450-unchained
+Subject: [PATCH] drm_hwcomposer: HDMI ring layer on the H713 video plane (hdmi-ring)
+
+HDMI direct path: the HY450Hdmi app posts one NV16 buffer of the capture ring's size with the vendor usage bit
+GRALLOC_USAGE_PRIVATE_3 (kHy450HdmiRingUsage) and draws nothing per frame. Such a buffer is the ring stand-in:
+its framebuffer gets the ring's pitch (ALIGN(width, 16), the AFBD driver's ring rule; Arm gralloc pads to 128),
+only a plane with the "hdmi-ring" property takes it, and that plane is committed with hdmi-ring = 1 (every
+other commit and every disable sets 0). The planner never flattens a scene with the ring layer and keeps it out
+of the client range; vendor.hwc.hdmi_ring reports on / refused / off so the app can fall back to its GPU path.
+
+Revision 2 (device test 2026-12-11): the AFBD driver is a simple-KMS pipe and refuses a commit without its primary
+plane ("primary plane missing"), so a frame whose only layer sits on the video plane (the ring layer, or V8 video
+with nothing over it) failed and the ring layer was reported refused. Such commits now keep the primary on with a
+transparent all-zero ABGR8888 dumb buffer at the top of its zpos range (created once, reused).
+
+---
+--- a/drm/DrmAtomicStateManager.h
++++ b/drm/DrmAtomicStateManager.h
+@@ -149,6 +149,13 @@
+   // Only accessed from main thread.
+   DrmDisplayPipeline *pipe_{};
+ 
++  /* HY450 primary fill: a transparent (all-zero ABGR8888) dumb buffer for the primary plane while only the video
++   * plane carries a layer. Created once per size, kept for the process lifetime. */
++  auto Hy450PrimaryFill(uint32_t width, uint32_t height) -> uint32_t;
++  uint32_t hy450_fill_fb_{};
++  uint32_t hy450_fill_w_{};
++  uint32_t hy450_fill_h_{};
++
+   // The following members must only be updated after a successful commit to
+   // reflect the current state of DRM for the display.
+   KmsState committed_frame_state_;
+--- a/drm/DrmAtomicStateManager.cpp
++++ b/drm/DrmAtomicStateManager.cpp
+@@ -21,7 +21,13 @@
+ #include <android-base/thread_annotations.h>
+ #include <cutils/trace.h>
+ #include <drm/drm_mode.h>
++#include <drm/drm_fourcc.h>
+ #include <sync/sync.h>
++#include <sys/mman.h>
++#include <xf86drm.h>
++#include <xf86drmMode.h>
++
++#include <cstring>
+ #include <utils/Trace.h>
+ 
+ #include <algorithm>
+@@ -692,6 +698,58 @@
+   return true;
+ }
+ 
++/* HY450 primary fill: the AFBD driver is a simple-KMS pipe, whose CRTC check refuses any commit without the
++ * primary plane ("primary plane missing"). When the only layer goes to the video plane (the HDMI ring stand-in, or a
++ * full-screen decoded video with nothing over it), the primary carries this buffer instead: all zero = alpha 0 in
++ * ABGR8888, laid over the video at the top of its zpos range (h713_afbd_route: alpha format above zpos 1 = overlay
++ * selector, ABGR byte order through the osd word, the format SurfaceFlinger's UI layers already use there). */
++auto DrmAtomicStateManager::Hy450PrimaryFill(uint32_t width, uint32_t height)
++    -> uint32_t {
++  if (hy450_fill_fb_ != 0 && hy450_fill_w_ == width && hy450_fill_h_ == height) {
++    return hy450_fill_fb_;
++  }
++  if (pipe_->device == nullptr || width == 0 || height == 0) {
++    return 0;
++  }
++  const int fd = *pipe_->device->GetFd();
++  if (hy450_fill_fb_ != 0) {
++    drmModeRmFB(fd, hy450_fill_fb_);  // the old size's buffer stays allocated (a mode change, rare)
++    hy450_fill_fb_ = 0;
++  }
++  drm_mode_create_dumb creq{};
++  creq.width = width;
++  creq.height = height;
++  creq.bpp = 32;
++  if (drmIoctl(fd, DRM_IOCTL_MODE_CREATE_DUMB, &creq) != 0) {
++    ALOGE("HY450 primary fill: CREATE_DUMB %ux%u failed: %d", width, height, errno);
++    return 0;
++  }
++  drm_mode_map_dumb mreq{};
++  mreq.handle = creq.handle;
++  if (drmIoctl(fd, DRM_IOCTL_MODE_MAP_DUMB, &mreq) == 0) {
++    void *map = mmap(nullptr, creq.size, PROT_READ | PROT_WRITE, MAP_SHARED, fd,
++                     static_cast<off_t>(mreq.offset));
++    if (map != MAP_FAILED) {
++      memset(map, 0, creq.size);
++      munmap(map, creq.size);
++    }
++  }
++  uint32_t handles[4] = {creq.handle};
++  uint32_t pitches[4] = {creq.pitch};
++  uint32_t offsets[4] = {0};
++  uint32_t fb = 0;
++  if (drmModeAddFB2(fd, width, height, DRM_FORMAT_ABGR8888, handles, pitches,
++                    offsets, &fb, 0) != 0) {
++    ALOGE("HY450 primary fill: AddFB2 %ux%u failed: %d", width, height, errno);
++    return 0;
++  }
++  ALOGI("HY450 primary fill: transparent %ux%u framebuffer %u", width, height, fb);
++  hy450_fill_fb_ = fb;
++  hy450_fill_w_ = width;
++  hy450_fill_h_ = height;
++  return fb;
++}
++
+ bool DrmAtomicStateManager::SetCompositionIfNeeded(const AtomicCommitArgs &args,
+                                                    DrmAtomicRequest &request) {
+   // Disable active planes and unpin scanout framebuffers on both DPMS
+@@ -806,6 +864,33 @@
+       }
+     }
+   }
++
++  /* HY450 primary fill: layers on planes, but none on the primary -> transparent primary (see Hy450PrimaryFill) */
++  if (args.composition && !args.composition->plan.empty() && pipe_->primary_plane) {
++    const bool primary_used = std::any_of(
++        args.composition->plan.begin(), args.composition->plan.end(),
++        [](const auto &j) { return j.plane->Get()->GetType() == DRM_PLANE_TYPE_PRIMARY; });
++    if (!primary_used) {
++      std::optional<IRect> rect = whole_display_rect_.i_rect;
++      if (args.display_mode) {
++        auto raw_mode = args.display_mode.value().GetRawMode();
++        rect = IRect{0, 0, raw_mode.hdisplay, raw_mode.vdisplay};
++      }
++      const uint32_t w = rect ? static_cast<uint32_t>(rect->Width()) : 0;
++      const uint32_t h = rect ? static_cast<uint32_t>(rect->Height()) : 0;
++      const uint32_t fb = Hy450PrimaryFill(w, h);
++      auto &primary = pipe_->primary_plane;
++      const uint32_t crtc_id = pipe_->crtc->Get()->GetId();
++      if (fb != 0 &&
++          primary->Get()->AtomicSetFill(*request.property_set, fb, crtc_id, w, h) == 0) {
++        request.new_frame_state.used_planes.emplace_back(primary);
++        auto &v = unused_planes;
++        v.erase(std::remove(v.begin(), v.end(), primary), v.end());
++        request.RecordPropertyUpdate(primary->Get()->GetCrtcProperty(), crtc_id);
++        request.RecordPropertyUpdate(primary->Get()->GetFbProperty(), fb);
++      }
++    }
++  }
+ 
+   // Disable all planes that were used in the previous commit which are no
+   // longer being used.
+--- a/bufferinfo/BufferInfo.h
++++ b/bufferinfo/BufferInfo.h
+@@ -24,6 +24,12 @@
+ 
+ constexpr int kBufferMaxPlanes = 4;
+ 
++/* HY450 HDMI direct: a buffer allocated with this vendor usage bit (GRALLOC_USAGE_PRIVATE_3, unused by Arm
++ * gralloc) and format NV16 is a stand-in for the H713 HDMI capture ring. It only carries format and geometry:
++ * the AFBD video plane, put into its "hdmi-ring" mode, scans out the firmware's capture ring instead of the
++ * buffer (org.hy450.hdmi direct mode). */
++constexpr uint64_t kHy450HdmiRingUsage = 1ULL << 31;
++
+ enum class BufferFormat : int32_t {
+   kUndefined,
+   kXrgb8888,
+@@ -74,6 +80,9 @@
+   BufferSampleRange sample_range = BufferSampleRange::kUndefined;
+   BufferBlendMode blend_mode = BufferBlendMode::kUndefined;
+ 
++  /* HY450 HDMI direct: see kHy450HdmiRingUsage. */
++  bool hdmi_ring = false;
++
+   /* prime_fds field require valid file descriptors. While their lifecycle is
+    * managed elsewhere. The shared_ptr is used to ensure that the fds are not
+    * closed while the BufferInfo is still in use. */
+--- a/bufferinfo/BufferInfoMapperMetadata.cpp
++++ b/bufferinfo/BufferInfoMapperMetadata.cpp
+@@ -17,6 +17,7 @@
+ #include "BufferInfoMapperMetadata.h"
+ 
+ #include <cutils/native_handle.h>
++#include <drm/drm_fourcc.h>
+ #include <hardware/gralloc.h>
+ #include <ui/GraphicBufferMapper.h>
+ #include <ui/GraphicTypes.h>
+@@ -178,6 +179,23 @@
+     }
+   }
+ 
++  /* HY450 HDMI direct: the HDMI ring stand-in (kHy450HdmiRingUsage). The AFBD driver programs the ring's line
++   * pitch from the framebuffer and requires pitch == ALIGN(width, 16) (INCAP rowbyte); Arm gralloc pads YUV
++   * lines to 128 bytes. The buffer's memory is never scanned out in ring mode, so the framebuffer gets the
++   * ring's pitch (never more than the buffer's own, so the kernel's size check still holds). */
++  if ((usage & kHy450HdmiRingUsage) != 0 && bi.format == DRM_FORMAT_NV16 &&
++      layouts.size() == 2) {
++    const uint32_t ring_pitch = (bi.width + 15U) & ~15U;
++    if (ring_pitch <= bi.pitches[0] && ring_pitch <= bi.pitches[1]) {
++      bi.hdmi_ring = true;
++      bi.pitches[0] = ring_pitch;
++      bi.pitches[1] = ring_pitch;
++    } else {
++      ALOGE("HDMI ring buffer %ux%u: pitch %u/%u below the ring's %u", bi.width,
++            bi.height, bi.pitches[0], bi.pitches[1], ring_pitch);
++    }
++  }
++
+   err = GetFds(handle, &bi);
+   if (err != 0) {
+     ALOGE("Failed to get fds (err=%d)", err);
+--- a/drm/DrmPlane.h
++++ b/drm/DrmPlane.h
+@@ -102,6 +102,9 @@
+                               uint32_t degamma_lut_blob_id,
+                               uint32_t gamma_lut_blob_id) const -> int;
+   auto AtomicDisablePlane(drmModeAtomicReq &pset) -> int;
++  /* HY450 primary fill: the whole display, 1:1, at the top of the zpos range (above the video plane) */
++  auto AtomicSetFill(drmModeAtomicReq &pset, uint32_t fb_id, uint32_t crtc_id,
++                     uint32_t width, uint32_t height) -> int;
+   auto &GetCrtcProperty() const {
+     return crtc_property_;
+   }
+@@ -169,6 +172,8 @@
+   DrmProperty size_hints_property_;
+   DrmProperty fb_damage_clips_property_;
+   DrmProperty color_pipeline_property_;
++  /* HY450 HDMI direct: the H713 AFBD video plane's "hdmi-ring" switch (optional) */
++  DrmProperty hdmi_ring_property_;
+ 
+   std::map<BufferBlendMode, uint64_t> blending_enum_map_;
+   std::map<BufferColorEncoding, uint64_t> color_encoding_enum_map_;
+--- a/drm/DrmPlane.cpp
++++ b/drm/DrmPlane.cpp
+@@ -210,6 +210,9 @@
+ 
+   GetPlaneProperty("IN_FENCE_FD", in_fence_fd_property_, Presence::kOptional);
+ 
++  /* HY450 HDMI direct: 1 = scan out the HDMI capture ring, the framebuffer gives only format and geometry */
++  GetPlaneProperty("hdmi-ring", hdmi_ring_property_, Presence::kOptional);
++
+   if (HasNonRgbFormat()) {
+     if (GetPlaneProperty("COLOR_ENCODING", color_encoding_property_,
+                          Presence::kOptional)) {
+@@ -359,6 +362,11 @@
+     return false;
+   }
+ 
++  /* HY450 HDMI direct: the ring stand-in means nothing on a plane that cannot follow the ring */
++  if (layer->bi->hdmi_ring && !hdmi_ring_property_) {
++    return false;
++  }
++
+   auto format = layer->bi->format;
+   if (!IsFormatSupported(format)) {
+     ALOGV("Plane %d does not supports %c%c%c%c format", GetId(), format,
+@@ -475,6 +483,13 @@
+     return -EINVAL;
+   }
+ 
++  /* HY450 HDMI direct: every commit says which mode the plane is in (a decoded video frame after HDMI must
++   * not inherit the ring mode) */
++  if (hdmi_ring_property_ &&
++      !hdmi_ring_property_.AtomicSet(pset, layer.bi->hdmi_ring ? 1 : 0)) {
++    return -EINVAL;
++  }
++
+   if (alpha_property_ &&
+       !alpha_property_.AtomicSet(pset,
+                                  std::lround(layer.pi.alpha * UINT16_MAX))) {
+@@ -540,6 +555,41 @@
+   return 0;
+ }
+ 
++/* HY450 primary fill: see DrmAtomicStateManager::Hy450PrimaryFill */
++auto DrmPlane::AtomicSetFill(drmModeAtomicReq &pset, uint32_t fb_id,
++                             uint32_t crtc_id, uint32_t width, uint32_t height)
++    -> int {
++  if (!crtc_property_.AtomicSet(pset, crtc_id) ||
++      !fb_property_.AtomicSet(pset, fb_id) ||
++      !crtc_x_property_.AtomicSet(pset, 0) ||
++      !crtc_y_property_.AtomicSet(pset, 0) ||
++      !crtc_w_property_.AtomicSet(pset, width) ||
++      !crtc_h_property_.AtomicSet(pset, height) ||
++      !src_x_property_.AtomicSet(pset, 0) ||
++      !src_y_property_.AtomicSet(pset, 0) ||
++      !src_w_property_.AtomicSet(pset, uint64_t(width) << 16) ||
++      !src_h_property_.AtomicSet(pset, uint64_t(height) << 16)) {
++    return -EINVAL;
++  }
++  if (zpos_property_ && !zpos_property_.IsImmutable()) {
++    auto [ret, max] = zpos_property_.RangeMax();
++    if (ret != 0 || !zpos_property_.AtomicSet(pset, max)) {
++      return -EINVAL;
++    }
++  }
++  if (rotation_property_ &&
++      !rotation_property_.AtomicSet(pset, DRM_MODE_ROTATE_0)) {
++    return -EINVAL;
++  }
++  if (alpha_property_ && !alpha_property_.AtomicSet(pset, UINT16_MAX)) {
++    return -EINVAL;
++  }
++  if (hdmi_ring_property_ && !hdmi_ring_property_.AtomicSet(pset, 0)) {
++    return -EINVAL;
++  }
++  return 0;
++}
++
+ auto DrmPlane::AtomicDisablePlane(drmModeAtomicReq &pset) -> int {
+   if (!crtc_property_.AtomicSet(pset, 0) || !fb_property_.AtomicSet(pset, 0) ||
+       !crtc_x_property_.AtomicSet(pset, 0) ||
+@@ -553,6 +603,11 @@
+     return -EINVAL;
+   }
+ 
++  /* HY450 HDMI direct: a disabled plane leaves the ring mode */
++  if (hdmi_ring_property_ && !hdmi_ring_property_.AtomicSet(pset, 0)) {
++    return -EINVAL;
++  }
++
+   // Always reset COLOR_PIPELINE to 0 (bypass) when disabling a plane so a
+   // previously active colorop chain does not remain latched in hardware across
+   // plane reassignments or HWC service restarts.
+--- a/compositor/GenericCompositionPlanner.h
++++ b/compositor/GenericCompositionPlanner.h
+@@ -36,6 +36,11 @@
+   ValidationResult ValidateDisplay(const ICompositorDisplay* display) override;
+ 
+  private:
++  /* HY450 HDMI direct: the upstream ValidateDisplay body, wrapped to report the ring layer's placement */
++  ValidationResult ValidateLayers(const ICompositorDisplay* display,
++                                  const std::vector<const HwcLayer*>& layers);
++
++ private:
+   static std::tuple<size_t, size_t> GetClientLayers(
+       const ICompositorDisplay* display,
+       const std::vector<const HwcLayer*>& layers, bool use_cursor_plane);
+@@ -48,6 +53,10 @@
+   static bool HardwareSupportsLayerType(CompositionType comp_type);
+   static uint32_t CalcPixOps(const std::vector<const HwcLayer*>& layers,
+                              size_t first_z, size_t size);
++  /* HY450 HDMI direct */
++  static bool IsHdmiRingLayer(const HwcLayer* layer);
++  static void ReportHdmiRing(const std::vector<const HwcLayer*>& layers,
++                             const ValidatedComposition& composition);
+   static std::tuple<size_t, size_t> GetExtraClientRange(
+       const ICompositorDisplay* display,
+       const std::vector<const HwcLayer*>& layers, size_t client_start,
+--- a/compositor/GenericCompositionPlanner.cpp
++++ b/compositor/GenericCompositionPlanner.cpp
+@@ -16,7 +16,10 @@
+ 
+ #include "GenericCompositionPlanner.h"
+ 
++#include <cutils/properties.h>
++
+ #include <algorithm>
++#include <atomic>
+ #include <cstddef>
+ #include <cstdint>
+ #include <tuple>
+@@ -53,9 +56,53 @@
+ auto GenericCompositionPlanner::ValidateDisplay(
+     const ICompositorDisplay* display) -> ValidationResult {
+   const auto layers = display->GetOrderLayersByZPos();
++  auto result = ValidateLayers(display, layers);
++  ReportHdmiRing(layers, result.composition);
++  return result;
++}
++
++/* HY450 HDMI direct: the layer stands in for the HDMI capture ring (BufferInfo::hdmi_ring). Its buffer holds no
++ * picture, so it must never be composed by the GPU: no flattening of a scene that has it, and the client range
++ * avoids it. */
++bool GenericCompositionPlanner::IsHdmiRingLayer(const HwcLayer* layer) {
++  const auto& bi = layer->GetLayerData().bi;
++  return bi && bi->hdmi_ring;
++}
++
++/* HY450 HDMI direct: vendor.hwc.hdmi_ring = on (the ring layer goes to a plane), refused (it would be composed
++ * by the GPU: the HDMI app falls back to its GPU path), off (no ring layer). Written on change only. */
++void GenericCompositionPlanner::ReportHdmiRing(
++    const std::vector<const HwcLayer*>& layers,
++    const ValidatedComposition& composition) {
++  static std::atomic<int> last{-1};
++  int state = 0;
++  for (const auto* layer : layers) {
++    if (!IsHdmiRingLayer(layer)) {
++      continue;
++    }
++    auto it = composition.composition_types.find(layer);
++    const bool device = it != composition.composition_types.end() &&
++                        it->second == CompositionType::kDevice;
++    state = device ? 1 : 2;
++    if (!device) {
++      break;
++    }
++  }
++  if (last.exchange(state) != state) {
++    static const char* const kNames[] = {"off", "on", "refused"};
++    property_set("vendor.hwc.hdmi_ring", kNames[state]);
++    ALOGI("HDMI ring layer: %s", kNames[state]);
++  }
++}
++
++auto GenericCompositionPlanner::ValidateLayers(
++    const ICompositorDisplay* display,
++    const std::vector<const HwcLayer*>& layers) -> ValidationResult {
++  const bool hdmi_ring = std::any_of(layers.begin(), layers.end(),
++                                     IsHdmiRingLayer);
+ 
+   const FlatteningController* flatcon = display->GetFlatCon();
+-  if (flatcon != nullptr && flatcon->ShouldFlatten()) {
++  if (flatcon != nullptr && flatcon->ShouldFlatten() && !hdmi_ring) {
+     return {.composition = GetFlattenedComposition(layers,
+                                                    FlattenReason::kStaticScene),
+             .short_circuited = false};
+@@ -68,7 +115,7 @@
+   }
+ 
+   if (CompositionPlanner::LayersUseDifferentColorGamuts(layers) &&
+-      !display->UseColorPipeline()) {
++      !display->UseColorPipeline() && !hdmi_ring) {
+     return {.composition = GetFlattenedComposition(
+                 layers, FlattenReason::kNoPerPlaneColorspaceSupport),
+             .short_circuited = false};
+@@ -190,6 +237,10 @@
+   for (size_t z_order = first_z;
+        z_order < std::min(first_z + size, layers.size()); ++z_order) {
+     pixops += layers[z_order]->GetPixOps();
++    /* HY450 HDMI direct: a client range with the ring layer in it is never the cheapest */
++    if (IsHdmiRingLayer(layers[z_order])) {
++      pixops += 1U << 28;
++    }
+   }
+   return pixops;
+ }

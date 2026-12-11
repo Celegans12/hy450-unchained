@@ -3,8 +3,9 @@
 The second half of the own-OS plan: replace the vendor's 32-bit Android 11 with our own 64-bit Android TV 17,
 built from AOSP on top of the [mainline 6.18 kernel](mainline-linux.md). This page explains the choices (AOSP TV
 rather than Google TV, 64-bit only, which template), how the build host came together, and what is still to
-write. The unmodified baseline builds on our machine, our own product `aosp_hy450_tv` **built completely on
-2026-12-02** and the USB-stick image is made; **no Android 17 image has run on the projector yet.**
+write. **Status 2026-12-11: Android 17 is installed on the projector's own eMMC and is its only operating system.**
+It boots through our own bootloader with stock's power behaviour (standby on mains-on, power key or remote to start),
+quietly, straight to the Android TV home screen. Stock was backed up in full first and can be restored.
 
 ## Contents
 
@@ -20,25 +21,24 @@ write. The unmodified baseline builds on our machine, our own product `aosp_hy45
 - [Low-RAM tuning](#low-ram-tuning)
 - [CDD and VINTF: the graphics rules](#cdd-and-vintf-the-graphics-rules)
 - [The projector parts we still have to write](#the-projector-parts-we-still-have-to-write)
+- [Installed on the eMMC](#installed-on-the-emmc)
 - [Timeline](#timeline)
 - [What it will never do](#what-it-will-never-do)
 - [Raw notes and sources](#raw-notes-and-sources)
 
 ## Where we are
 
-| Piece | State (2026-12-02) |
+| Piece | State (2026-12-11) |
 |---|---|
-| Linux 6.18.38 kernel + HY450 device tree + U-Boot | Built, not booted ([mainline-linux.md](mainline-linux.md)) |
-| Mesa 26.3.1 Panfrost for Android 17 (API 37, arm64) | Built, not run ([gpu-drivers.md](gpu-drivers.md)) |
-| Arm Mali kbase r47p0 and g29p1 ported to 6.18 | Built, not loaded ([gpu-drivers.md](gpu-drivers.md)) |
-| AOSP `android-17.0.0_r1` + raspberry-vanilla manifests | Synced, 139 GB |
-| Baseline build of the unmodified Pi 5 TV product | **Built**: 4 h 27 min, 162,748 steps |
-| Android config for the 6.18 kernel | Built: fragment from AOSP's TV config, 0 options lost |
-| `device/magcubic/hy450` product | **Built** (boot, system, vendor images; [mods/android-hy450](../mods/android-hy450/README.md)); not booted |
-| Wi-Fi and Bluetooth (AIC8800) | Modules, firmware and a Bluetooth attach tool in the product, untested |
-| USB-stick image | **Made** from our build by `re/newos/163` (6 GiB, 5 ext4 partitions checked) |
-| Gralloc with stable-C mapper 5 | Planned, sources picked |
-| Projector HALs (keystone, HDMI-in, picture, audio, remote, fan) | Planned |
+| Where it runs | **The internal eMMC**, whole disk ours (5 partitions); stock removed after a verified full backup |
+| Bootloader | Our U-Boot 2026.07 + TF-A 2.15 (CPU idle) at the stock boot0 position, power gate like stock |
+| Kernel | Linux 6.18.38 (mainline + H713 patches + ours), 64-bit |
+| Graphics | Closed Mali-G31 driver (Rockchip g15p0 userspace, Arm kbase g29p1 ported to 6.18); Panfrost builds as a second product |
+| Video | Hardware decode for H.264, HEVC (8/10-bit), VP8, VP9, AV1 through V4L2 request, zero-copy to the display |
+| Wi-Fi, Bluetooth, IR remote, sound, HDMI input | Working |
+| Google | Play Store, YouTube (Widevine L3), Google login; Assistant left out on purpose (IR remote has no mic) |
+| Projector apps | Ours: HDMI input and focus keys working; keystone and picture modes in the build, only partly tested |
+| Not yet | SELinux enforcing, a power-off entry in Settings, deep standby, Bluetooth remote pairing |
 
 ## Android TV, not Google TV
 
@@ -343,6 +343,33 @@ of the vendor code carries over.
 Fan and thermal deserve a mention: the stock firmware has no temperature-driven fan control at all on this model
 and only throttles at 105 C ([hardware.md](hardware.md)). A proper thermal HAL is an easy win.
 
+## Installed on the eMMC
+
+On 2026-12-11 Android 17 moved from the USB stick to the projector's own flash. How, in short:
+
+1. **Full backup of stock first**, read-only, over a Linux that runs only in RAM (booted over USB from the chip's
+   ROM, so nothing on the eMMC is touched). 2.7 GB, checked against the projector's own checksums.
+2. **Our own bootloader** goes where stock's first stage was. Stock's bootloader could not start our kernel (we
+   tried every trick; its fastboot `boot` only accepts a format stock never uses), so stock had to go entirely.
+3. **New partition table**, five partitions over the whole disk: boot (kernel, device tree, the vendor display
+   files our bootloader needs, boot logs), system, vendor, metadata, and 24.6 GiB of user data. The areas that
+   hold the projector's unique data (secure storage, panel tuning) are never written; the installer checks them
+   by hash before and after every step.
+4. **Every write is read back.** If anything stops halfway, the board falls into the chip's USB recovery mode on
+   its own, and the backup restores stock exactly.
+
+After the install we tuned it for daily use:
+
+- **Power behaviour like stock:** mains on = red standby, power key or the remote's power button starts it,
+  restarts come straight back, "power off" goes back to standby.
+- **Quiet boot:** logo, then the Android animation; logs still go to the boot partition.
+- **Debloated:** no Assistant, no movie rows, trailers or Shop tab on the home screen (the home screen app is kept
+  off the network), no ad/tracking modules, no camera service. Background apps share two cores, the visible app
+  gets all four.
+
+The numbers, against stock, are in the [main README](../README.md#benchmarks). The full story with every check:
+[own-os-emmc-install.md](../docs/own-os-emmc-install.md) and [performance.md](../docs/performance.md).
+
 ## Timeline
 
 Our phase plan, in full-time weeks. Every number here is an estimate.
@@ -364,10 +391,10 @@ Hobby weeks are longer than full-time weeks. We're not going to translate that i
 
 To keep expectations honest:
 
-- No Google TV, no certification, no Netflix TV app, no Chromecast built-in, Widevine L3 at most.
+- No Google TV, no certification, no Netflix TV app, Widevine L3 at most (YouTube works; Chromecast built-in is in, unverified).
 - No vendor projector apps; everything projector-specific is ours.
 - No 32-bit app support (with a 64-bit-only build, 32-bit-only APKs won't install).
-- Until P6, it runs from RAM and a USB stick. The stock Android on the eMMC stays exactly as it is.
+- No way back to stock without the full backup: make one before installing and keep it (the restore step needs it).
 
 ## Raw notes and sources
 

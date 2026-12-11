@@ -101,3 +101,119 @@ Kernel/DTB come over FEL (`175_run_android_fel.sh`), so a new kernel + DTB is a 
 5. Measure for 2 min each, AV1 vs VP9 at 1080p: `top -H -d 2 -p $(pidof android.hardware.media.c2-service-ffmpeg)` (codec CPU %), AV1 IRQ rate from `/proc/interrupts` (= decoded fps), YouTube "Stats for nerds" (codec av01, dropped frames), CPU temperature (`/sys/class/thermal/thermal_zone0/temp`), and `dmesg` for "frame processing timed out" / IOMMU faults. Baseline: VP9 1080p took 43-66 % of a core after the cache fix.
 6. Coexistence: start an AV1 video, then an H.264 one in a second app/PiP if possible; seek 20 times; `dmesg` must stay clean.
 7. Rollback: boot the previous FIT; nothing on the stick changed.
+
+## Why stock decodes faster (2026-12-07 night) [C unless marked]
+Measured on both systems with the same clips (zerocopy-work/clips: h264_1080p.mp4, hevc_2160p.mp4) and the same
+NDK tool; stock: `re/newos/stock_decode_probe.sh` + `stock_decode_split.py` (traces device-audit/decode-gap-stock/),
+ours (build 2c, CPU idle on, CPU max 1512): `re/newos/200_decode_profile.sh` (device-audit/decode-profile-*).
+Static side: stock vendor (libOmxVdec, libvdecoder, libawh264/h265, sunxi-ve.ko) decompiled with Ghidra 12.2
+(scratchpad cedarx/, from a copy of the backup's super.img).
+
+| Same clip | Stock | Ours | Stock per frame | Ours per frame |
+|---|---|---|---|---|
+| H.264 1080p | 126 fps | **112.7 fps** | engine ~6.6 ms, CPU 0.25 ms, no gaps | engine ~4-6 ms, then **~2-3.5 ms idle gap** (software) |
+| HEVC 2160p | 66.9 fps (**writes 1080p**) | 48.2 fps (writes 4K) | engine ~13.5 ms | engine ~18 ms back to back, plus 4-10 ms gaps |
+| H.264 1080p30 (old clip) | - | 93.8 fps (80 at the 1320 cap) | | one VE irq per frame; ~3.5 ms gap |
+
+- **The video engine is the VE (Cedar), not Mali**; 432 MHz on both. Stock's engine is not faster at 1080p H.264.
+- **Gap 1 - one frame at a time** (*corrected 2026-12-08: true for VP9/VP8/AV1 only; B-frame H.264/HEVC were already pipelined, see "Frames in flight" below*): our engine idles ~45-50 % of the time between frames while the frame goes back
+  through FFmpeg (`v4l2_request_post_process` waits for the CAPTURE buffer), Codec2 and the app before the next
+  request is queued. Stock's OMX keeps the engine fed from its own decode thread (submit thread buffers up to 16
+  frames ahead, drain thread hands frames out; libOmxVdec `submitThreadEntry` 0x19e1c / `decodeThreadEntry`
+  0x19fd4 / `drainThreadEntry` 0x1a020). A faster CPU shrinks our gap (1320 -> 1512 MHz: 80 -> 94 fps).
+- **Gap 2 - 4K:** stock scales every stream above 1080p down to 1920x1080 inside the engine (`anSetScaleDownParam`
+  0x1f4d8, polyphase mode 2): the panel is 1080p, so it never writes 4K frames. Its H.264/HEVC libraries also
+  have an AFBC path (see "Kernel follow-up" below; it is the display-facing frame format, not only references).
+- **Not the cause:** slice-header parsing (stock uses the VE bit reader per field, no faster), IOMMU (both),
+  DRAM mode/VE_CTRL (same), VE clock (same), output layout (linear on both).
+- **Small, unknown:** stock writes H.264 FUNC_CTRL (VE+0x220) = 0x2000400; cedrus writes 0x7 (bit 10 unknown).
+
+### Kernel follow-up (2026-12-07 late, offline; nothing run on the device)
+- **VE version [C decomp, value I]:** libVE VeInitialize 0x14d60 reads VE+0xf0; if 0 or 0x16670040 it takes
+  VE+0xe0 as the high and VE+0xe4 as the low word. The codec libs test the high word. The stock libVE chip table
+  has (0xe0 0x33110, 0xe4 0x12011) at a 432 MHz default clock (our VE clock), and Vp9Initialize hard-codes the
+  same pair, so the H713 is probably 0x33110/0x12011. Test module prints it at probe (one insmod).
+- **AFBC [C]:** enabled by VConfig+0x74 (1 = when width >= 1920 or height >= 1088, 2 = always); stock OMX sets it
+  to 1 (ctx+0xb8 = VConfig+0x74, just before anSetScaleDownParam). H.264: high word in {0x30210, 0x33010,
+  0x33110} and progressive ([I] frame_mbs_only) and >= 1920x1088. HEVC: high word from 0x30210 up ([I] upper end
+  ~0x3be13 from Ghidra's pointer arithmetic) (HevcSetNewRef 0x27d70, flag ctx+0x2cf8). The flag goes into FbmCreate (frame buffer layout) and an "AFBC" header (0x43424641,
+  0x40020, w/h, block counts) is written per frame for the display: the frames the DE scans out are AFBC, not
+  just the references. Adding it to cedrus = VE AFBC write registers (not identified yet), a new buffer layout,
+  and AFBC scanout + a DRM modifier in the afbd driver. Weeks; low value at 1080p (stock's engine is not faster
+  there). Not started.
+- **4K -> 1080p in the engine is already in our kernel [C source]:** patches 0271-0288 (polyphase scaler,
+  per-buffer full-size reconstruction) for H.264 and HEVC. Userspace selects it with S_SELECTION(CAPTURE, CROP =
+  visible size) and S_FMT(CAPTURE NV12) smaller than the coded size (range 1x-4x, ENUM_FRAMESIZES reports it).
+  FFmpeg never asks: it sets CAPTURE to the coded size. Draft FFmpeg patch:
+  `~/build/h713/cedrus-test/ffmpeg-v4l2request-scale-down.DRAFT.patch` (not built). Each CAPTURE buffer gets a
+  private 4K reconstruction (~12.4 MB) while scaling. VP9 uses the same scaler and SDRT registers (libawvp9HwAL
+  VP9SetSecReg 0x237bc): opt-in in the test module (vp9_scale=1, untested).
+- **FUNC_CTRL bit 10 [C where, meaning unknown]:** set only at init (H264InitFuncCtrlRegister 0x1cb44) and by
+  stock VP8 (0x17118); never cleared or named. Bit 25 is a start-code mode the vendor clears per slice. HEVC CTRL
+  bit 31 (DDR consistency) is set by stock on every picture for high word 0x31010/0x33010/0x33110
+  (HevcSetOutputConfigReg 0x2a74c); cedrus sets it only on the scaled path.
+- **Test module** `~/build/h713/cedrus-test/sunxi-cedrus-test.ko` (tree 08e74e5b, vermagic matches), patches
+  0917 (version log), 0918 (`avc_ctrl_bit10`, `hevc_ddr_consistency`, live, default off), 0919 (`vp9_scale`);
+  not in the series. Device plan: `~/build/h713/cedrus-test/device-test.txt`.
+
+### Frames in flight (2026-12-08, patches 0046 + 0047, tested live) [C]
+- **0046** (external/ffmpeg): `AVV4L2RequestDeviceContext.ext_async`; zero-copy frames leave
+  `v4l2_request_post_process` without the CAPTURE wait, the caller waits with the new public
+  `av_v4l2request_frame_wait(frame)`. The hwaccel puts a wait hook in the frames context while it owns the queues
+  and clears it at uninit (after its flush waited for every request). MMAP/copy frames keep the old wait.
+- **0047** (external/ffmpeg_codec2): zero-copy frames go into a small queue and are sent on (after the wait) only
+  when `persist.vendor.ffmpeg_codec2.inflight` later frames (default 2, max 4, 0 = old behaviour, read per decoder
+  open) have been queued; capped at output delay - 2 (MPEG-2's constant 3 -> 1). Flush/stop drop held frames, EOS
+  and drain send them first. Also fixed: flush/stop now clear `mPendingWorkQueue` (stale entries made MPEG-2 drop
+  63 of 275 frames after a seek once frames were held).
+- **Correction of "Gap 1" above:** the old split metric (OUTPUT qbuf -> irq) did not see that H.264/HEVC clips with
+  B-frames already had the next request queued (FFmpeg's reorder delay). Exact accounting with the vb2
+  buf_queue/buf_done events (200_decode_profile.sh/.py, "exact:" line, since 2026-12-08) and the irq interval:
+  the engine needs **~6.7-7.0 ms per 1080p H.264 frame** (same as stock's ~6.6) and 18.5 ms per 4K HEVC frame;
+  it was already ~busy on those clips. The real serial gap was on streams without reordering: **VP9 (and VP8,
+  AV1)**, where the engine needs only ~4 ms but waited for every frame to go out.
+- Fast-mode fps of a 300-frame clip includes ~0.25-0.4 s of decoder start (frames context, first pool
+  allocation): the steady engine rate is higher than the fps figure (see table).
+- Results (codecbench fast fps, CPU 1512 MHz, 93-98 C), before -> after: H.264 same clip 116.8 -> 126.7,
+  h264_1080p30 108.7 -> 114.8, HEVC 4K 49.7 -> 51.9, **VP9 1080p60 109.2 -> 182.3**, HEVC 1080p 163 -> 206,
+  **VP8 77.7 -> 101.9, AV1 158.7 -> 201.5**, MPEG-2 126.5 -> 129.8; paced CPU unchanged. Raw data in
+  `mods/android-hy450/inflight-work/results/` (base = build 2c as booted, if2f = 0046/0047 inflight 2, if0f =
+  inflight 0). Bit-exact: plain checks identical for H.264, HEVC 1080p/4K, VP8, VP9, MPEG-2, AV1 and both
+  reschange clips; with seek every frame after the seek identical, the frames before the flush an exact prefix
+  (2-3 fewer: the frames in flight at the flush are discarded, as MediaCodec flush allows); with inflight=0 all
+  hashes incl. seek equal the baseline.
+
+### 1080p scale-down in the VE (2026-12-08, patches 0048 + 0049, tested live) [C]
+- **0048** (external/ffmpeg, on 0046; rewrite of the kernel session's draft): device-context `max_width/max_height`,
+  frames-context `visible_width/height` (from avctx). When the visible picture is larger, the hwcontext sets
+  CAPTURE CROP = visible size and S_FMT(CAPTURE, NV12) = the fit-inside size (aspect kept, even) before any
+  buffer exists; a driver/codec without a scaler returns the coded size and everything is reset (VP9, VP8, AV1,
+  MPEG-2, 10-bit HEVC stay full size). post_process sets the frame to the scaled size without crop. Frames
+  contexts log their external CAPTURE slot count at uninit.
+- **0049** (external/ffmpeg_codec2): `persist.vendor.ffmpeg_codec2.max_output` = WxH (default 1920x1080, `0` = off,
+  read per decoder open; also applies to the copy path and .secure). Codec2 reports the scaled size
+  (`video params changed - 1920 x 1080`, crop 1920x1080), zero-copy works: gralloc's 1920x1080 NV12 block has
+  chroma at 1920 x 1080 exactly, matching the driver.
+- **Correct:** frame hashes repeat across runs; zero-copy and copy path give the same hash (HEVC 4K 988bd5e7);
+  frame 100 vs a CPU bicubic downscale of our full-size decode: PSNR 49.9/50.0 dB (HEVC 4K clips), 52.2 (H.264
+  4K test clip), 42.2 (HEVC 1440p, 0.75x); 3840x1600 -> 1920x800 (aspect kept). PNGs:
+  `mods/android-hy450/inflight-work/results/scale/`. Every <=1080p check/seek hash unchanged (results/scale_on vs
+  if2f). Kernel: 6-11 CAPTURE slots per 4K session (each with a 12.4 MB private reconstruction).
+- **But it is not faster - slightly slower** (vb2-exact engine time 18.6 -> 19.7 ms per 4K HEVC frame): fast
+  same_hevc_2160p 52.0 -> 48.8, hevc_2160p30 50.2 -> 47.6, H.264 4K test 26.2 -> 25.5 fps; paced 4K30 keeps up
+  either way (29.8 fps, codec service ~20 %, same late-frame counts). The VE still decodes the full-size
+  reconstruction and writes the scaled copy on top. **So stock's 4K advantage (13.5 ms/frame) is not the 1080p
+  output; the remaining suspect is its compressed (AFBC) references** (fix option 3).
+- Kept on by default because the 1080p frames are what the panel shows: 4 x less to compose per frame, ~50 MB
+  less buffer memory per 4K session, and the V8 video plane needs a mode-size framebuffer. Switch off with
+  `setprop persist.vendor.ffmpeg_codec2.max_output 0` if raw 4K decode speed matters more.
+- DCI 4096x2160 (H.264 and HEVC) fails to configure with and without the scale-down (not caused by it; the media
+  XML allows 4096x4096, cause not looked at).
+
+### Fix options (ranked)
+1. ~~Keep 2-3 frames in flight~~ done (above): VP9 1080p60 ~110 -> ~180 fps; H.264/HEVC were already pipelined
+   by the reorder delay (+3-7 %).
+2. ~~Decode >1080p streams straight to 1080p~~ done (0048/0049, above): correct, but ~5 % slower in the engine,
+   not the source of stock's 4K speed.
+3. AFBC frames (large job, see above; needs the afbd driver too).
+4. FUNC_CTRL bit 10: A/B with the test module's `avc_ctrl_bit10`.

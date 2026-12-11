@@ -2,38 +2,44 @@
 
 # HY450 Unchained
 
-**A cheap projector, a teardown of its firmware, and a long list of things nobody should ship.**
+**A cheap projector, a teardown of its firmware, and our own Android 17 running on it.**
 
-Research, fixes and a from-scratch Linux 6.18 / Android 17 port for the Magcubic HY450
-(Allwinner H713, sold as "H716M").
+The Magcubic HY450 (Allwinner H713, sold as "H716M") shipped with a 2022 Android 11 full of backdoors and adware.
+Ours now boots its own bootloader, Linux 6.18 and Android TV 17 from its own flash.
 
-![status](https://img.shields.io/badge/stock%20firmware-defanged-brightgreen)
-![kernel](https://img.shields.io/badge/kernel-5.4.99%20%E2%86%92%206.18.38-blue)
-![android](https://img.shields.io/badge/android-11%20%E2%86%92%2017%20(building)-orange)
-![gpu](https://img.shields.io/badge/Mali--G31-r20p0%20%E2%86%92%20r47p0%2Fg29p1%20%2B%20Panfrost-purple)
-![license](https://img.shields.io/badge/license-MIT%20%2F%20GPL--2.0%20%2F%20CC%20BY--SA-lightgrey)
+![os](https://img.shields.io/badge/Android-11%20%E2%86%92%2017-3ddc84?style=for-the-badge&logo=android&logoColor=white)
+![kernel](https://img.shields.io/badge/Linux-5.4.99%20%E2%86%92%206.18.38-fcc624?style=for-the-badge&logo=linux&logoColor=black)
+![bits](https://img.shields.io/badge/userspace-32%20%E2%86%92%2064%20bit-2b6cb0?style=for-the-badge)
+<br>
+![patch](https://img.shields.io/badge/security%20patch-2022--02%20%E2%86%92%202026--06-brightgreen?style=flat-square)
+![boot](https://img.shields.io/badge/bootloader-U--Boot%202018%20%E2%86%92%202026.07-blue?style=flat-square)
+![install](https://img.shields.io/badge/installed-internal%20eMMC-blueviolet?style=flat-square)
+![license](https://img.shields.io/badge/license-MIT%20%2F%20GPL--2.0%20%2F%20CC%20BY--SA-lightgrey?style=flat-square)
 
 </div>
 
 > [!WARNING]
 > **Own one of these? Turn the LED down before anything else.**
 > These projectors die of brown burn spots in the picture: the polariser film in front of the LCD slowly cooks
-> from heat *and* light. Lowering the LED current is what saves it, and the menu's brightness setting **does not
-> do that** (we measured: it drives a backlight control that isn't wired to the LED). The only way is a small
-> hole in the bottom of the case and a trimmer on the LED driver board, about 20 turns down.
-> Where to make the hole and how: **[guide/brightness-and-screen-burn.md](guide/brightness-and-screen-burn.md)**.
+> from heat *and* light. The menu's brightness setting **does not lower the LED current** (we measured: it drives a
+> backlight control that isn't wired to the LED). The fix is a small hole in the bottom of the case and the trimmer
+> on the LED driver board, about 20 turns down. Where and how, with a photo of the trimmer:
+> **[guide/brightness-and-screen-burn.md](guide/brightness-and-screen-burn.md)**.
 
 ---
 
-## Table of contents
+## Contents
 
-- [What this is](#what-this-is)
-- [The guide](#the-guide)
+- [At a glance: stock vs ours](#at-a-glance-stock-vs-ours)
+- [Benchmarks](#benchmarks)
+- [Versions](#versions)
+- [What works](#what-works)
 - [Where we are](#where-we-are)
+- [The guide](#the-guide)
 - [The hall of shame](#the-hall-of-shame)
 - [About those residential proxies](#about-those-residential-proxies)
 - [What we fixed on the stock firmware](#what-we-fixed-on-the-stock-firmware)
-- [Going further: our own kernel and Android 17](#going-further-our-own-kernel-and-android-17)
+- [How we got here: our own kernel and Android 17](#how-we-got-here-our-own-kernel-and-android-17)
 - [Hardware notes](#hardware-notes)
 - [Repository layout](#repository-layout)
 - [Using any of this](#using-any-of-this)
@@ -42,20 +48,99 @@ Research, fixes and a from-scratch Linux 6.18 / Android 17 port for the Magcubic
 
 ---
 
-## What this is
+## At a glance: stock vs ours
 
-The HY450 is one of those cheap "smart" LED projectors that turn up on every marketplace under a dozen
-brand names. It runs Android 11 on an Allwinner H713, comes with a 2022 security patch level, and does a
-surprisingly decent job of putting a picture on a wall.
+| | Stock firmware (July 2025) | Ours (December 2026) |
+|---|---|---|
+| Android | 11, security patch **2022-02-05** | **17** (AOSP, Android TV), patch level **2026-06-05** |
+| Kernel | 5.4.99 vendor fork, 32-bit userspace, source never published | **6.18.38 LTS** mainline + H713 patches, **64-bit** |
+| Bootloader | Allwinner boot0 + 32-bit U-Boot 2018.05; system and OTA signed with public test keys | Our **U-Boot 2026.07** + TF-A 2.15, built from source (the Android build itself is still test-key signed, see roadmap) |
+| Root backdoors | three (`wifi` setuid su, `qw`, `systemmixservice`) | none |
+| Adware, silent app store, telemetry | yes | none |
+| Whole flash writable by any app | yes (`0666`) | no |
+| SELinux | permissive | still permissive (enforcing is next); debug build, root over adb for us |
+| GPU driver | Mali r20p0 (2019, known exploited bugs) | Mali g15p0 userspace + Arm kbase g29p1 on 6.18 (or Panfrost) |
+| Video decoding | Allwinner OMX, hardware | V4L2 request on the same hardware, zero-copy to the display, **AV1 faster than stock** |
+| HDMI input latency | 408-423 ms | **276-281 ms** |
+| Power key / remote | standby on mains-on, key or remote starts it | the same, in our own bootloader |
+| Idle CPU on the home screen | 12.7 % | **2.8 %** |
+| Boot to the home screen | **faster** (21.6 s) | 33.9 s (on the list) |
 
-It also comes with three different ways to become root, a world-writable copy of its own flash chip,
-an app store that can silently install anything the server tells it to, and a firmware signed with the
-key Google publishes as a *test* key.
+## Benchmarks
 
-We bought one, took it apart in software, wrote everything down, and fixed what we could. This repo is
-that notebook: findings, scripts, patches, builds and the plan for where it goes next.
+Measured on the same unit, with the same tools on both systems: stock in December 2026 before we removed it, ours
+on 2026-12-11 installed on the eMMC. Raw numbers and method:
+[`docs/own-os-performance.md`](docs/own-os-performance.md).
 
-None of the software work needs you to open the case. Some of it doesn't even need root.
+<p align="center">
+<img src="assets/bench-video-decode.svg" alt="Bar chart: hardware video decoding in frames per second, stock vs ours. H.264 1080p same clip 126 vs 119.5; H.264 1080p30 114.5 vs 113; H.264 1080p60 129.4 vs 129; VP9 1080p60 173.8 vs 185; HEVC 1080p30 256 vs 212.3; HEVC 4K 66.9 vs 49.1; AV1 1080p30 124.2 vs 220.3; VP8 111.1 vs 105.1; MPEG-4 112.6 vs 92.8." width="760">
+</p>
+
+<p align="center">
+<img src="assets/bench-app-start.svg" alt="Bar chart: time until an app is on screen in milliseconds, stock vs ours. YouTube cold 1405 vs 1057; Play Store cold 1192 vs 872; Play Store warm 239 vs 183; back to the home screen, ours 134." width="760">
+</p>
+
+| Test | Stock | Ours | Better |
+|---|---|---|---|
+| CPU, one core (sha256 of 256 MB) | 1.23-1.25 s | 0.92-0.98 s | ours, +25-33 % (64-bit) |
+| Idle CPU, home screen | 12.7 % | 2.8 % | ours |
+| Idle temperature | 74.5 °C | 77 °C | stock |
+| YouTube cold start | 1405 ms | 1037-1077 ms | ours |
+| Play Store cold / warm start | 1192 / 239 ms | 819-925 / 164-201 ms | ours |
+| Back to the home screen | - | 123-179 ms | |
+| YouTube 1080p: decoder CPU | 12 % of a core | 9.3 % | ours |
+| HDMI input to picture | 408-423 ms | 276-281 ms | ours |
+| eMMC read | ~146 MB/s | 135-138 MB/s | about equal |
+| Boot (screen enabled) | 21.6 s | 33.9 s | stock |
+| Free memory after boot | 1357 MB | 981 MB | stock (we reserve 256 MB for the display, and run Google services) |
+| Decoding HEVC / HEVC 4K / VP8 / MPEG-4 | 256 / 66.9 / 111 / 113 fps | 212 / 49 / 105 / 93 fps | stock, all still far above real time |
+
+Where stock is still ahead, it's on our list. Where we're ahead, it's mostly 64-bit code, a modern kernel, and a lot
+less running in the background.
+
+## Versions
+
+| Component | Version |
+|---|---|
+| Android | 17 (`CP2A.260605.016`), product `aosp_hy450_tv_mali`, userdebug |
+| Kernel | Linux 6.18.38, clang 20, [allwinner-h713-linux](https://github.com/well0nez/allwinner-h713-linux) patches + ours |
+| Bootloader | U-Boot 2026.07 (SPL at the boot0 position, U-Boot proper at 1 MiB), power gate like stock |
+| Secure firmware | TF-A 2.15 with CPU idle states (our patch 0033) |
+| GPU | Mali-G31: Rockchip g15p0 userspace (OpenGL ES 3.2), Arm kbase g29p1 ported to 6.18; Mesa 26.3.1 Panfrost as the second product |
+| Video | ffmpeg Codec2 HAL on V4L2 request (cedrus + hantro for AV1) |
+| Google apps | MindTheGapps 17 ATV (Play Store, Play Services, YouTube via Play), without Assistant |
+| Projector apps (ours) | HY450 Keystone, Picture, Focus keys, HDMI input (keystone and picture partly tested) |
+
+## What works
+
+| | |
+|---|---|
+| ✅ Picture and panel, colours right | ✅ Wi-Fi and Bluetooth (AIC8800) |
+| ✅ IR remote, incl. power on from standby | ✅ Sound through the speaker |
+| ✅ HDMI input with low latency | ✅ YouTube (Widevine L3), Play Store, Google login |
+| ✅ Hardware video: H.264, HEVC 8/10-bit, VP8, VP9, AV1 | ✅ Standby, restart and power-off like stock |
+| ✅ Boots from the internal eMMC, quiet | ✅ USB recovery (FEL) always reachable |
+| 🔨 SELinux enforcing | 🔨 Deep standby with remote wake |
+| 🔨 Power-off entry in Settings | 🔨 Bluetooth remote pairing |
+| 🔨 Keystone and picture modes (in the build, only partly tested) | 🔨 Chromecast built-in (in the build, untested) |
+| ❌ Netflix and other L1 DRM apps | ❌ Google TV (certified makers only) |
+
+## Where we are
+
+| Track | State |
+|---|---|
+| Stock firmware audit (apps, framework, kernel, bootloader, drivers) | ✅ done, see [`docs/`](docs/) |
+| Stock firmware defanged (malware, root backdoors, own OTA key, patched GPU driver) | ✅ done; superseded by our own OS on our unit |
+| Vendor kernel drivers reverse-engineered back to source | ✅ done (publishing after review) |
+| Mainline Linux 6.18 + U-Boot + device tree for the HY450 | ✅ done |
+| Android 17 with the closed Mali driver | ✅ **installed on the internal eMMC**, stock removed after a verified full backup |
+| Video at or above stock | ✅ mostly: zero-copy output, AV1/VP9 faster than stock, HEVC a bit behind |
+| Projector features | ✅ HDMI input and focus keys; 🔨 keystone and picture modes in the build, only partly tested |
+| Daily-use tuning (quiet boot, power key, debloat, UI speed) | ✅ done 2026-12-11 ([`docs/performance.md`](docs/performance.md)) |
+| Boot time, SELinux enforcing, deep standby | 🔨 next |
+
+As far as we know this is the first H713 projector running Android 17, and the first one running it from its own
+flash with its own bootloader.
 
 ## The guide
 
@@ -72,32 +157,10 @@ The full story, written for people rather than for us, lives in [`guide/`](guide
 | understand the boot chain and partitions | [Firmware internals](guide/firmware-internals.md) |
 | make it cooler or quieter | [Cooling and fan](guide/cooling-and-fan.md) and [Hardware](guide/hardware.md) |
 | follow the kernel and GPU work | [Reverse engineering](guide/reverse-engineering.md), [GPU drivers](guide/gpu-drivers.md), [Mainline Linux](guide/mainline-linux.md) |
-| follow the Android 17 build | [Android 17](guide/android-17.md) and [Roadmap and dead ends](guide/roadmap-and-dead-ends.md) |
+| follow the Android 17 build and install | [Android 17](guide/android-17.md) and [Roadmap and dead ends](guide/roadmap-and-dead-ends.md) |
 
 Everything is indexed in [guide/README.md](guide/README.md). The raw, dated lab notes behind it are in
 [`docs/`](docs/), with the day-by-day log in [`docs/log.md`](docs/log.md).
-
-## Where we are
-
-| Track | State |
-|---|---|
-| Stock firmware audit (apps, framework, kernel, bootloader, drivers) | ✅ done, see [`docs/`](docs/) |
-| Malware, adware and telemetry disabled and blocked | ✅ running on our unit |
-| Root backdoors stubbed, world-writable device nodes locked | ✅ running on our unit |
-| Own OTA signing key (the vendor's test key no longer accepted) | ✅ running on our unit |
-| Patched Mali GPU kernel driver (r38p2 + CVE backports) on stock Android | ✅ running on our unit |
-| Reverse-engineered vendor kernel drivers back to source | ✅ done (publishing after review) |
-| Mainline Linux 6.18.38 kernel + U-Boot + device tree for the HY450 | ✅ boots over USB FEL (RAM only, eMMC untouched) |
-| Android 17 (AOSP, Android TV) on the HY450 | ✅ **boots and runs from a USB stick** with the closed Mali-G31 driver: launcher, Wi-Fi, Bluetooth, remote, sound, Google login, YouTube, HDMI input |
-| Video | ✅ hardware decoding through Linux's V4L2 request API: H.264, HEVC, VP8, VP9 on the VE, **AV1 on the AV1 core**; YouTube with Widevine L3 (software decrypt) |
-| Freezes at stock clocks | ✅ likely solved: the CPU rail's ramp delay was 100x too short in the mainline device tree (stock: 25 µV/µs); being verified |
-| Performance vs stock | 🔨 UI faster to start, video still behind (frames are copied once per frame; one display plane): see [`docs/own-os-performance.md`](docs/own-os-performance.md) |
-| Projector features (keystone, picture modes, audio modes) | 🔨 written, device tests pending |
-| Installing on the internal eMMC (boot like stock, FEL kept reachable) | 🔨 designed and planned ([`docs/own-os-emmc-install.md`](docs/own-os-emmc-install.md)), not done |
-| Panfrost (Mesa 26.3.1) | 🔨 builds and boots, the closed driver is ahead for now |
-
-As far as we know this is the first H713 projector running Android 17. It runs from a USB stick for now; the
-internal flash still holds the (cleaned-up) stock firmware.
 
 ## The hall of shame
 
@@ -173,7 +236,7 @@ package, the instructions in [`docs/security.md`](docs/security.md) show how to 
 
 ## What we fixed on the stock firmware
 
-All of this runs on Android 11 as shipped. No flashing needed for the first two; the rest need root
+This is the first half of the project: making the vendor's own firmware safe. All of it runs on Android 11 as shipped. No flashing needed for the first two; the rest need root
 (Magisk) or our own OTA.
 
 | Piece | What it does |
@@ -185,41 +248,36 @@ All of this runs on Android 11 as shipped. No flashing needed for the first two;
 | **WebView 158** ([`mods/webview-repack`](mods/webview-repack)) | The vendor's test-key signing also lets you update the ancient WebView 83 to a current one as a normal app update. |
 | **OTA v3** ([`mods/firmware`](mods/firmware)) | Our own full OTA, built from the vendor images and signed with our key, with `init_on_free` turned on. |
 
-## Going further: our own kernel and Android 17
+## How we got here: our own kernel and Android 17
 
 The stock kernel is a 32-bit 5.4.99 vendor fork whose source was never published. You can't update a
 kernel you don't have, so we went around it:
 
 1. **Reverse-engineered the vendor's built-in drivers.** The firmware still carries debug info for about
    2,100 vendor functions; we used it with Ghidra to rebuild the projector-specific drivers (display
-   pipeline, keystone accelerometer, focus motor, fan, IR, audio codec, clocks, ...) back into C that
-   compiles against the original kernel. Findings feed straight into the mainline port.
+   pipeline, keystone accelerometer, focus motor, fan, IR, audio codec, clocks, ...) back into C.
+   Findings fed straight into the mainline port.
 2. **Mainline Linux 6.18 LTS.** Built on the excellent
-   [allwinner-h713-linux](https://github.com/well0nez/allwinner-h713-linux) project (376 patches), plus our
-   own HY450 board profile: device tree, U-Boot config, DRAM settings for the 2 GB variant. 64-bit.
-3. **Graphics, two ways.**
-   - Open: **Mesa 26.3.1 Panfrost** built for Android 17.
-   - Closed: we went looking for every public 64-bit Mali-G31 Android driver on the internet (spoiler:
-     there are very few) and settled on Rockchip's **g15p0**. Its kernel half, **Arm kbase g29p1**, is
-     ported to 6.18 here, with a fix for a clock quirk that would have pushed the GPU's bus clock up to
-     GPU speed.
-   - The memory manager is Arm's own reference gralloc for Mali-G31 (Apache-2.0), speaking the new
-     **mapper 5**. A tiny adapter of ours lets the 2024 closed driver still find its old mapper 4, which
-     Android 17 no longer serves; both mappers live in one library so they agree on every buffer.
-     The closed binary itself is not in this repo: you bring your own copy and a script prepares it.
-4. **Android 17 (AOSP, Android TV).** Based on [raspberry-vanilla](https://github.com/raspberry-vanilla)'s
-   TV template, whose unmodified build already succeeds here. Our product `aosp_hy450_tv` is 64-bit only
-   and low-RAM, runs the mainline 6.18 kernel with an Android config fragment, draws with Mesa Panfrost
-   (regenerated as Soong modules next to the Pi drivers) and boots from a USB stick so the eMMC is never
-   touched. Device tree and build order: [`mods/android-hy450/`](mods/android-hy450/README.md). Its first
-   full build succeeded on 2026-12-02 (after three small fixes); the USB-stick image is ready for the first
-   boot on the projector.
+   [allwinner-h713-linux](https://github.com/well0nez/allwinner-h713-linux) project, plus our own HY450 board
+   profile: device tree, U-Boot config, DRAM settings for the 2 GB variant, the CPU voltage ramp that stops the
+   freezes at stock clocks, CPU idle states in TF-A. 64-bit.
+3. **Graphics, two ways.** Open: **Mesa 26.3.1 Panfrost**. Closed: Rockchip's 64-bit **g15p0** Mali-G31 driver
+   with Arm's **kbase g29p1** ported to 6.18, Arm's reference gralloc speaking mapper 5, and a small adapter of
+   ours that still offers the closed driver its old mapper 4. The closed binary is not in this repo: you bring
+   your own copy and a script prepares it.
+4. **Video.** The same decoding hardware stock uses, through Linux's V4L2 request API and an ffmpeg Codec2 HAL,
+   decoding straight into display buffers (zero copy) and shown on a hardware video plane.
+5. **Android 17 (AOSP, Android TV).** Based on [raspberry-vanilla](https://github.com/raspberry-vanilla)'s TV
+   template: 64-bit only, low-RAM, our projector apps and HALs. First boot from a USB stick on 2026-12-06.
+6. **On the eMMC (2026-12-11).** Full read-only backup of stock first, then our SPL and U-Boot in place of stock's
+   first stage, a new partition table over the whole disk, and the system, each write read back. The areas with
+   the unit's unique data are never touched. Details: [`docs/own-os-emmc-install.md`](docs/own-os-emmc-install.md).
 
 Plan, status and dead ends: [`docs/own-os.md`](docs/own-os.md) and [`ROADMAP.md`](ROADMAP.md).
 
 ## Hardware notes
 
-- SoC: Allwinner H713 (marked H716), 4× Cortex-A53 up to 1.512 GHz, Mali-G31 MP1 at 700 MHz, 2 GB DDR3.
+- SoC: Allwinner H713 (marked H716), 4× Cortex-A53 up to 1.512 GHz, Mali-G31 MP1 at 700 MHz, 2 GB DDR3, 29 GiB eMMC.
 - Panel: 4.5" LCD, LED light source, single 97×94×33 mm 12 V blower (EASTRUI DB10033L12L-P).
 - **LCD burn spots** are the known killer of these units. The cause is the polariser film on the heat
   glass, cooked by heat *and* light. The menu brightness doesn't touch the LED current; the only fix is a
@@ -235,17 +293,18 @@ Plan, status and dead ends: [`docs/own-os.md`](docs/own-os.md) and [`ROADMAP.md`
 ```
 guide/           Readable guides, one page per topic (start at guide/README.md)
 docs/            The raw research notebook and dated log (start at docs/wiki-index.md)
-re/              Reverse-engineering scripts and reports, one folder per topic
-device-audit/    Read-only scripts we ran on the device (adb)
-mods/            Everything that changes the device: apps, Magisk module, kernel modules,
-                 GPU driver ports, mainline board profile, OTA tooling,
-                 Android 17 device tree (mods/android-hy450)
+re/              Reverse-engineering scripts and reports, plus the install and build scripts (re/newos/)
+device-audit/    Read-only scripts we ran on the device (adb), benchmarks
+mods/            Everything that changes the device: Android 17 device tree (mods/android-hy450),
+                 mainline board profile and U-Boot roles, kernel modules, GPU driver ports,
+                 the stock-firmware apps, Magisk module and OTA tooling
+assets/          Images and charts used on these pages
 ROADMAP.md       What's next
 SECURITY.md      How to report issues responsibly
 ```
 
 Not in this repo, on purpose: vendor firmware images, decompiled vendor code, closed GPU binaries,
-private signing keys, and anything that identifies our unit.
+private signing keys, Google's apps, and anything that identifies our unit.
 
 ## Using any of this
 
@@ -257,9 +316,9 @@ Read [`guide/`](guide/) first, starting with the [FAQ](guide/faq.md) and [backup
   environment partitions.
 - Only flash images made for this board (`h716m-tuna_p3`). Plenty of "HY450" firmware online is for a
   different chip (H726).
-- Test new kernels over FEL into RAM first. The eMMC stays untouched until you decide otherwise.
+- Test new kernels over FEL into RAM first, and make the full backup before an eMMC install: it is the only way back to stock.
 
-This is a research project, not a product. There's no installer and no support. If it breaks, you get
+This is a research project, not a product. The installer scripts are ours and tested on one unit; there's no support. If it breaks, you get
 to keep both pieces.
 
 ## Credits

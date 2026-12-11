@@ -1,0 +1,559 @@
+--------- beginning of main
+12-08 00:24:54.522   616   616 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color,raw:su 0 sh /data/local/tmp/inflight/if-test.sh check copy h264_1080p30.mp4'
+12-08 00:24:54.881   560 15161 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:54.881   560 15161 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:54.883   560 15162 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:54.883   560 15162 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:54.885  2358  2719 E cast_shell: [1208/002454.885261:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:24:54.885  2358  2719 I cast_shell: [1208/002454.885473:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:24:54.885  2358  2899 I cast_shell: [1208/002454.885671:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:24:54.993 15160 15160 E NdkJavaVMHelper: Failed to get JVM instance
+12-08 00:24:55.007   645  3317 I SampleTable: There are reordered frames present.
+12-08 00:24:55.010   645  3317 D MediaBufferGroup: creating MemoryDealer
+12-08 00:24:55.011 15160 15160 I Surface : Creating surface for consumer unnamed-15160-0 with slotExpansion=1 for 64 slots
+12-08 00:24:55.013 15160 15160 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 00:24:55.015 15160 15160 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 00:24:55.016 15160 15160 I MediaCodec: Retry enabled for HDCP failure
+12-08 00:24:55.060 15160 15160 I ApexCodecsLazy: ApexCodecs loaded
+12-08 00:24:55.060 15160 15160 I Codec2Client: Available Codec2 services: "ffmpeg" "software" "__ApexCodecs__"
+12-08 00:24:55.060 15160 15160 W codecbench: Failed to create client from default component store!
+12-08 00:24:55.062 15160 15167 D CCodec  : allocate(c2.ffmpeg.h264.decoder)
+12-08 00:24:55.084 11598 12837 D C2FFMPEGComponentStore: createComponent: c2.ffmpeg.h264.decoder
+12-08 00:24:55.085 11598 12837 D C2FFMPEGVideoDecodeComponent: C2FFMPEGVideoDecodeComponent: mediaType = video/avc
+12-08 00:24:55.087 15160 15167 I CCodec  : Created component [c2.ffmpeg.h264.decoder] for [c2.ffmpeg.h264.decoder]
+12-08 00:24:55.087 15160 15167 D CCodecConfig: read media type: video/avc
+12-08 00:24:55.089 15160 15167 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 00:24:55.090 15160 15167 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 00:24:55.090 15160 15167 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 00:24:55.090 15160 15167 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 00:24:55.090 15160 15167 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 00:24:55.090 15160 15167 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 00:24:55.090 15160 15167 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 00:24:55.092 15160 15167 D ReflectedParamUpdater: ignored struct field coded.color-format.locations
+12-08 00:24:55.092 15160 15167 D CCodecConfig: ignoring local param raw.size (0xd2001800) as it is already supported
+12-08 00:24:55.092 15160 15167 D ReflectedParamUpdater: ignored struct field raw.hdr-static-info.mastering
+12-08 00:24:55.094 15160 15167 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-08 00:24:55.095 15160 15167 D CCodecConfig: c2 config diff is Dict {
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 coded.pl.level = 20496
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 coded.pl.profile = 20481
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 default.color.matrix = 0
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 default.color.primaries = 0
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 default.color.range = 0
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 default.color.transfer = 0
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   string input.media-type.value = "video/avc"
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 output.delay.value = 8
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   string output.media-type.value = "video/raw"
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 raw.pixel-format.value = 35
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::i32 raw.rotation.flip = 0
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::i32 raw.rotation.value = 0
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 raw.sar.height = 1
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 raw.sar.width = 1
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 raw.size.height = 240
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 raw.size.width = 320
+12-08 00:24:55.095 15160 15167 D CCodecConfig:   c2::u32 raw.surface-scaling.value = 1
+12-08 00:24:55.095 15160 15167 D CCodecConfig: }
+12-08 00:24:55.096 15160 15167 W ColorUtils: expected specified color aspects (0:0:0:0)
+12-08 00:24:55.097 15160 15160 I MediaCodec: media_quality service unavailable, skipping updatePictureProfile
+12-08 00:24:55.098 15160 15166 D SurfaceUtils: connecting to surface 0xb400e19656072510, reason connectToSurface
+12-08 00:24:55.098 15160 15166 I MediaCodec: [c2.ffmpeg.h264.decoder] setting surface generation to 15523841
+12-08 00:24:55.098 15160 15166 D SurfaceUtils: disconnecting from surface 0xb400e19656072510, reason connectToSurface(reconnect)
+12-08 00:24:55.098 15160 15166 D SurfaceUtils: connecting to surface 0xb400e19656072500, reason connectToSurface(reconnect-with-listener)
+12-08 00:24:55.099 15160 15167 D CCodec  : [c2.ffmpeg.h264.decoder] buffers are bound to CCodec for this session
+12-08 00:24:55.100 15160 15167 D CCodecConfig: no c2 equivalents for durationUs
+12-08 00:24:55.100 15160 15167 D CCodecConfig: no c2 equivalents for frame-count
+12-08 00:24:55.100 15160 15167 D CCodecConfig: no c2 equivalents for track-id
+12-08 00:24:55.100 15160 15167 D CCodecConfig: no c2 equivalents for language
+12-08 00:24:55.100 15160 15167 D CCodecConfig: no c2 equivalents for display-width
+12-08 00:24:55.100 15160 15167 D CCodecConfig: no c2 equivalents for display-height
+12-08 00:24:55.100 15160 15167 D CCodecConfig: no c2 equivalents for csd-1
+12-08 00:24:55.100 15160 15167 D CCodecConfig: no c2 equivalents for native-window
+12-08 00:24:55.100 15160 15167 D CCodecConfig: no c2 equivalents for native-window-generation
+12-08 00:24:55.100 15160 15167 D CCodecConfig: no c2 equivalents for flags
+12-08 00:24:55.101 15160 15167 D CCodecConfig: config failed => CORRUPTED
+12-08 00:24:55.101 15160 15167 D CCodecConfig: c2 config diff is   c2::u32 coded.pl.level = 20491
+12-08 00:24:55.101 15160 15167 D CCodecConfig:   c2::u32 coded.pl.profile = 20484
+12-08 00:24:55.101 15160 15167 D CCodecConfig:   c2::u32 raw.size.height = 1080
+12-08 00:24:55.101 15160 15167 D CCodecConfig:   c2::u32 raw.size.width = 1920
+12-08 00:24:55.103 15160 15167 D CCodec  : encoding statistics level = 0
+12-08 00:24:55.103 15160 15167 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t height = 1080
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t level = 2048
+12-08 00:24:55.103 15160 15167 D CCodec  :   string mime = "video/avc"
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t profile = 8
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t width = 1920
+12-08 00:24:55.103 15160 15167 D CCodec  :   Rect crop(0, 0, 1919, 1079)
+12-08 00:24:55.103 15160 15167 D CCodec  :   int64_t android._C2MemoryUsage = 0
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t max-input-size = 4194304
+12-08 00:24:55.103 15160 15167 D CCodec  : }
+12-08 00:24:55.103 15160 15167 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t android._color-format = 2135033992
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t android._video-scaling = 1
+12-08 00:24:55.103 15160 15167 D CCodec  :   Rect crop(0, 0, 1919, 1079)
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t color-standard = 1
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t color-range = 2
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t color-transfer = 3
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t height = 1080
+12-08 00:24:55.103 15160 15167 D CCodec  :   string mime = "video/raw"
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t rotation-degrees = 0
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t sar-height = 1
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t sar-width = 1
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t width = 1920
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t android._dataspace = 260
+12-08 00:24:55.103 15160 15167 D CCodec  :   int32_t color-format = 2130708361
+12-08 00:24:55.103 15160 15167 D CCodec  : }
+12-08 00:24:55.103 15160 15167 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-08 00:24:55.103 15160 15167 E codecbench: Failed to query component interface for required system resources: 6
+12-08 00:24:55.104 11598 15171 D C2FFMPEGVideoDecodeComponent: onInit
+12-08 00:24:55.104 11598 15171 I FFMPEG  : FFMPEG initialized: 9.0.3 (KonstaKANG)
+12-08 00:24:55.104 11598 15171 D C2FFMPEGVideoDecodeComponent: initDecoder: 0xb400f7ec8fe5e380 [h264], 1920 x 1080, video/avc
+12-08 00:24:55.105 15160 15167 D C2Store : Using DMABUF Heaps
+12-08 00:24:55.106 15160 15167 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#655] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+12-08 00:24:55.107 15160 15167 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#655] Query output surface allocator returned 0 params => BAD_INDEX (6)
+12-08 00:24:55.107 15160 15167 D Codec2Client: GraphicBufferAllocator created
+12-08 00:24:55.108 15160 15167 I CCodecBufferChannel: [c2.ffmpeg.h264.decoder#655] Created output block pool with allocatorID 18 => poolID 79 - OK
+12-08 00:24:55.108 15160 15167 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#655] Configured output block pool ids 79 => OK
+12-08 00:24:55.108 15160 15167 D LegacyGraphicsTracker: new surface in configuration: maxDequeueRequested(0), maxDequeueCommitted(3)
+12-08 00:24:55.109 15160 15167 D LegacyGraphicsTracker: new surface configured with id:65111704207360 gen:15523841 maxDequeue:3
+12-08 00:24:55.109 15160 15167 D LegacyGraphicsTracker: maxDequeueCount committed to IGBP: 12
+12-08 00:24:55.109 15160 15167 D LegacyGraphicsTracker: Cache size 0 -> 0: maybe_cleared(0), dequeued(0)
+12-08 00:24:55.109 15160 15167 D LegacyGraphicsTracker: maxDqueueCount change 3 -> 12: pending: 0
+12-08 00:24:55.109 15160 15167 D Codec2Client: setOutputSurface -- generation=15523841 consumer usage=0x903
+12-08 00:24:55.116   647   749 W ResourceManagerServiceUtils: Ignoring request to add new resource entry with value <= 0
+12-08 00:24:55.120 11598 12837 W android.hardware.media.c2-service-ffmpeg: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-08 00:24:55.120 15160 15166 W codecbench: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-08 00:24:55.121 11598 15171 D SimpleC2Component: Using output block pool with poolID 79 => got 79 - 0
+12-08 00:24:55.176 11598 15171 D HWACCEL : ffmpeg_hwaccel_init: 0xb400f7ec8fe5e380 [h264], hw device = v4l2request
+12-08 00:24:55.176 11598 15171 I C2FFMPEGVideoDecodeComponent: zero-copy off (persist.vendor.ffmpeg_codec2.zerocopy=false)
+12-08 00:24:55.176 11598 15171 D C2FFMPEGVideoDecodeComponent: openDecoder: opening ffmpeg decoder(h264): threads = 1, hw = yes, zero-copy = no
+12-08 00:24:55.177 11598 15171 D C2FFMPEGVideoDecodeComponent: openDecoder: open ffmpeg video decoder(h264) profile((null)) success, caps = 00003022
+12-08 00:24:55.247 11598 15171 I FFMPEG  : Last message repeated 1 times
+12-08 00:24:55.247 11598 15171 I FFMPEG  : [AVHWFramesContext @ 0xb400f7ec8fe19b30] Using V4L2 media driver cedrus (6.18.38) for S264
+12-08 00:24:55.390   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:24:55.391   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:24:55.391   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:24:55.391   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:24:55.391   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:24:55.391   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:24:55.391   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:24:55.391   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:24:55.391   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:24:55.391   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:24:55.395 11598 15171 D C2FFMPEGVideoDecodeComponent: getOutputBuffer: created video converter - nv12 => nv12
+12-08 00:24:55.403 15160 15167 D CCodecConfig: c2 config diff is   c2::u32 raw.crop.height = 1080
+12-08 00:24:55.403 15160 15167 D CCodecConfig:   c2::u32 raw.crop.left = 0
+12-08 00:24:55.403 15160 15167 D CCodecConfig:   c2::u32 raw.crop.top = 0
+12-08 00:24:55.403 15160 15167 D CCodecConfig:   c2::u32 raw.crop.width = 1920
+12-08 00:24:55.433   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:24:55.433   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:24:55.434   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:24:55.434   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:24:55.434   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:24:55.434   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:24:55.434   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:24:55.434   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:24:55.434   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:24:55.434   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:24:55.475   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:24:55.475   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:24:55.475   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:24:55.475   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:24:55.475   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:24:55.475   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:24:55.475   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:24:55.475   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:24:55.475   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:24:55.475   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:24:55.493   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:24:55.493   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:24:55.493   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:24:55.493   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:24:55.493   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:24:55.493   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:24:55.493   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:24:55.493   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:24:55.493   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:24:55.493   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:24:55.742   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:24:55.742   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:24:55.742   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:24:55.742   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:24:55.742   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:24:55.742   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:24:55.742   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:24:55.742   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:24:55.742   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:24:55.742   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:24:55.893   560 15173 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:55.893   560 15173 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:55.896   560 15174 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:55.896   560 15174 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:55.898  2358  2719 E cast_shell: [1208/002455.898344:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:24:55.898  2358  2719 I cast_shell: [1208/002455.898561:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:24:55.898  2358  2899 I cast_shell: [1208/002455.898778:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:24:56.905   560 15175 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:56.905   560 15175 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:56.909   560 15176 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:56.910   560 15176 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:56.913  2358  2719 E cast_shell: [1208/002456.913241:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:24:56.913  2358  2719 I cast_shell: [1208/002456.913403:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:24:56.913  2358  2899 I cast_shell: [1208/002456.913555:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:24:57.918   560 15186 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:57.919   560 15186 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:57.925   560 15187 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:57.926   560 15187 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:57.929  2358  2719 E cast_shell: [1208/002457.929137:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:24:57.929  2358  2719 I cast_shell: [1208/002457.929754:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:24:57.930  2358  2899 I cast_shell: [1208/002457.930002:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:24:58.935   560 15188 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:58.935   560 15188 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:58.937   560 15189 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:58.937   560 15189 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:58.939  2358  2719 E cast_shell: [1208/002458.938948:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:24:58.939  2358  2719 I cast_shell: [1208/002458.939107:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:24:58.939  2358  2899 I cast_shell: [1208/002458.939280:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:24:59.945   560 15190 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:59.945   560 15190 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:59.948   560 15191 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:24:59.948   560 15191 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:24:59.952  2358  2719 E cast_shell: [1208/002459.952516:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:24:59.952  2358  2719 I cast_shell: [1208/002459.952766:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:24:59.953  2358  2899 I cast_shell: [1208/002459.953192:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:00.107 15160 15170 D AidlBufferPool: bufferpool2 0xb400e1965604e7e8 : 5(20971520 size) total buffers - 4(16777216 size) used buffers - 1/6 (recycle/alloc) - 5/234 (fetch/transfer)
+12-08 00:25:00.107 15160 15170 D AidlBufferPoolAcc: evictor expired: 1, evicted: 1
+12-08 00:25:00.959   560 15192 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:00.959   560 15192 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:00.961   560 15193 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:00.961   560 15193 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:00.963  2358  2719 E cast_shell: [1208/002500.963164:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:00.963  2358  2719 I cast_shell: [1208/002500.963349:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:00.963  2358  2899 I cast_shell: [1208/002500.963502:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:01.518   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:01.518   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:01.518   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:01.518   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:01.519   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:01.519   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:01.519   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:01.519   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:01.519   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:01.519   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:01.537  2358  2918 D cast_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:321] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CvgYEgQHrq3EGhMIARIPY2FzdC5nb29nbGUuY29tKrgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-acagBaE6XaBf4m0KLcVPU1mG2AMqgL3QRpXnQEs3LwX_g0RWwHsDCCMMt9pMjCgb69zDTo5qas0ZqZtOEkbxg4AP7dgVfsZbrdZhU9lnU4gAY1hnXbDnH1w9YZpNH7YiEj2rLyCe9915U_kjmtgKqYPZkUgC-7dgY3As6I5x9JLOOa-hZer548W9Gf-3un7MsxywTXAGzL6MwpX4Cqyt6HBCUiBsAUlR-LHLC9LiBkjP0FP5XUKHpvUxqCJEdeg76nHKe_2BsrIUDG15vC7GmcSb4VQoLjbRGtLC8otZdrkiVF61I_fVc48yDN2_iWfymod0lVXlGnF5rGQNuVTcI6vyzOhJfDSTt2Ag3GSlBWW73Z2QNhC_B2ohp2V0qpgDdJ-rWE038ylDJCkZkA0GrSMToNthFW8jdY9WDv0Dt8_TORklBMUvFfv7vpaf6cND-_CubiX8nMZv_v7FcnxkefkIkUtL__Zkf7oAH-e22D6sKyK8J5LvqZReVzPgrmo-DovoJYZ9anumjJUQih9zHzN1eMTtppS5kAKHRfSTAoqR1oGeo99OfiqIP9hyHEGs3s4Iy71-QA_4ZK6PIQ-ydo9h72yZ6IzSfGMCUnEP87hk1dcQYYSsCNXHIu0zIwmtitVgM7Si2wxbE8AT5ZFpSoVmWAu5srLoGY6mINRZAjYAn0aF9q-VNU8T0Aaz-lerLe7JsTSiI1VPV-TSv3HxtNxJDN6vE2svopVqg0Y60DQ3nAImrxmn2bgkJ1K4RvzwSweom0Z6gjbqxOwx6OKFc16UUha6GZlt37vJS7KnHmgOhNSt-ExqEfuBet6Ass75mBkHaU32OezD-JDRNQDyk50BDF2BwNK-Z_XmN4YEqpx8wlAfRkCGkiQlUFx-zNGM3uIMgJpQtURy7bQqHWEUJczn3gAA3blJoeQ5Y9lU6ygDsTYkzdzFJhWEEqxkd58FuKW0lKw0DMDl7vxBxuEwXIjW_DaUvoOv5eQn0cyk04sD8juO68aCni8eNcfk0TEdD3XPdUWfi-_TU5R6sfnFbGYANAaoQiy2F2nN3VVQhpA9cry-am5AugSR03OTwQEjxOSoOuUgK6nB8gm-2FEfhIvEgTFOn893Zp3DkXkJmuCIHaiwBB7FV4kBiga9A0S0xZJ8pYyqKgRHX7Bp_n7MtW5ejIR3VIV2HPT8-3PhskR2B_fGV1aIXn__Zr2X-FmZSocoOU99T6q4p9m7NhuHgvMpwoJeJQI-rtccyy6N5UnJcTkqR9shz0IDn0un5avcZmj3D1okdafS9DErHSe3IUX93DXY5--E0RY25LuxgMaCJ5JC1fsvvybuADXEZDXxhIuLAX7k6dLODw7G4BKuQfAVZoS84H2CKjtcS6O5qu7XUqKltAwqS4X45pvxw2MH26SnfikAl08g2VmBpuyGZKC27mXUpicCyS1yJZKSoo6Rso8HptORan0yYJiyUri2U9Eb1ahBYY_F3VufZw10noNiZ5iNtITNZOnV13UyAPh6Wxg1zmZ0YlzmtoyzW0-w_AjvrmgJ_95eHCJipSuQHDlq8su5fFgQ3cEzvjD_dEnJW7sSp77qsJZVg4HlAFoiCXI4jUJ7K4p8htKtxL9PY8cTVFfACdIpJKn9e8y8jk2LpQ9PzGzejdxM-JbEfPFv9Cfcxlm22RxnXmlHyL3bFMatwRrPgBCnok4p5NsOPrVG2-NguZsEptEEcKw8G33bPVIhLnnXE0Yu3EJ4VjrwqhxR4zFDiM8_Yn6LGInNx7nBiAYgArQ8_wUrt265pWd5awKBnyIbLNVjwuAo9RBItlXPVzBA9piXSadifzAfD0oAfFlQ1S0iC6FFhuNWEU0VtSVC0zW_av-KtO28KuetYEKoktu1Sj9hMWegyspYCtadD32_LnvnrJUYYEctHOrKmrvNLwnHavYCQMGC-iS7ZeUwmHevcA8M3if0rinprK4yrqUrUsPVAjnD2jkLY2GJ_7wXxFsIv8UUA1esKmBMmjoIOqXDgkm6NMyhL4jJA2vlx_ilDThXAiuJN2mD46ohn9vx6aJ4Q0Ps9XTdmIRf-Sd_4CEYPg78shoero9zW-LWO-FNveJvvFGU5VEHXmtt4bEyDkh0HyIPseRMq_ydGm0IWKQVQx9T4IeUcxkFoh8eld_9XozjRFkeAy8beQzx4Tk3OxJcyqljbEdcQmYb0vMchoaZX-w4rNg5dXzQddVMvxVpeksCjFM0ypJBs5VoNGCjJxZPOT3uzdL5mOUPYD7CK9QPuvj6ZzhKvVvkCE2lKL6EddIjZaskeUsvQqvQbwqVDaiBgKZJKC6GgzmCTmaedqr7E3nH8NVdZAFdMFuOD_k_O5cmDMMpVbx5F6K4sdTAb5qJ3hWTsv6qOn03e_37iSZbftm_eDX18OUHkAYrVOqEYy9JvKgsiYxLeLZOEYFTEeC9ALtiZ4TKUHjJIndHy0hmErLb-NpEIbmIvontLggLQq2y92rWy8v1q2lNy9ARfA6tubPMSZuZ5EBxNNDqMlxQiT2znv92M90p6kQXQiZbhBCTq14WAUPeRQpiqDw1OnAhavsXQOihT_Q4LDziCZDeznd2_peK1DnnoL9syuZZEAgitsTxkyQWtYYtyPfXZZdCeBTZEstIfZ0mjrVBc0gu90KuUG9TKx2QoYch4BCaJ4Yq61HHizcarkHPxU21VfHThMc74wgDZELNQpTg6m-DHH6j4jU_FZrrqSWk0SwPz6bLIaWT2FPDugeL8W1cKpraT3dn4dQ4aoMFe8CR-w759soTPTxxNAHzIkZoazBP7_GogqDLvaiPLKndgMTqb6YXOaFQiP0BdwJMmRTHCmaRvFZtPaAgFCQ8wCpGopvJCHoXeojsUOfOl2CCCJjOXWXbmZYAsWoRCMF3zhnfy6hne5WiHlbnXb2d4be05OIolnIVQziczbgqddvx0aTbOQ8RzpRN9rjxTBi29kCQGPBUECKsO3mIvTiMgjIW9ntjyzL23V8ivxhG20IsmIQYpuWEpRNcg7d6Mi0aeE9jVD9k39l64DUlm4lIDzqVsxmjrVwqdJ9doAT7IBtO0a3IeLpiiX4ntiEts38_Ag3xK2ZvD-NXwRySrqQXmHzoN3JZoBeqvsxXzTCvJII8CfWYjvTEYjd8ZB7DuKEkjxndSZOV40jSJUGuwqitKmzqJ56mMVbl0vHYts7MtWA-lJA-c_YhA084nlw0URoIsCKdfmTcZGkVIK06XCVNUh-B6SDECPHqZL6uLh3Xo0ITnuA5IyOtFL4NY5Ou4rrPdgz_vkFjIbUKgZwAZAIg6X8vrfhswDRN6QBGXW9H4rcXo6p2FQ5R2pgd04W0icIjmeObZSW71h7WLQ9qsAPpKvJTe9bmt4xqH1gbJMUEaCdRgaBbghN_9nAsZZ7lds-dk2b1f20GMHXffYKhjFn6Nm0HqLl3iDJQpXVSX6N1Rm8IaoPM1-ZdSUS_ZZ3vHUIr9RZOBX5fy9nqXQR5SYSf4NnoBeDGkguZU82WJ4wCvTmOVwKBfj6kMtI9EhChUsKMCIp4Wir89o67mitNDl85cDYHccaminOR-3Gd2_UQfIx0JrQQI2yuFgIbLIDKromFPTuVo3B8Im4dltb5soSxh414GayuxWwY2DCkpWYJP366zTeL8jLKlgKpXB4lgqnVM5QblAY2wtl9pVB44ymw6Yt2D8vZU8ZopCASrW_VRnkG4L0w-01Snf5gmpgoHaFkRzo3hyhBFoldgbcZktYntf7CjhobSIQTLJo
+12-08 00:25:01.540   560 15195 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:01.540   560 15195 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:01.541  2358  2918 E cast_ClientAuthCredsWidevine: postRequest: Connection to server failed: 
+12-08 00:25:01.541  2358  2918 W cast_ClientAuthCredsWidevine: DRM request failed (attempt #9), retry after 51200 ms
+12-08 00:25:01.619 15160 15166 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#655] MediaCodec discarded an unknown buffer
+12-08 00:25:01.619 15160 15166 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#655] MediaCodec discarded an unknown buffer
+12-08 00:25:01.619 15160 15166 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#655] MediaCodec discarded an unknown buffer
+12-08 00:25:01.619 11598 15171 D C2FFMPEGVideoDecodeComponent: onStop
+12-08 00:25:01.620 15160 15166 D SurfaceUtils: disconnecting from surface 0xb400e19656072510, reason disconnectFromSurface
+12-08 00:25:01.621 15160 15196 D CCodec  : hold CodecLooper(1) until release
+12-08 00:25:01.621 11598 15171 D C2FFMPEGVideoDecodeComponent: onRelease
+12-08 00:25:01.621 11598 15171 D C2FFMPEGVideoDecodeComponent: 0xb400f7ec8fe59000 deInitDecoder: 0xb400f7ec8fe5e380
+12-08 00:25:01.637 11598 15171 D FFMPEG  : FFMPEG deinitialized
+12-08 00:25:01.638 11598 12837 D C2FFMPEGVideoDecodeComponent: ~C2FFMPEGVideoDecodeComponent: mCtx = 0x0
+12-08 00:25:01.638 11598 12837 D C2FFMPEGVideoDecodeComponent: onRelease
+12-08 00:25:01.638 11598 12837 D C2FFMPEGVideoDecodeComponent: 0xb400f7ec8fe59000 deInitDecoder: 0x0
+12-08 00:25:01.644 15160 15160 E ConsumerBase: [ImageReader-1920x1080f23u3m6-15160-0] abandonLocked: ConsumerBase is abandoned!
+12-08 00:25:01.655 15160 15160 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0xb400e19656023900) with descriptor: 'android.hardware.media.bufferpool2.IClientManager'
+12-08 00:25:01.698 11598 13796 E libbinder.IPCThreadState: attemptIncStrongHandle(4): Not supported
+12-08 00:25:01.969   560 15198 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:01.969   560 15198 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:01.971   560 15199 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:01.971   560 15199 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:01.973  2358  2719 E cast_shell: [1208/002501.973483:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:01.973  2358  2719 I cast_shell: [1208/002501.973691:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:01.973  2358  2899 I cast_shell: [1208/002501.973888:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:02.107 15197 15197 E NdkJavaVMHelper: Failed to get JVM instance
+12-08 00:25:02.119   645  2951 I SampleTable: There are reordered frames present.
+12-08 00:25:02.122   645  2951 D MediaBufferGroup: creating MemoryDealer
+12-08 00:25:02.123 15197 15197 I Surface : Creating surface for consumer unnamed-15197-0 with slotExpansion=1 for 64 slots
+12-08 00:25:02.126 15197 15197 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 00:25:02.127 15197 15197 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 00:25:02.128 15197 15197 I MediaCodec: Retry enabled for HDCP failure
+12-08 00:25:02.170 15197 15197 I ApexCodecsLazy: ApexCodecs loaded
+12-08 00:25:02.170 15197 15197 I Codec2Client: Available Codec2 services: "ffmpeg" "software" "__ApexCodecs__"
+12-08 00:25:02.170 15197 15197 W codecbench: Failed to create client from default component store!
+12-08 00:25:02.172 15197 15204 D CCodec  : allocate(c2.ffmpeg.h264.decoder)
+12-08 00:25:02.193 11598 13796 D C2FFMPEGComponentStore: createComponent: c2.ffmpeg.h264.decoder
+12-08 00:25:02.195 11598 13796 D C2FFMPEGVideoDecodeComponent: C2FFMPEGVideoDecodeComponent: mediaType = video/avc
+12-08 00:25:02.196 15197 15204 I CCodec  : Created component [c2.ffmpeg.h264.decoder] for [c2.ffmpeg.h264.decoder]
+12-08 00:25:02.196 15197 15204 D CCodecConfig: read media type: video/avc
+12-08 00:25:02.199 15197 15204 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 00:25:02.199 15197 15204 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 00:25:02.199 15197 15204 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 00:25:02.199 15197 15204 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 00:25:02.200 15197 15204 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 00:25:02.200 15197 15204 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 00:25:02.200 15197 15204 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 00:25:02.201 15197 15204 D ReflectedParamUpdater: ignored struct field coded.color-format.locations
+12-08 00:25:02.202 15197 15204 D CCodecConfig: ignoring local param raw.size (0xd2001800) as it is already supported
+12-08 00:25:02.202 15197 15204 D ReflectedParamUpdater: ignored struct field raw.hdr-static-info.mastering
+12-08 00:25:02.204 15197 15204 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-08 00:25:02.204 15197 15204 D CCodecConfig: c2 config diff is Dict {
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 coded.pl.level = 20496
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 coded.pl.profile = 20481
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 default.color.matrix = 0
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 default.color.primaries = 0
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 default.color.range = 0
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 default.color.transfer = 0
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   string input.media-type.value = "video/avc"
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 output.delay.value = 8
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   string output.media-type.value = "video/raw"
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 raw.pixel-format.value = 35
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::i32 raw.rotation.flip = 0
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::i32 raw.rotation.value = 0
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 raw.sar.height = 1
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 raw.sar.width = 1
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 raw.size.height = 240
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 raw.size.width = 320
+12-08 00:25:02.204 15197 15204 D CCodecConfig:   c2::u32 raw.surface-scaling.value = 1
+12-08 00:25:02.204 15197 15204 D CCodecConfig: }
+12-08 00:25:02.205 15197 15204 W ColorUtils: expected specified color aspects (0:0:0:0)
+12-08 00:25:02.207 15197 15197 I MediaCodec: media_quality service unavailable, skipping updatePictureProfile
+12-08 00:25:02.207 15197 15203 D SurfaceUtils: connecting to surface 0xb400ec1e90a72510, reason connectToSurface
+12-08 00:25:02.208 15197 15203 I MediaCodec: [c2.ffmpeg.h264.decoder] setting surface generation to 15561729
+12-08 00:25:02.208 15197 15203 D SurfaceUtils: disconnecting from surface 0xb400ec1e90a72510, reason connectToSurface(reconnect)
+12-08 00:25:02.208 15197 15203 D SurfaceUtils: connecting to surface 0xb400ec1e90a72500, reason connectToSurface(reconnect-with-listener)
+12-08 00:25:02.209 15197 15204 D CCodec  : [c2.ffmpeg.h264.decoder] buffers are bound to CCodec for this session
+12-08 00:25:02.209 15197 15204 D CCodecConfig: no c2 equivalents for durationUs
+12-08 00:25:02.209 15197 15204 D CCodecConfig: no c2 equivalents for frame-count
+12-08 00:25:02.209 15197 15204 D CCodecConfig: no c2 equivalents for track-id
+12-08 00:25:02.209 15197 15204 D CCodecConfig: no c2 equivalents for language
+12-08 00:25:02.209 15197 15204 D CCodecConfig: no c2 equivalents for display-width
+12-08 00:25:02.209 15197 15204 D CCodecConfig: no c2 equivalents for display-height
+12-08 00:25:02.209 15197 15204 D CCodecConfig: no c2 equivalents for csd-1
+12-08 00:25:02.209 15197 15204 D CCodecConfig: no c2 equivalents for native-window
+12-08 00:25:02.209 15197 15204 D CCodecConfig: no c2 equivalents for native-window-generation
+12-08 00:25:02.209 15197 15204 D CCodecConfig: no c2 equivalents for flags
+12-08 00:25:02.210 15197 15204 D CCodecConfig: config failed => CORRUPTED
+12-08 00:25:02.210 15197 15204 D CCodecConfig: c2 config diff is   c2::u32 coded.pl.level = 20491
+12-08 00:25:02.210 15197 15204 D CCodecConfig:   c2::u32 coded.pl.profile = 20484
+12-08 00:25:02.210 15197 15204 D CCodecConfig:   c2::u32 raw.size.height = 1080
+12-08 00:25:02.210 15197 15204 D CCodecConfig:   c2::u32 raw.size.width = 1920
+12-08 00:25:02.212 15197 15204 D CCodec  : encoding statistics level = 0
+12-08 00:25:02.212 15197 15204 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t height = 1080
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t level = 2048
+12-08 00:25:02.212 15197 15204 D CCodec  :   string mime = "video/avc"
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t profile = 8
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t width = 1920
+12-08 00:25:02.212 15197 15204 D CCodec  :   Rect crop(0, 0, 1919, 1079)
+12-08 00:25:02.212 15197 15204 D CCodec  :   int64_t android._C2MemoryUsage = 0
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t max-input-size = 4194304
+12-08 00:25:02.212 15197 15204 D CCodec  : }
+12-08 00:25:02.212 15197 15204 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t android._color-format = 2135033992
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t android._video-scaling = 1
+12-08 00:25:02.212 15197 15204 D CCodec  :   Rect crop(0, 0, 1919, 1079)
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t color-standard = 1
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t color-range = 2
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t color-transfer = 3
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t height = 1080
+12-08 00:25:02.212 15197 15204 D CCodec  :   string mime = "video/raw"
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t rotation-degrees = 0
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t sar-height = 1
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t sar-width = 1
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t width = 1920
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t android._dataspace = 260
+12-08 00:25:02.212 15197 15204 D CCodec  :   int32_t color-format = 2130708361
+12-08 00:25:02.212 15197 15204 D CCodec  : }
+12-08 00:25:02.212 15197 15204 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-08 00:25:02.212 15197 15204 E codecbench: Failed to query component interface for required system resources: 6
+12-08 00:25:02.213 11598 15208 D C2FFMPEGVideoDecodeComponent: onInit
+12-08 00:25:02.213 11598 15208 I FFMPEG  : FFMPEG initialized: 9.0.3 (KonstaKANG)
+12-08 00:25:02.213 11598 15208 D C2FFMPEGVideoDecodeComponent: initDecoder: 0xb400f7ec8fe5e380 [h264], 1920 x 1080, video/avc
+12-08 00:25:02.214 15197 15204 D C2Store : Using DMABUF Heaps
+12-08 00:25:02.215 15197 15204 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#687] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+12-08 00:25:02.215 15197 15204 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#687] Query output surface allocator returned 0 params => BAD_INDEX (6)
+12-08 00:25:02.216 15197 15204 D Codec2Client: GraphicBufferAllocator created
+12-08 00:25:02.216 15197 15204 I CCodecBufferChannel: [c2.ffmpeg.h264.decoder#687] Created output block pool with allocatorID 18 => poolID 80 - OK
+12-08 00:25:02.217 15197 15204 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#687] Configured output block pool ids 80 => OK
+12-08 00:25:02.217 15197 15204 D LegacyGraphicsTracker: new surface in configuration: maxDequeueRequested(0), maxDequeueCommitted(3)
+12-08 00:25:02.217 15197 15204 D LegacyGraphicsTracker: new surface configured with id:65270617997312 gen:15561729 maxDequeue:3
+12-08 00:25:02.217 15197 15204 D LegacyGraphicsTracker: maxDequeueCount committed to IGBP: 12
+12-08 00:25:02.217 15197 15204 D LegacyGraphicsTracker: Cache size 0 -> 0: maybe_cleared(0), dequeued(0)
+12-08 00:25:02.217 15197 15204 D LegacyGraphicsTracker: maxDqueueCount change 3 -> 12: pending: 0
+12-08 00:25:02.217 15197 15204 D Codec2Client: setOutputSurface -- generation=15561729 consumer usage=0x903
+12-08 00:25:02.225   647   749 W ResourceManagerServiceUtils: Ignoring request to add new resource entry with value <= 0
+12-08 00:25:02.228 11598 13796 W android.hardware.media.c2-service-ffmpeg: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-08 00:25:02.228 15197 15203 W codecbench: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-08 00:25:02.229 11598 15208 D SimpleC2Component: Using output block pool with poolID 80 => got 80 - 0
+12-08 00:25:02.277 11598 15208 D HWACCEL : ffmpeg_hwaccel_init: 0xb400f7ec8fe5e380 [h264], hw device = v4l2request
+12-08 00:25:02.277 11598 15208 I C2FFMPEGVideoDecodeComponent: zero-copy off (persist.vendor.ffmpeg_codec2.zerocopy=false)
+12-08 00:25:02.277 11598 15208 D C2FFMPEGVideoDecodeComponent: openDecoder: opening ffmpeg decoder(h264): threads = 1, hw = yes, zero-copy = no
+12-08 00:25:02.278 11598 15208 D C2FFMPEGVideoDecodeComponent: openDecoder: open ffmpeg video decoder(h264) profile((null)) success, caps = 00003022
+12-08 00:25:02.459   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:02.459   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:02.459   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:02.459   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:02.459   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:02.459   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:02.459   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:02.459   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:02.459   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:02.459   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:02.462 11598 15208 D C2FFMPEGVideoDecodeComponent: getOutputBuffer: created video converter - nv12 => nv12
+12-08 00:25:02.468 15197 15204 D CCodecConfig: c2 config diff is   c2::u32 raw.crop.height = 1080
+12-08 00:25:02.468 15197 15204 D CCodecConfig:   c2::u32 raw.crop.left = 0
+12-08 00:25:02.468 15197 15204 D CCodecConfig:   c2::u32 raw.crop.top = 0
+12-08 00:25:02.468 15197 15204 D CCodecConfig:   c2::u32 raw.crop.width = 1920
+12-08 00:25:02.517   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:02.517   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:02.517   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:02.517   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:02.517   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:02.518   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:02.518   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:02.518   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:02.518   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:02.518   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:02.537   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:02.537   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:02.537   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:02.537   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:02.537   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:02.537   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:02.537   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:02.537   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:02.537   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:02.537   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:02.728   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:02.728   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:02.728   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:02.728   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:02.728   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:02.728   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:02.728   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:02.728   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:02.728   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:02.729   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:02.974   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:02.974   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:02.974   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:02.974   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:02.974   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:02.974   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:02.974   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:02.974   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:02.974   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:02.974   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:02.986   560 15215 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:02.986   560 15215 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:02.991   560 15216 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:02.991   560 15216 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:02.997  2358  2719 E cast_shell: [1208/002502.997011:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:02.998  2358  2719 I cast_shell: [1208/002502.997926:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:02.998  2358  2899 I cast_shell: [1208/002502.998852:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:03.025 15197 15201 D CCodecBuffers: [c2.ffmpeg.h264.decoder#687:1D-Input.Impl[N]] codec released a buffer owned by client (index 3)
+12-08 00:25:03.048 15197 15201 D CCodecBuffers: [c2.ffmpeg.h264.decoder#687:1D-Input.Impl[N]] codec released a buffer owned by client (index 0)
+12-08 00:25:04.004   560 15227 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:04.004   560 15227 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:04.006   560 15228 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:04.006   560 15228 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:04.008  2358  2719 E cast_shell: [1208/002504.008182:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:04.008  2358  2719 I cast_shell: [1208/002504.008376:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:04.008  2358  2899 I cast_shell: [1208/002504.008539:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:04.452 15197 15203 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-08 00:25:04.477 11598 15208 D C2FFMPEGVideoDecodeComponent: onFlush_sm
+12-08 00:25:04.492 15197 15200 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#687] Ignoring stale input buffer done callback: last flush index = 92, frameIndex = 92
+12-08 00:25:05.013   560 15229 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:05.014   560 15229 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:05.016   560 15230 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:05.016   560 15230 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:05.018  2358  2719 E cast_shell: [1208/002505.018166:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:05.018  2358  2719 I cast_shell: [1208/002505.018485:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:05.018  2358  2899 I cast_shell: [1208/002505.018757:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:06.026   560 15231 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:06.026   560 15231 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:06.028   560 15232 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:06.028   560 15232 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:06.030  2358  2719 E cast_shell: [1208/002506.030245:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:06.030  2358  2719 I cast_shell: [1208/002506.030411:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:06.030  2358  2899 I cast_shell: [1208/002506.030568:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:06.641  2358  2358 I cast_shell: [1208/002506.641806:INFO:grpc_manager_impl.cc(881)] GRPC[uri=localhost:10042]: num_pending_calls=0, num_active_handlers=1, num_free_handlers=0
+12-08 00:25:06.642  2358  2358 I cast_shell: [1208/002506.642297:INFO:grpc_manager_impl.cc(881)] GRPC[uri=localhost:10042]: num_pending_calls=0, num_active_handlers=1, num_free_handlers=0
+12-08 00:25:06.647  2358  2358 I cast_shell: [1208/002506.647610:INFO:service_base.h(78)] Size of the map for type AuthTokenResponse is 0
+12-08 00:25:07.037   560 15233 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:07.037   560 15233 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:07.041   560 15234 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:07.041   560 15234 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:07.044  2358  2719 E cast_shell: [1208/002507.044439:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:07.044  2358  2719 I cast_shell: [1208/002507.044619:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:07.044  2358  2899 I cast_shell: [1208/002507.044775:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:07.215 15197 15207 D AidlBufferPool: bufferpool2 0xb400ec1e90a4e7e8 : 4(16777216 size) total buffers - 4(16777216 size) used buffers - 2/6 (recycle/alloc) - 4/227 (fetch/transfer)
+12-08 00:25:07.216 15197 15207 D AidlBufferPoolAcc: evictor expired: 1, evicted: 1
+12-08 00:25:07.516  2358  2358 I cast_shell: [1208/002507.516558:INFO:grpc_manager_impl.cc(881)] GRPC[uri=]: num_pending_calls=0, num_active_handlers=0, num_free_handlers=0
+12-08 00:25:07.545  2358  2358 I cast_shell: [1208/002507.544962:INFO:grpc_manager_impl.cc(881)] GRPC[uri=]: num_pending_calls=0, num_active_handlers=0, num_free_handlers=0
+12-08 00:25:07.563  2358  2358 I cast_shell: [1208/002507.562992:INFO:service_base.h(246)] Container sizes for type CloudSetting are (session_info_map: 0), (topic_info_map: 21), (pending_events: 0).
+12-08 00:25:08.054   560 15235 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:08.055   560 15235 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:08.057   560 15236 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:08.057   560 15236 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:08.059  2358  2719 E cast_shell: [1208/002508.059053:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:08.059  2358  2719 I cast_shell: [1208/002508.059232:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:08.059  2358  2899 I cast_shell: [1208/002508.059375:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:09.067   560 15245 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:09.067   560 15245 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:09.072   560 15246 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:09.073   560 15246 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:09.075  2358  2719 E cast_shell: [1208/002509.075590:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:09.075  2358  2719 I cast_shell: [1208/002509.075753:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:09.075  2358  2899 I cast_shell: [1208/002509.075919:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:10.081   560 15247 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:10.082   560 15247 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:10.084   560 15248 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:10.084   560 15248 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:10.086  2358  2719 E cast_shell: [1208/002510.086148:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:10.086  2358  2719 I cast_shell: [1208/002510.086357:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:10.086  2358  2899 I cast_shell: [1208/002510.086545:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:10.159  2358  2358 I cast_shell: [1208/002510.159493:INFO:grpc_manager_impl.cc(881)] GRPC[uri=[::]:0]: num_pending_calls=0, num_active_handlers=4, num_free_handlers=0
+12-08 00:25:10.585  2358  2746 I cast_shell: [1208/002510.585630:INFO:wifi_frame_histogram_capturer.cc(406)] No histogram or IOCTL data
+12-08 00:25:10.624  2358  2358 I cast_shell: [1208/002510.624306:INFO:metrics_recorder.cc(193)] Record action: Cast.CecHdmiInputState.Inactive
+12-08 00:25:10.624  2358  2358 I cast_shell: [1208/002510.624481:INFO:metrics_recorder.cc(193)] Record action: Cast.CecStandby.Standby
+12-08 00:25:10.627  2358  2358 I cast_shell: [1208/002510.627424:INFO:metrics_stat_logger.cc(38)] Metrics stat for the past 60 secs : total=5
+12-08 00:25:10.627  2358  2358 I cast_shell: [metrics_stat_logger] AppRunning=1
+12-08 00:25:10.627  2358  2358 I cast_shell: [metrics_stat_logger] Cast.CecHdmiInputState.Inactive=1
+12-08 00:25:10.627  2358  2358 I cast_shell: [metrics_stat_logger] Cast.CecStandby.Standby=1
+12-08 00:25:10.627  2358  2358 I cast_shell: [metrics_stat_logger] Cast.ConnectionType.Unknown=1
+12-08 00:25:10.627  2358  2358 I cast_shell: [metrics_stat_logger] Cast.Network.CheckIn=1
+12-08 00:25:10.743   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:10.743   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:10.743   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:10.743   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:10.743   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:10.743   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:25:10.743   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:25:10.743   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:25:10.743   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:25:10.743   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1080
+12-08 00:25:10.844 15197 15203 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#687] MediaCodec discarded an unknown buffer
+12-08 00:25:10.844 15197 15203 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#687] MediaCodec discarded an unknown buffer
+12-08 00:25:10.845 15197 15203 D CCodecBufferChannel: [c2.ffmpeg.h264.decoder#687] MediaCodec discarded an unknown buffer
+12-08 00:25:10.845 11598 15208 D C2FFMPEGVideoDecodeComponent: onStop
+12-08 00:25:10.845 15197 15203 D SurfaceUtils: disconnecting from surface 0xb400ec1e90a72510, reason disconnectFromSurface
+12-08 00:25:10.846 15197 15249 D CCodec  : hold CodecLooper(1) until release
+12-08 00:25:10.847 11598 15208 D C2FFMPEGVideoDecodeComponent: onRelease
+12-08 00:25:10.847 11598 15208 D C2FFMPEGVideoDecodeComponent: 0xb400f7ec8fe59000 deInitDecoder: 0xb400f7ec8fe5e380
+12-08 00:25:10.863 11598 15208 D FFMPEG  : FFMPEG deinitialized
+12-08 00:25:10.864 11598 12837 D C2FFMPEGVideoDecodeComponent: ~C2FFMPEGVideoDecodeComponent: mCtx = 0x0
+12-08 00:25:10.864 11598 12837 D C2FFMPEGVideoDecodeComponent: onRelease
+12-08 00:25:10.864 11598 12837 D C2FFMPEGVideoDecodeComponent: 0xb400f7ec8fe59000 deInitDecoder: 0x0
+12-08 00:25:10.870 15197 15197 E ConsumerBase: [ImageReader-1920x1080f23u3m6-15197-0] abandonLocked: ConsumerBase is abandoned!
+12-08 00:25:10.883 15197 15197 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0xb400ec1e90a23900) with descriptor: 'android.hardware.media.bufferpool2.IClientManager'
+12-08 00:25:10.936 11598 12837 E libbinder.IPCThreadState: attemptIncStrongHandle(4): Not supported
+12-08 00:25:10.964   560  1078 I netd    : setProcSysNet(4, 2, wlan0, retrans_time_ms, 1000) <0.21ms>
+12-08 00:25:10.965   560  1078 I netd    : setProcSysNet(4, 2, wlan0, ucast_solicit, 15) <0.15ms>
+12-08 00:25:10.966   560  1078 I netd    : setProcSysNet(6, 2, wlan0, retrans_time_ms, 1000) <0.21ms>
+12-08 00:25:10.966   560  1078 I netd    : setProcSysNet(6, 2, wlan0, ucast_solicit, 15) <0.11ms>
+12-08 00:25:10.968  1106  1211 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 10 up
+12-08 00:25:11.092   560 15255 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:11.092   560 15255 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:11.094   560 15256 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:25:11.095   560 15256 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:25:11.097  2358  2719 E cast_shell: [1208/002511.097047:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:25:11.097  2358  2719 I cast_shell: [1208/002511.097261:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:25:11.097  2358  2899 I cast_shell: [1208/002511.097471:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:25:11.258   616   616 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-b' 'main,system,crash''

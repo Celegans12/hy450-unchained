@@ -1,0 +1,27 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] drm/h713-afbd: set the chroma gain for the HDMI ring as well
+
+0915 sets a zero chroma gain byte (PROC +0x508 [23:16]) to stock's 0x4c when a
+memory frame is enabled. The HDMI ring needs the same: every ring enable
+publishes the VidDec descriptor, the firmware rebuilds its chain and leaves the
+gain at 0x00 (grey picture); the capture driver's SetSaturation after the
+re-arm does not reach the byte. Measured on the HY450 2026-12-11 (direct HDMI
+path): grey; 0x4c by hand gave colour. A non-zero byte is still never touched.
+---
+--- a/drivers/gpu/drm/tiny/sun50i-h713-afbd.c
++++ b/drivers/gpu/drm/tiny/sun50i-h713-afbd.c
+@@ -1709,7 +1709,13 @@
+ 	 * applies the control's value over the RPC when it re-arms the
+ 	 * capture after this enable (see h713_hdmirx_rearm()).
+ 	 */
+-	if (!ring && !(readl(h->route_regs + 0x508) & GENMASK(23, 16))) {
++	/*
++	 * HY450 (2026-12-11): the HDMI ring too. Every ring enable publishes the
++	 * VidDec descriptor, the firmware rebuilds its chain and the gain byte is
++	 * 0x00 again (grey; 0x4c by hand gave colour, user confirmed). The
++	 * capture driver's SetSaturation after the re-arm does not reach it.
++	 */
++	if (!(readl(h->route_regs + 0x508) & GENMASK(23, 16))) {
+ 		u32 v = readl(h->route_regs + 0x508);
+ 
+ 		writel(v | (H713_VIDEO_GAIN_STOCK << 16), h->route_regs + 0x508);

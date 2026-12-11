@@ -1,0 +1,170 @@
+From: hy450-unchained
+Subject: [PATCH] ffmpeg: v4l2request frames in flight for external (zero-copy) buffers
+
+On top of 0045. The v4l2-request hwaccel waited in post_process for every CAPTURE buffer before returning
+the frame, and ffmpeg_codec2 sends one packet and then takes its frame, so the video engine (cedrus, the AV1
+core) idled between frames while the frame went out and the next request was built (H.264 1080p: engine
+busy 4-6 ms, then 2-3.5 ms idle; HEVC 4K: 4-10 ms gaps). New AVV4L2RequestDeviceContext.ext_async: frames
+in the caller's buffers are returned without that wait, and the caller waits with the new public
+av_v4l2request_frame_wait(frame) where it needs the picture (it does after queueing later frames). The
+frames context carries a wait hook (ext_wait) that the hwaccel sets while it owns the queues and clears at
+uninit, after its flush has waited for every request, so frames of an ended session need no wait. MMAP
+frames and callers without ext_async keep the wait in post_process.
+
+---
+--- a/libavcodec/v4l2_request.c
++++ b/libavcodec/v4l2_request.c
+@@ -522,10 +522,28 @@
+     FrameDecodeData *fdd = frame->private_ref;
+     V4L2RequestContext *ctx = fdd->hwaccel_priv;
+ 
++    /*
++     * HY450 frames in flight: a frame in the caller's buffer is returned at once, the caller waits with
++     * av_v4l2request_frame_wait() where it needs the picture. The next request is then queued while this
++     * one is still being decoded, so the engine does not idle between frames.
++     */
++    if (frame->hw_frames_ctx && av_v4l2request_frame_external(frame)) {
++        AVHWFramesContext *hwfc = (AVHWFramesContext *)frame->hw_frames_ctx->data;
++        AVV4L2RequestFramesContext *fctx = hwfc->hwctx;
++        if (fctx->internal && fctx->internal->ext_async && fctx->internal->ext_wait)
++            return 0;
++    }
++
+     // Wait on CAPTURE buffer before returning the frame to application
+     return v4l2_request_wait_on_capture(ctx, index);
+ }
+ 
++// HY450 frames in flight: av_v4l2request_frame_wait() of a frame of this session
++static int v4l2_request_ext_wait(void *opaque, uint32_t index)
++{
++    return v4l2_request_wait_on_capture(opaque, index);
++}
++
+ int ff_v4l2_request_reset_picture(AVCodecContext *avctx, V4L2RequestPictureContext *pic)
+ {
+     V4L2RequestContext *ctx = v4l2_request_context(avctx);
+@@ -705,6 +723,12 @@
+         // Flush and wait on all pending requests
+         ff_v4l2_request_flush(avctx);
+ 
++        // HY450 frames in flight: every request is done now, frames still held need no wait
++        if (ctx->fctxi->ext_wait_ctx == ctx) {
++            ctx->fctxi->ext_wait = NULL;
++            ctx->fctxi->ext_wait_ctx = NULL;
++        }
++
+         // Stop streaming on OUTPUT queue
+         type = ctx->fctxi->output.format.type;
+         if (ioctl(ctx->fctxi->video_fd, VIDIOC_STREAMOFF, &type) < 0)
+@@ -770,6 +794,12 @@
+     ctx->init_controls = NULL;
+     ctx->nb_init_controls = 0;
+ 
++    // HY450 frames in flight: let the caller wait on frames this session returns unfinished
++    if (ctx->fctxi->external && ctx->fctxi->ext_async) {
++        ctx->fctxi->ext_wait = v4l2_request_ext_wait;
++        ctx->fctxi->ext_wait_ctx = ctx;
++    }
++
+     // Check codec-specific controls, e.g. profile and level
+     if (post_frames_ctx) {
+         ret = post_frames_ctx(avctx);
+--- a/libavutil/hwcontext_v4l2request.c
++++ b/libavutil/hwcontext_v4l2request.c
+@@ -1225,19 +1225,38 @@
+     fctxi->capture.format = format;
+     fctxi->capture.memory = V4L2_MEMORY_DMABUF;
+     fctxi->external = 1;
++    fctxi->ext_async = dctx->ext_async;
+ 
+     // One slot up front: STREAMON needs a buffer on the queue
+     ret = v4l2request_ext_create_slot(hwfc);
+     if (ret < 0) {
+         fctxi->external = 0;
++        fctxi->ext_async = 0;
+         fctxi->capture.memory = V4L2_MEMORY_MMAP;
+         fctxi->nb_ext_slots = 0;
+         av_log(hwfc, AV_LOG_WARNING, "DMABUF CAPTURE refused: decoder buffers + copy\n");
+         return;
+     }
+ 
+-    av_log(hwfc, AV_LOG_INFO, "Decoding into external buffers (DMABUF): %ux%u, pitch %u, %u bytes\n",
+-           width, height, bytesperline, sizeimage);
++    av_log(hwfc, AV_LOG_INFO, "Decoding into external buffers (DMABUF): %ux%u, pitch %u, %u bytes%s\n",
++           width, height, bytesperline, sizeimage, fctxi->ext_async ? ", frames in flight" : "");
++}
++
++int av_v4l2request_frame_wait(const AVFrame *frame)
++{
++    AVHWFramesContext *hwfc;
++    AVV4L2RequestFramesContextInternal *fctxi;
++
++    if (!frame || frame->format != AV_PIX_FMT_DRM_PRIME || !frame->hw_frames_ctx || !frame->data[2])
++        return 0;
++    hwfc = (AVHWFramesContext *)frame->hw_frames_ctx->data;
++    if (hwfc->device_ctx->type != AV_HWDEVICE_TYPE_V4L2REQUEST)
++        return 0;
++    fctxi = ((AVV4L2RequestFramesContext *)hwfc->hwctx)->internal;
++    if (!fctxi || !fctxi->external || !fctxi->ext_wait)
++        return 0;
++
++    return fctxi->ext_wait(fctxi->ext_wait_ctx, (uint32_t)(uintptr_t)frame->data[1]);
+ }
+ 
+ static int v4l2request_frames_init(AVHWFramesContext *hwfc)
+@@ -1256,6 +1275,9 @@
+     fctxi->output.memory = V4L2_MEMORY_MMAP;
+     fctxi->external = 0;
+     fctxi->nb_ext_slots = 0;
++    fctxi->ext_async = 0;
++    fctxi->ext_wait = NULL;
++    fctxi->ext_wait_ctx = NULL;
+     pthread_mutex_init(&fctxi->ext_lock, NULL);
+ 
+     // Locate and open a capable video decoder device
+--- a/libavutil/hwcontext_v4l2request.h
++++ b/libavutil/hwcontext_v4l2request.h
+@@ -89,9 +89,25 @@
+     void (*ext_release_buffer)(void *buffer_opaque);
+ 
+     void *ext_opaque;
++
++    /**
++     * HY450 frames in flight: when set (before the frames context is created), the decoder returns frames in
++     * the caller's buffers without waiting for the hardware to finish them, so the next picture can be
++     * queued while the previous one is still being decoded. The caller must then call
++     * av_v4l2request_frame_wait() before the picture is read or handed on.
++     */
++    int ext_async;
+ } AVV4L2RequestDeviceContext;
+ 
+ /**
++ * HY450 frames in flight: wait until the hardware has finished decoding the frame (a no-op for frames
++ * that were already waited for, frames in decoder buffers, and frames of a decoder session that has
++ * ended). Call it on the thread that drives the decoder. Returns 0, or a negative AVERROR when decoding
++ * failed or timed out (the picture is then not valid).
++ */
++int av_v4l2request_frame_wait(const struct AVFrame *frame);
++
++/**
+  * HY450: the caller's buffer a V4L2 request frame (AV_PIX_FMT_DRM_PRIME) was decoded into, or NULL when it
+  * lives in a buffer of the decoder (MMAP mode). data[0] = DRM descriptor, data[1] = CAPTURE slot,
+  * data[2] = external buffer.
+--- a/libavutil/hwcontext_v4l2request_internal.h
++++ b/libavutil/hwcontext_v4l2request_internal.h
+@@ -87,6 +87,15 @@
+         void *deferred;       ///< buffer whose frame is gone but which V4L2 still owned at that moment
+         uint64_t last_use;
+     } ext_slot[48];
++
++    /**
++     * HY450 frames in flight: ext_async copies the device context's switch for this session; ext_wait is
++     * set by the decoder (hwaccel) while it owns the queues and waits on one CAPTURE slot. NULL once the
++     * decoder session ended: it waited for every request then.
++     */
++    int ext_async;
++    int (*ext_wait)(void *ctx, uint32_t index);
++    void *ext_wait_ctx;
+ };
+ 
+ /**

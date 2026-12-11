@@ -1,0 +1,1434 @@
+--------- beginning of main
+12-08 00:02:25.353   616   616 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color,raw:su 0 sh /data/local/tmp/inflight/if-test.sh check base mpeg2_1080p30.ts'
+12-08 00:02:25.706   560  7512 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:25.707   560  7512 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:25.709   560  7513 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:25.709   560  7513 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:25.710  2358  2719 E cast_shell: [1208/000225.710799:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:25.710  2358  2719 I cast_shell: [1208/000225.710960:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:25.711  2358  2899 I cast_shell: [1208/000225.711140:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:25.815  7511  7511 E NdkJavaVMHelper: Failed to get JVM instance
+12-08 00:02:25.839   645   645 I ESQueue : found MPEG2 video codec config (1920 x 1080)
+12-08 00:02:26.716   560  7516 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:26.716   560  7516 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:26.719   560  7517 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:26.719   560  7517 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:26.722  2358  2719 E cast_shell: [1208/000226.722154:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:26.722  2358  2719 I cast_shell: [1208/000226.722336:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:26.722  2358  2899 I cast_shell: [1208/000226.722514:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:27.450   645   645 I MPEG2TSExtractor: haveAudio=0, haveVideo=1, elaspedTime=1622214
+12-08 00:02:27.451   645   645 W libbinder.Binder: Binder transaction to android.IMediaExtractorService, function: makeExtractor, code: 1, took 1634ms. Data bytes: 112 Reply bytes: 32 Flags: 16
+12-08 00:02:27.454  7511  7511 I Surface : Creating surface for consumer unnamed-7511-0 with slotExpansion=1 for 64 slots
+12-08 00:02:27.457  7511  7511 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+12-08 00:02:27.458  7511  7511 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 00:02:27.459  7511  7511 I MediaCodec: Retry enabled for HDCP failure
+12-08 00:02:27.513  7511  7511 I ApexCodecsLazy: ApexCodecs loaded
+12-08 00:02:27.513  7511  7511 I Codec2Client: Available Codec2 services: "ffmpeg" "software" "__ApexCodecs__"
+12-08 00:02:27.513  7511  7511 W codecbench: Failed to create client from default component store!
+12-08 00:02:27.514  7511  7511 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+12-08 00:02:27.515  7511  7520 D CCodec  : allocate(c2.ffmpeg.mpeg2.decoder)
+12-08 00:02:27.536   603  1095 D C2FFMPEGComponentStore: createComponent: c2.ffmpeg.mpeg2.decoder
+12-08 00:02:27.538   603  1095 D C2FFMPEGVideoDecodeComponent: C2FFMPEGVideoDecodeComponent: mediaType = video/mpeg2
+12-08 00:02:27.539  7511  7520 I CCodec  : Created component [c2.ffmpeg.mpeg2.decoder] for [c2.ffmpeg.mpeg2.decoder]
+12-08 00:02:27.540  7511  7520 D CCodecConfig: read media type: video/mpeg2
+12-08 00:02:27.542  7511  7520 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 00:02:27.542  7511  7520 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 00:02:27.543  7511  7520 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 00:02:27.543  7511  7520 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 00:02:27.543  7511  7520 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 00:02:27.543  7511  7520 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 00:02:27.543  7511  7520 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 00:02:27.544  7511  7520 D ReflectedParamUpdater: ignored struct field coded.color-format.locations
+12-08 00:02:27.545  7511  7520 D CCodecConfig: ignoring local param raw.size (0xd2001800) as it is already supported
+12-08 00:02:27.545  7511  7520 D ReflectedParamUpdater: ignored struct field raw.hdr-static-info.mastering
+12-08 00:02:27.547  7511  7520 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-08 00:02:27.547  7511  7520 D CCodecConfig: c2 config diff is Dict {
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 coded.pl.level = 4099
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 coded.pl.profile = 4096
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 default.color.matrix = 0
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 default.color.primaries = 0
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 default.color.range = 0
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 default.color.transfer = 0
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   string input.media-type.value = "video/mpeg2"
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 output.delay.value = 3
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   string output.media-type.value = "video/raw"
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 raw.pixel-format.value = 35
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::i32 raw.rotation.flip = 0
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::i32 raw.rotation.value = 0
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 raw.sar.height = 1
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 raw.sar.width = 1
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 raw.size.height = 240
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 raw.size.width = 320
+12-08 00:02:27.547  7511  7520 D CCodecConfig:   c2::u32 raw.surface-scaling.value = 1
+12-08 00:02:27.547  7511  7520 D CCodecConfig: }
+12-08 00:02:27.549  7511  7520 W ColorUtils: expected specified color aspects (0:0:0:0)
+12-08 00:02:27.550  7511  7511 I MediaCodec: media_quality service unavailable, skipping updatePictureProfile
+12-08 00:02:27.551  7511  7519 D SurfaceUtils: connecting to surface 0xb400ee9a5e879010, reason connectToSurface
+12-08 00:02:27.551  7511  7519 I MediaCodec: [c2.ffmpeg.mpeg2.decoder] setting surface generation to 7691265
+12-08 00:02:27.551  7511  7519 D SurfaceUtils: disconnecting from surface 0xb400ee9a5e879010, reason connectToSurface(reconnect)
+12-08 00:02:27.551  7511  7519 D SurfaceUtils: connecting to surface 0xb400ee9a5e879000, reason connectToSurface(reconnect-with-listener)
+12-08 00:02:27.552  7511  7520 D CCodec  : [c2.ffmpeg.mpeg2.decoder] buffers are bound to CCodec for this session
+12-08 00:02:27.553  7511  7520 D CCodecConfig: no c2 equivalents for durationUs
+12-08 00:02:27.553  7511  7520 D CCodecConfig: no c2 equivalents for track-id
+12-08 00:02:27.553  7511  7520 D CCodecConfig: no c2 equivalents for native-window
+12-08 00:02:27.553  7511  7520 D CCodecConfig: no c2 equivalents for native-window-generation
+12-08 00:02:27.553  7511  7520 D CCodecConfig: no c2 equivalents for flags
+12-08 00:02:27.553  7511  7520 D CCodecConfig: config failed => CORRUPTED
+12-08 00:02:27.553  7511  7520 D CCodecConfig: c2 config diff is   c2::u32 raw.size.height = 1080
+12-08 00:02:27.553  7511  7520 D CCodecConfig:   c2::u32 raw.size.width = 1920
+12-08 00:02:27.555  7511  7520 D CCodec  : encoding statistics level = 0
+12-08 00:02:27.555  7511  7520 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t height = 1080
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t level = 3
+12-08 00:02:27.555  7511  7520 D CCodec  :   string mime = "video/mpeg2"
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t profile = 0
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t width = 1920
+12-08 00:02:27.555  7511  7520 D CCodec  :   Rect crop(0, 0, 1919, 1079)
+12-08 00:02:27.555  7511  7520 D CCodec  :   int64_t android._C2MemoryUsage = 0
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t max-input-size = 4194304
+12-08 00:02:27.555  7511  7520 D CCodec  : }
+12-08 00:02:27.555  7511  7520 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t android._color-format = 2135033992
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t android._video-scaling = 1
+12-08 00:02:27.555  7511  7520 D CCodec  :   Rect crop(0, 0, 1919, 1079)
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t color-standard = 1
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t color-range = 2
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t color-transfer = 3
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t height = 1080
+12-08 00:02:27.555  7511  7520 D CCodec  :   string mime = "video/raw"
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t rotation-degrees = 0
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t sar-height = 1
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t sar-width = 1
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t width = 1920
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t android._dataspace = 260
+12-08 00:02:27.555  7511  7520 D CCodec  :   int32_t color-format = 2130708361
+12-08 00:02:27.555  7511  7520 D CCodec  : }
+12-08 00:02:27.556  7511  7520 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-08 00:02:27.556  7511  7520 E codecbench: Failed to query component interface for required system resources: 6
+12-08 00:02:27.556   603  7524 D C2FFMPEGVideoDecodeComponent: onInit
+12-08 00:02:27.556   603  7524 I FFMPEG  : FFMPEG initialized: 9.0.3 (KonstaKANG)
+12-08 00:02:27.556   603  7524 D C2FFMPEGVideoDecodeComponent: initDecoder: 0xb400f156bd459380 [mpeg2video], 1920 x 1080, video/mpeg2
+12-08 00:02:27.557  7511  7520 D C2Store : Using DMABUF Heaps
+12-08 00:02:27.558  7511  7520 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#495] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+12-08 00:02:27.559  7511  7520 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#495] Query output surface allocator returned 0 params => BAD_INDEX (6)
+12-08 00:02:27.559  7511  7520 D Codec2Client: GraphicBufferAllocator created
+12-08 00:02:27.560  7511  7520 I CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#495] Created output block pool with allocatorID 18 => poolID 78 - OK
+12-08 00:02:27.560  7511  7520 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#495] Configured output block pool ids 78 => OK
+12-08 00:02:27.560  7511  7520 D LegacyGraphicsTracker: new surface in configuration: maxDequeueRequested(0), maxDequeueCommitted(3)
+12-08 00:02:27.560  7511  7520 D LegacyGraphicsTracker: new surface configured with id:32259499360256 gen:7691265 maxDequeue:3
+12-08 00:02:27.560  7511  7520 D LegacyGraphicsTracker: maxDequeueCount committed to IGBP: 7
+12-08 00:02:27.560  7511  7520 D LegacyGraphicsTracker: Cache size 0 -> 0: maybe_cleared(0), dequeued(0)
+12-08 00:02:27.560  7511  7520 D LegacyGraphicsTracker: maxDqueueCount change 3 -> 7: pending: 0
+12-08 00:02:27.560  7511  7520 D Codec2Client: setOutputSurface -- generation=7691265 consumer usage=0x903
+12-08 00:02:27.568   647   749 W ResourceManagerServiceUtils: Ignoring request to add new resource entry with value <= 0
+12-08 00:02:27.571   603  1095 W android.hardware.media.c2-service-ffmpeg: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-08 00:02:27.571  7511  7519 W codecbench: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-08 00:02:27.572   603  7524 D SimpleC2Component: Using output block pool with poolID 78 => got 78 - 0
+12-08 00:02:27.578   603  7524 D HWACCEL : ffmpeg_hwaccel_init: 0xb400f156bd459380 [mpeg2video], hw device = v4l2request
+12-08 00:02:27.578   603  7524 D C2FFMPEGVideoDecodeComponent: openDecoder: opening ffmpeg decoder(mpeg2video): threads = 1, hw = yes, zero-copy = yes
+12-08 00:02:27.578   603  7524 D C2FFMPEGVideoDecodeComponent: openDecoder: open ffmpeg video decoder(mpeg2video) profile((null)) success, caps = 00002023
+12-08 00:02:27.575   603   603 I g.mpeg2.decoder: type=1400 audit(0.0:1484): avc:  denied  { read } for  name="uevent" dev="sysfs" ino=10414 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+12-08 00:02:27.575   603   603 I g.mpeg2.decoder: type=1400 audit(0.0:1485): avc:  denied  { open } for  path="/sys/devices/virtual/block/loop6/uevent" dev="sysfs" ino=10414 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+12-08 00:02:27.636   603  7524 I FFMPEG  : [AVHWFramesContext @ 0xb400f156bd419200] Using V4L2 media driver cedrus (6.18.38) for MG2S
+12-08 00:02:27.575   603   603 I g.mpeg2.decoder: type=1400 audit(0.0:1486): avc:  denied  { getattr } for  path="/sys/devices/virtual/block/loop6/uevent" dev="sysfs" ino=10414 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+12-08 00:02:27.728   560  7526 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:27.728   560  7526 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:27.730   560  7527 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:27.730   560  7527 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:27.732  2358  2719 E cast_shell: [1208/000227.731998:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:27.732  2358  2719 I cast_shell: [1208/000227.732180:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:27.732  2358  2899 I cast_shell: [1208/000227.732341:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:27.736   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:27.736   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:27.736   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:27.736   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:27.736   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:27.736   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:27.736   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:27.736   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:27.736   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:27.736   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:27.739   603  7524 I C2FFMPEGVideoDecodeComponent: zero-copy: decoding into 1920x1088 NV12 blocks (pitch 1920, chroma at 2088960, 3133440 bytes)
+12-08 00:02:27.740   603  7524 I FFMPEG  : [AVHWFramesContext @ 0xb400f156bd419200] Decoding into external buffers (DMABUF): 1920x1088, pitch 1920, 3133440 bytes
+12-08 00:02:27.741   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:27.741   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:27.741   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:27.741   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:27.741   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:27.741   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:27.741   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:27.741   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:27.741   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:27.741   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:27.745   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:27.745   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:27.745   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:27.745   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:27.745   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:27.745   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:27.745   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:27.745   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:27.745   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:27.745   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:27.747   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:27.747   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:27.747   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:27.747   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:27.747   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:27.747   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:27.747   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:27.747   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:27.747   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:27.747   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:27.763   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:27.763   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:27.763   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:27.731  7511  7511 I binder:7511_2: type=1400 audit(0.0:1487): avc:  denied  { read write } for  path=2F6D656D66643A6772616C6C6F635F7368617265645F6D656D6F7279202864656C6574656429 dev="tmpfs" ino=3540 scontext=u:r:mediacodec:s0 tcontext=u:object_r:hal_graphics_allocator_default_tmpfs:s0 tclass=file permissive=1
+12-08 00:02:27.776   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.776   603  7524 I C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy output (1920 x 1080 in a 1920 x 1088 block)
+12-08 00:02:27.777  7511  7520 D CCodecConfig: c2 config diff is   c2::u32 raw.crop.height = 1080
+12-08 00:02:27.777  7511  7520 D CCodecConfig:   c2::u32 raw.crop.left = 0
+12-08 00:02:27.777  7511  7520 D CCodecConfig:   c2::u32 raw.crop.top = 0
+12-08 00:02:27.777  7511  7520 D CCodecConfig:   c2::u32 raw.crop.width = 1920
+12-08 00:02:27.731   384   384 I auditd  : Decoded path for audit(0.0:1487): /memfd:gralloc_shared_memory (deleted)
+12-08 00:02:27.792   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.821   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.731   603   603 I g.mpeg2.decoder: type=1400 audit(0.0:1488): avc:  denied  { map } for  path=2F6D656D66643A6772616C6C6F635F7368617265645F6D656D6F7279202864656C6574656429 dev="tmpfs" ino=3540 scontext=u:r:mediacodec:s0 tcontext=u:object_r:hal_graphics_allocator_default_tmpfs:s0 tclass=file permissive=1
+12-08 00:02:27.827   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.833   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.835   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:27.835   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:27.835   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:27.835   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:27.835   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:27.835   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:27.835   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:27.835   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:27.835   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:27.835   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:27.731   384   384 I auditd  : Decoded path for audit(0.0:1488): /memfd:gralloc_shared_memory (deleted)
+12-08 00:02:27.841   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.847   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.865   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.885   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.904   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.923   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.942   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:27.942   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:27.942   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:27.942   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.961   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.980   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:27.998   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.018   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.037   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.056   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.074   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.093   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.112   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.131   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.150   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.170   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:28.170   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:28.170   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:28.170   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.193   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.222   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.242   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.262   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.283   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.303   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.323   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.343   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.363   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.384   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.404   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.424   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:28.424   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:28.424   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:28.424   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.445   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.465   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.484   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.505   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.525   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.545   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.565   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.585   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.606   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.626   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.647   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.667   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:28.667   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:28.667   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:28.667   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.687   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.705   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.725   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.742   560  7533 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:28.743   560  7533 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:28.745   560  7534 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:28.745   560  7534 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:28.749  2358  2719 E cast_shell: [1208/000228.749696:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:28.749  2358  2719 I cast_shell: [1208/000228.749839:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:28.750  2358  2899 I cast_shell: [1208/000228.750082:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:28.752   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.772   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.790   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.809   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.829   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.848   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.869   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.888   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.907   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:28.907   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:28.907   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:28.907   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.927   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.946   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.966   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:28.985   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.003   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.022   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.041   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.060   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.078   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.097   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.118   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.151   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:29.151   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:29.151   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:29.151   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.170   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.190   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.210   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.230   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.250   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.272   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.303   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.323   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.343   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.354  2358  2918 W MediaDrm-JNI: Cannot get virtualdevice_native service
+12-08 00:02:29.355  2936  3023 I WVCdm   : [cdm_engine.cpp(115):OpenSession] Opening session
+12-08 00:02:29.355  2936  3023 D WVCdm   : [crypto_session.cpp(805):Open] Opening crypto session: requested_security_level = Default
+12-08 00:02:29.351  2936  2936 I HwBinder:2936_2: type=1400 audit(0.0:1489): avc:  denied  { search } for  name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+12-08 00:02:29.365   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.351  2936  2936 I HwBinder:2936_2: type=1400 audit(0.0:1490): avc:  denied  { search } for  name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+12-08 00:02:29.376  2936  3023 I WVCdm   : [file_utils.cpp(40):Exists] stat failed: ENOENT
+12-08 00:02:29.376  2936  3023 I WVCdm   : [cdm_engine.cpp(194):OpenSession] New session ID: sid19
+12-08 00:02:29.376  2936  3023 I WVCdm   : [cdm_engine.cpp(925):QueryOemCryptoSessionId] Querying OEMCrypto Session ID: session_id = sid19
+12-08 00:02:29.378  2936  3023 I WVCdm   : [cdm_engine.cpp(827):QuerySessionStatus] Querying session status: session_id = sid19
+12-08 00:02:29.380  2936  2936 I WVCdm   : [cdm_engine.cpp(240):CloseSession] Closing session: session_id = sid19
+12-08 00:02:29.382  2936  3023 I WVCdm   : [cdm_engine.cpp(966):GetProvisioningRequest] Getting provisioning request
+12-08 00:02:29.382  2936  3023 D WVCdm   : [crypto_session.cpp(805):Open] Opening crypto session: requested_security_level = Default
+12-08 00:02:29.386   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.409   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:29.409   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:29.409   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:29.409   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.429   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.449   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.351  2936  2936 I HwBinder:2936_2: type=1400 audit(0.0:1491): avc:  denied  { search } for  name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+12-08 00:02:29.469   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.351  2936  2936 I HwBinder:2936_2: type=1400 audit(0.0:1492): avc:  denied  { search } for  name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+12-08 00:02:29.490   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.511   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.351  2936  2936 I HwBinder:2936_2: type=1400 audit(0.0:1493): avc:  denied  { search } for  name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+12-08 00:02:29.531   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.351  2936  2936 I HwBinder:2936_2: type=1400 audit(0.0:1494): avc:  denied  { search } for  name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+12-08 00:02:29.552   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.572   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.351  2936  2936 I HwBinder:2936_2: type=1400 audit(0.0:1495): avc:  denied  { search } for  name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+12-08 00:02:29.593   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.602  2358  2918 D cast_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:321] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CvgYEgThKMukGhMIARIPY2FzdC5nb29nbGUuY29tKrgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-acagBbFnBXClJudJTinC3nU0aNXwBDOTcgYTneu1HzzcfqAJqkHsiVwv6kVsrbK3Knufx-GxUH4lvRVahBxKiWbbTWaRoEeVuWg7mrEhhhN4LQ5vDRT3yRpf8WctH9-dGmmbjHLwavGX406bOfwz6KyY0Em0rzfU9nNTwUalsMGM1CoGhIQFV8sZxcjZMoxhpuzCybJ-cVoPKS_II6gKqmacAFujv5uk8O2t7MT7IV-T8EKFA3aaaPqHb9odCN20d7wUEP9AEKIM_zhzLruUmJ3HO3OY3cow-_9jwknKMTVTeMr1_GqppnYSkFS0wPzGwsQxOLBjyilD5o0TIYdFnNFG8hER1DgECIMYy2PwLs9SQNnu7dCzvStXkfrL5Cz1T96_52NYHr3d0ojpIjsIxohp3BHwMNVHCqOsA0xuAXqAgAJp4JRgvL8GnXz2P1ndT-GWbKJKjC_5ka6VypRjzL7xVARXrY03c79nqeIM7__DgjPs9FjVMQLdDodO2UB_OWS-5rs695lhr3dNn99uOUxTTL-mD2W31huQU322Y1nqtxfy9njc1elnx3rcxAsoPi-0F9rN8-g45aB5GmN0egeNqJuj7_QHvYasniPuSQskAvVycWSZdeTxdf47m1kt1D-LRgegQ-9cfHH5MO9rZ5QjV8ybouIVaDg0ZX_OCIyS01kqq00daB8d6wEy6sjJfAJWHkLCZIFU_-6tsICUsO0NESqNxkgBnaYlegaHx3Lk94EFBH9Wf6Nn9xDM3MdprybA8PJudRMbLD8ceC5wYhysD-zvF03S6677HYk2h84dFWC6fuayD_97rTkIcQvf8Ujr6XWon92BJ-8adffnwKXus8o2ehL8HQaA_O05oCaahSYpSWWodiBQOHTsbxWawS8rxVV9wucNKdjgEluxkQmPxUawPwsmEyz-tFemfgI7yAM0iUfGEw2PugSnaUyjJBk9ce5CogmLdPnPzgAUREQc-15UgyfMQKIsfmW6m5VvOfo_P-u2-Xas43f5oTYDTvwDlDSHjpg8rC5uQ_YPuD8BfEr2Z5FzAu05_U9Cjbkm7GHfqf6j5GzqzLv7vKl5TfyIieVITQKW1UauhCwlDhyce3Uemm9WJtP9TeUl-ZpUvikfZLK-K8N3tfB_DeEWDDHsF5ViESrxueWcfe68hT0maNv0My22ANSq8vjcspwR29tmuQNgVDjxnGyoKx_UZMj4IJs11Pc_XWdgAPnGWTTSsDyK1giw72PuEBpLpFQmt47hYvUimuZICX9-PhhMVg-QKVGgPLJrdfTl-Vgiqb8mKC1BTd2zc7CYZPboNI5Ip5xsewTX4OtRD61rd5RdvQU98CY_uZF14NCkXANTiAr-JRrF7zRW2W6dZmDXBKlAq6T_RKXgBU174Xd59Wy7YfEWRz7jEnp0phpx57m5_u-5r-aYMmEU2mom5b6G15cbH7d2H3Jn8aIBp2Dvxbett-gct_17C-bIOahlXHx5N5Ml0AZM8c3rxL_gx5_P6UhODHB_a6Qjbojz4uuR_v3H6an-MsC78M_XFYWFNj5JqzK_Swsdi-jb0jRtE5tPiTVfJSXkyZN6HqBa73r0eGPvEvSg6XPBTLVoJbkxZWeakZ1mOeYb1Kh8KmdJcqTl_BHKJtXIvyanHRT6xUa3HagJWwPZPyBCctVbMcRlmKvahLnt0RuJOjJZWVH55DQnwnJM9FoMKmTj4kX4sRqlnKkkO3tsdQoZCwZaB0huYb5ghDJPpFs0YwppmRAQffy7qN9HmFkRbJQwY2amvX7ua9CDIABfwH6Md3bbraqsIgIGsdq64sOF0HFn9PGG-oLf4AXvICJdr4WQIergOh0yWVq4iSmqPku5UTu_nADjPpnSa1qnKJjkYJmRR37OcwWtkIA7dXURBXXLqVS1IGXi-vwthOOFCEbbg8sD1jnB3xHCHPhcKkdojJBIqwDmTy8eHrgoYEH1XXsFjNAZb4jhOWn3dkTylmVwlQ8CkD6tj2LDBAI5-oYz3oC8yJdCWP73ZsyXE-KgP0Ta69ov68GjP9KeJKZxjMnXxkUBFteRtJcLEgqlS_Ekpis7RQ_xrGC-miOpV47qO9_UzihcWljW3Eok_T6pgYAt6XvZnFz451FzNsGiZxnHb-stD63y48C25V5PwkuSd-7bU6Jy3U0upCf9qbadMlDgaB8NDBbJE7vW06c08JdFOw6TvuunI4Ihv_yXsZBq6nmWmn7nQiYQTCOTnaFvLbmAYONeAfv4znC-3uzrRYFqrZ6DLsMsXfAWWIZL2uVWqhPG85SLb7MI9YbR6KfzSppcaDaoKt3Vjo0UYekqs6QVpzQfRFrVVBO-_ycpwhiZFAADiS89X_aNyxUKoyBhRlqioRvWnf4jNLSuXlH-CsXr6I6NkgAmJEf-afCBm18Z7J3cOeJKQGWBIXfc4HRETuLcV19mhYhaceTao9QwHkJxhtqkTiCcmNmvnfTnIkPMisKcDaXYGJhGRW6Gg8wly1-kLutseHVGY_kDdxclBEdLDAAN3KK3_Fa5ZTHiQKyiB9y88R5rmjXMRDBAl9cUhVwwFqKzjKm3okUCX8BLzS9Ixg5QyfMojt67ll5C8CRJt4ZITO2erXtSYstri6wKJEWVNmBuPJEE2uvP-cixF3JmCwQd-AxLR7vh7jNa_04jHUyqYmY-oeCrQvHt5Wtwf4EsUlQY3c9sBqIOotq603X4cSrPRd0XP6ts7y1TuTnErRefNqLV9O1s0W5nFj0C2C5BbWRunoWMDrSqT3LbIOQJ2jHhwOQK6s_Z5H-AdkHI2KLN-C09QvQckq4qtANXL7vXDF9SX50Z0ZGoNeVOJfkDxVUxpoXCyG4--_ixoLjlxpC66R-eW1IU39PT88HdtJWpB6VA8LpxMfZeG4GN4_8mPpmTorxKLvDFNiDxiq3GGUQaF7JPjqdBNyR-7fCE1ssybTrCFleEuZkXIaYPnTOhRpenh183IQIzV3WtQW74pfXhDKOLv_EDh1khk9szvaBFKu10XXxdKRLPc9nNCFYQr3H4xMCBspYFapnW3O_hPWm7OSzSAi5IkrRZR3PPNI2nZVaeAV7YPnzr8wGybCV_P7ZDcTBKyG5mLXVemjfAB7uQQZ9vKRTasHB8wJD2l34oL3vHIamYWnuvKkA2PLEYB9q9KvO65ZWeHcl3ITc5-Xhg3WlwJwH7PzBF2G4VloH-bpZXvfod2jtVLQiHxZCcfQU5UBl0TwYd3xVCUNeeLyumk1LmLLM_9zfyMm4mfMC7Mt0O25McZ3mh-WklN-Y4zAZBoBXY2ijTKn3uvrlp45MIAHdykTjKCVDUUqqkilaMBDFNABTQOhYY7u274jO5TIIxWHjvLtO-BbqXNMGZytvv4yQ8fMu-AOUraF8ZaCjUerx10pMq4bp7rvpcSjqJJQs_3Rnr9cSCVzYiVyJsoqTtuZh8VZjSHeWOQMsyY826JXeBC9-IJDc7DYCSree2ZEkWBfLuOfe2hXo6DAqkvbx5ILrLh0HDThECJ9ktHU6rqrGq7M1ff3OIYNIm0QScp87D_TF01Z7lY41k4qUi0qRaUIytwOJQNowatXudIsjNiXI85QScX16KfQJJey8QaIaVw2FhcRlDnDzHM7Md2IG-b-TsedhdeRzhA6bvO4hUtoPYE2nHegs4Ln9egA0ukTVcXILzN6ymfhzREFyxsiX4dM-N0TT0j0ei-N7jDmLogeDH4wPwNZTHkerbi-emXR-F5_EeWnAZV2x02jsUSIQxlwt
+12-08 00:02:29.351  2936  2936 I HwBinder:2936_2: type=1400 audit(0.0:1496): avc:  denied  { search } for  name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+12-08 00:02:29.606   560  7539 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:29.606   560  7539 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:29.607  2358  2918 E cast_ClientAuthCredsWidevine: postRequest: Connection to server failed: 
+12-08 00:02:29.607  2358  2918 W cast_ClientAuthCredsWidevine: DRM request failed (attempt #0), retry after 100 ms
+12-08 00:02:29.613   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.351  2936  2936 I HwBinder:2936_2: type=1400 audit(0.0:1497): avc:  denied  { search } for  name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+12-08 00:02:29.633   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.654   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:29.654   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:29.654   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:29.654   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.675   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.694   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.708  2358  2918 D cast_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:321] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CvgYEgThKMukGhMIARIPY2FzdC5nb29nbGUuY29tKrgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-acagBbFnBXClJudJTinC3nU0aNXwBDOTcgYTneu1HzzcfqAJqkHsiVwv6kVsrbK3Knufx-GxUH4lvRVahBxKiWbbTWaRoEeVuWg7mrEhhhN4LQ5vDRT3yRpf8WctH9-dGmmbjHLwavGX406bOfwz6KyY0Em0rzfU9nNTwUalsMGM1CoGhIQFV8sZxcjZMoxhpuzCybJ-cVoPKS_II6gKqmacAFujv5uk8O2t7MT7IV-T8EKFA3aaaPqHb9odCN20d7wUEP9AEKIM_zhzLruUmJ3HO3OY3cow-_9jwknKMTVTeMr1_GqppnYSkFS0wPzGwsQxOLBjyilD5o0TIYdFnNFG8hER1DgECIMYy2PwLs9SQNnu7dCzvStXkfrL5Cz1T96_52NYHr3d0ojpIjsIxohp3BHwMNVHCqOsA0xuAXqAgAJp4JRgvL8GnXz2P1ndT-GWbKJKjC_5ka6VypRjzL7xVARXrY03c79nqeIM7__DgjPs9FjVMQLdDodO2UB_OWS-5rs695lhr3dNn99uOUxTTL-mD2W31huQU322Y1nqtxfy9njc1elnx3rcxAsoPi-0F9rN8-g45aB5GmN0egeNqJuj7_QHvYasniPuSQskAvVycWSZdeTxdf47m1kt1D-LRgegQ-9cfHH5MO9rZ5QjV8ybouIVaDg0ZX_OCIyS01kqq00daB8d6wEy6sjJfAJWHkLCZIFU_-6tsICUsO0NESqNxkgBnaYlegaHx3Lk94EFBH9Wf6Nn9xDM3MdprybA8PJudRMbLD8ceC5wYhysD-zvF03S6677HYk2h84dFWC6fuayD_97rTkIcQvf8Ujr6XWon92BJ-8adffnwKXus8o2ehL8HQaA_O05oCaahSYpSWWodiBQOHTsbxWawS8rxVV9wucNKdjgEluxkQmPxUawPwsmEyz-tFemfgI7yAM0iUfGEw2PugSnaUyjJBk9ce5CogmLdPnPzgAUREQc-15UgyfMQKIsfmW6m5VvOfo_P-u2-Xas43f5oTYDTvwDlDSHjpg8rC5uQ_YPuD8BfEr2Z5FzAu05_U9Cjbkm7GHfqf6j5GzqzLv7vKl5TfyIieVITQKW1UauhCwlDhyce3Uemm9WJtP9TeUl-ZpUvikfZLK-K8N3tfB_DeEWDDHsF5ViESrxueWcfe68hT0maNv0My22ANSq8vjcspwR29tmuQNgVDjxnGyoKx_UZMj4IJs11Pc_XWdgAPnGWTTSsDyK1giw72PuEBpLpFQmt47hYvUimuZICX9-PhhMVg-QKVGgPLJrdfTl-Vgiqb8mKC1BTd2zc7CYZPboNI5Ip5xsewTX4OtRD61rd5RdvQU98CY_uZF14NCkXANTiAr-JRrF7zRW2W6dZmDXBKlAq6T_RKXgBU174Xd59Wy7YfEWRz7jEnp0phpx57m5_u-5r-aYMmEU2mom5b6G15cbH7d2H3Jn8aIBp2Dvxbett-gct_17C-bIOahlXHx5N5Ml0AZM8c3rxL_gx5_P6UhODHB_a6Qjbojz4uuR_v3H6an-MsC78M_XFYWFNj5JqzK_Swsdi-jb0jRtE5tPiTVfJSXkyZN6HqBa73r0eGPvEvSg6XPBTLVoJbkxZWeakZ1mOeYb1Kh8KmdJcqTl_BHKJtXIvyanHRT6xUa3HagJWwPZPyBCctVbMcRlmKvahLnt0RuJOjJZWVH55DQnwnJM9FoMKmTj4kX4sRqlnKkkO3tsdQoZCwZaB0huYb5ghDJPpFs0YwppmRAQffy7qN9HmFkRbJQwY2amvX7ua9CDIABfwH6Md3bbraqsIgIGsdq64sOF0HFn9PGG-oLf4AXvICJdr4WQIergOh0yWVq4iSmqPku5UTu_nADjPpnSa1qnKJjkYJmRR37OcwWtkIA7dXURBXXLqVS1IGXi-vwthOOFCEbbg8sD1jnB3xHCHPhcKkdojJBIqwDmTy8eHrgoYEH1XXsFjNAZb4jhOWn3dkTylmVwlQ8CkD6tj2LDBAI5-oYz3oC8yJdCWP73ZsyXE-KgP0Ta69ov68GjP9KeJKZxjMnXxkUBFteRtJcLEgqlS_Ekpis7RQ_xrGC-miOpV47qO9_UzihcWljW3Eok_T6pgYAt6XvZnFz451FzNsGiZxnHb-stD63y48C25V5PwkuSd-7bU6Jy3U0upCf9qbadMlDgaB8NDBbJE7vW06c08JdFOw6TvuunI4Ihv_yXsZBq6nmWmn7nQiYQTCOTnaFvLbmAYONeAfv4znC-3uzrRYFqrZ6DLsMsXfAWWIZL2uVWqhPG85SLb7MI9YbR6KfzSppcaDaoKt3Vjo0UYekqs6QVpzQfRFrVVBO-_ycpwhiZFAADiS89X_aNyxUKoyBhRlqioRvWnf4jNLSuXlH-CsXr6I6NkgAmJEf-afCBm18Z7J3cOeJKQGWBIXfc4HRETuLcV19mhYhaceTao9QwHkJxhtqkTiCcmNmvnfTnIkPMisKcDaXYGJhGRW6Gg8wly1-kLutseHVGY_kDdxclBEdLDAAN3KK3_Fa5ZTHiQKyiB9y88R5rmjXMRDBAl9cUhVwwFqKzjKm3okUCX8BLzS9Ixg5QyfMojt67ll5C8CRJt4ZITO2erXtSYstri6wKJEWVNmBuPJEE2uvP-cixF3JmCwQd-AxLR7vh7jNa_04jHUyqYmY-oeCrQvHt5Wtwf4EsUlQY3c9sBqIOotq603X4cSrPRd0XP6ts7y1TuTnErRefNqLV9O1s0W5nFj0C2C5BbWRunoWMDrSqT3LbIOQJ2jHhwOQK6s_Z5H-AdkHI2KLN-C09QvQckq4qtANXL7vXDF9SX50Z0ZGoNeVOJfkDxVUxpoXCyG4--_ixoLjlxpC66R-eW1IU39PT88HdtJWpB6VA8LpxMfZeG4GN4_8mPpmTorxKLvDFNiDxiq3GGUQaF7JPjqdBNyR-7fCE1ssybTrCFleEuZkXIaYPnTOhRpenh183IQIzV3WtQW74pfXhDKOLv_EDh1khk9szvaBFKu10XXxdKRLPc9nNCFYQr3H4xMCBspYFapnW3O_hPWm7OSzSAi5IkrRZR3PPNI2nZVaeAV7YPnzr8wGybCV_P7ZDcTBKyG5mLXVemjfAB7uQQZ9vKRTasHB8wJD2l34oL3vHIamYWnuvKkA2PLEYB9q9KvO65ZWeHcl3ITc5-Xhg3WlwJwH7PzBF2G4VloH-bpZXvfod2jtVLQiHxZCcfQU5UBl0TwYd3xVCUNeeLyumk1LmLLM_9zfyMm4mfMC7Mt0O25McZ3mh-WklN-Y4zAZBoBXY2ijTKn3uvrlp45MIAHdykTjKCVDUUqqkilaMBDFNABTQOhYY7u274jO5TIIxWHjvLtO-BbqXNMGZytvv4yQ8fMu-AOUraF8ZaCjUerx10pMq4bp7rvpcSjqJJQs_3Rnr9cSCVzYiVyJsoqTtuZh8VZjSHeWOQMsyY826JXeBC9-IJDc7DYCSree2ZEkWBfLuOfe2hXo6DAqkvbx5ILrLh0HDThECJ9ktHU6rqrGq7M1ff3OIYNIm0QScp87D_TF01Z7lY41k4qUi0qRaUIytwOJQNowatXudIsjNiXI85QScX16KfQJJey8QaIaVw2FhcRlDnDzHM7Md2IG-b-TsedhdeRzhA6bvO4hUtoPYE2nHegs4Ln9egA0ukTVcXILzN6ymfhzREFyxsiX4dM-N0TT0j0ei-N7jDmLogeDH4wPwNZTHkerbi-emXR-F5_EeWnAZV2x02jsUSIQxlwt
+12-08 00:02:29.710  2358  2918 E cast_ClientAuthCredsWidevine: postRequest: Connection to server failed: 
+12-08 00:02:29.710  2358  2918 W cast_ClientAuthCredsWidevine: DRM request failed (attempt #1), retry after 200 ms
+12-08 00:02:29.713   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.731   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.750   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.755   560  7540 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:29.756   560  7540 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:29.757   560  7541 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:29.758   560  7541 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:29.759  2358  2719 E cast_shell: [1208/000229.759546:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:29.759  2358  2719 I cast_shell: [1208/000229.759722:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:29.759  2358  2899 I cast_shell: [1208/000229.759883:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:29.769   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.788   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.807   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.825   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.844   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.863   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.882   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:29.882   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:29.882   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:29.882   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.901   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.911  2358  2918 D cast_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:321] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CvgYEgThKMukGhMIARIPY2FzdC5nb29nbGUuY29tKrgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-acagBbFnBXClJudJTinC3nU0aNXwBDOTcgYTneu1HzzcfqAJqkHsiVwv6kVsrbK3Knufx-GxUH4lvRVahBxKiWbbTWaRoEeVuWg7mrEhhhN4LQ5vDRT3yRpf8WctH9-dGmmbjHLwavGX406bOfwz6KyY0Em0rzfU9nNTwUalsMGM1CoGhIQFV8sZxcjZMoxhpuzCybJ-cVoPKS_II6gKqmacAFujv5uk8O2t7MT7IV-T8EKFA3aaaPqHb9odCN20d7wUEP9AEKIM_zhzLruUmJ3HO3OY3cow-_9jwknKMTVTeMr1_GqppnYSkFS0wPzGwsQxOLBjyilD5o0TIYdFnNFG8hER1DgECIMYy2PwLs9SQNnu7dCzvStXkfrL5Cz1T96_52NYHr3d0ojpIjsIxohp3BHwMNVHCqOsA0xuAXqAgAJp4JRgvL8GnXz2P1ndT-GWbKJKjC_5ka6VypRjzL7xVARXrY03c79nqeIM7__DgjPs9FjVMQLdDodO2UB_OWS-5rs695lhr3dNn99uOUxTTL-mD2W31huQU322Y1nqtxfy9njc1elnx3rcxAsoPi-0F9rN8-g45aB5GmN0egeNqJuj7_QHvYasniPuSQskAvVycWSZdeTxdf47m1kt1D-LRgegQ-9cfHH5MO9rZ5QjV8ybouIVaDg0ZX_OCIyS01kqq00daB8d6wEy6sjJfAJWHkLCZIFU_-6tsICUsO0NESqNxkgBnaYlegaHx3Lk94EFBH9Wf6Nn9xDM3MdprybA8PJudRMbLD8ceC5wYhysD-zvF03S6677HYk2h84dFWC6fuayD_97rTkIcQvf8Ujr6XWon92BJ-8adffnwKXus8o2ehL8HQaA_O05oCaahSYpSWWodiBQOHTsbxWawS8rxVV9wucNKdjgEluxkQmPxUawPwsmEyz-tFemfgI7yAM0iUfGEw2PugSnaUyjJBk9ce5CogmLdPnPzgAUREQc-15UgyfMQKIsfmW6m5VvOfo_P-u2-Xas43f5oTYDTvwDlDSHjpg8rC5uQ_YPuD8BfEr2Z5FzAu05_U9Cjbkm7GHfqf6j5GzqzLv7vKl5TfyIieVITQKW1UauhCwlDhyce3Uemm9WJtP9TeUl-ZpUvikfZLK-K8N3tfB_DeEWDDHsF5ViESrxueWcfe68hT0maNv0My22ANSq8vjcspwR29tmuQNgVDjxnGyoKx_UZMj4IJs11Pc_XWdgAPnGWTTSsDyK1giw72PuEBpLpFQmt47hYvUimuZICX9-PhhMVg-QKVGgPLJrdfTl-Vgiqb8mKC1BTd2zc7CYZPboNI5Ip5xsewTX4OtRD61rd5RdvQU98CY_uZF14NCkXANTiAr-JRrF7zRW2W6dZmDXBKlAq6T_RKXgBU174Xd59Wy7YfEWRz7jEnp0phpx57m5_u-5r-aYMmEU2mom5b6G15cbH7d2H3Jn8aIBp2Dvxbett-gct_17C-bIOahlXHx5N5Ml0AZM8c3rxL_gx5_P6UhODHB_a6Qjbojz4uuR_v3H6an-MsC78M_XFYWFNj5JqzK_Swsdi-jb0jRtE5tPiTVfJSXkyZN6HqBa73r0eGPvEvSg6XPBTLVoJbkxZWeakZ1mOeYb1Kh8KmdJcqTl_BHKJtXIvyanHRT6xUa3HagJWwPZPyBCctVbMcRlmKvahLnt0RuJOjJZWVH55DQnwnJM9FoMKmTj4kX4sRqlnKkkO3tsdQoZCwZaB0huYb5ghDJPpFs0YwppmRAQffy7qN9HmFkRbJQwY2amvX7ua9CDIABfwH6Md3bbraqsIgIGsdq64sOF0HFn9PGG-oLf4AXvICJdr4WQIergOh0yWVq4iSmqPku5UTu_nADjPpnSa1qnKJjkYJmRR37OcwWtkIA7dXURBXXLqVS1IGXi-vwthOOFCEbbg8sD1jnB3xHCHPhcKkdojJBIqwDmTy8eHrgoYEH1XXsFjNAZb4jhOWn3dkTylmVwlQ8CkD6tj2LDBAI5-oYz3oC8yJdCWP73ZsyXE-KgP0Ta69ov68GjP9KeJKZxjMnXxkUBFteRtJcLEgqlS_Ekpis7RQ_xrGC-miOpV47qO9_UzihcWljW3Eok_T6pgYAt6XvZnFz451FzNsGiZxnHb-stD63y48C25V5PwkuSd-7bU6Jy3U0upCf9qbadMlDgaB8NDBbJE7vW06c08JdFOw6TvuunI4Ihv_yXsZBq6nmWmn7nQiYQTCOTnaFvLbmAYONeAfv4znC-3uzrRYFqrZ6DLsMsXfAWWIZL2uVWqhPG85SLb7MI9YbR6KfzSppcaDaoKt3Vjo0UYekqs6QVpzQfRFrVVBO-_ycpwhiZFAADiS89X_aNyxUKoyBhRlqioRvWnf4jNLSuXlH-CsXr6I6NkgAmJEf-afCBm18Z7J3cOeJKQGWBIXfc4HRETuLcV19mhYhaceTao9QwHkJxhtqkTiCcmNmvnfTnIkPMisKcDaXYGJhGRW6Gg8wly1-kLutseHVGY_kDdxclBEdLDAAN3KK3_Fa5ZTHiQKyiB9y88R5rmjXMRDBAl9cUhVwwFqKzjKm3okUCX8BLzS9Ixg5QyfMojt67ll5C8CRJt4ZITO2erXtSYstri6wKJEWVNmBuPJEE2uvP-cixF3JmCwQd-AxLR7vh7jNa_04jHUyqYmY-oeCrQvHt5Wtwf4EsUlQY3c9sBqIOotq603X4cSrPRd0XP6ts7y1TuTnErRefNqLV9O1s0W5nFj0C2C5BbWRunoWMDrSqT3LbIOQJ2jHhwOQK6s_Z5H-AdkHI2KLN-C09QvQckq4qtANXL7vXDF9SX50Z0ZGoNeVOJfkDxVUxpoXCyG4--_ixoLjlxpC66R-eW1IU39PT88HdtJWpB6VA8LpxMfZeG4GN4_8mPpmTorxKLvDFNiDxiq3GGUQaF7JPjqdBNyR-7fCE1ssybTrCFleEuZkXIaYPnTOhRpenh183IQIzV3WtQW74pfXhDKOLv_EDh1khk9szvaBFKu10XXxdKRLPc9nNCFYQr3H4xMCBspYFapnW3O_hPWm7OSzSAi5IkrRZR3PPNI2nZVaeAV7YPnzr8wGybCV_P7ZDcTBKyG5mLXVemjfAB7uQQZ9vKRTasHB8wJD2l34oL3vHIamYWnuvKkA2PLEYB9q9KvO65ZWeHcl3ITc5-Xhg3WlwJwH7PzBF2G4VloH-bpZXvfod2jtVLQiHxZCcfQU5UBl0TwYd3xVCUNeeLyumk1LmLLM_9zfyMm4mfMC7Mt0O25McZ3mh-WklN-Y4zAZBoBXY2ijTKn3uvrlp45MIAHdykTjKCVDUUqqkilaMBDFNABTQOhYY7u274jO5TIIxWHjvLtO-BbqXNMGZytvv4yQ8fMu-AOUraF8ZaCjUerx10pMq4bp7rvpcSjqJJQs_3Rnr9cSCVzYiVyJsoqTtuZh8VZjSHeWOQMsyY826JXeBC9-IJDc7DYCSree2ZEkWBfLuOfe2hXo6DAqkvbx5ILrLh0HDThECJ9ktHU6rqrGq7M1ff3OIYNIm0QScp87D_TF01Z7lY41k4qUi0qRaUIytwOJQNowatXudIsjNiXI85QScX16KfQJJey8QaIaVw2FhcRlDnDzHM7Md2IG-b-TsedhdeRzhA6bvO4hUtoPYE2nHegs4Ln9egA0ukTVcXILzN6ymfhzREFyxsiX4dM-N0TT0j0ei-N7jDmLogeDH4wPwNZTHkerbi-emXR-F5_EeWnAZV2x02jsUSIQxlwt
+12-08 00:02:29.913  2358  2918 E cast_ClientAuthCredsWidevine: postRequest: Connection to server failed: 
+12-08 00:02:29.913  2358  2918 W cast_ClientAuthCredsWidevine: DRM request failed (attempt #2), retry after 400 ms
+12-08 00:02:29.920   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.938   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.956   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.976   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:29.994   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.013   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.032   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.051   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.070   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.088   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.107   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:30.107   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:30.107   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:30.107   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.126   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.145   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.164   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.183   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.202   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.222   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.242   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.262   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.282   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.303   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.314  2358  2918 D cast_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:321] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CvgYEgThKMukGhMIARIPY2FzdC5nb29nbGUuY29tKrgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-acagBbFnBXClJudJTinC3nU0aNXwBDOTcgYTneu1HzzcfqAJqkHsiVwv6kVsrbK3Knufx-GxUH4lvRVahBxKiWbbTWaRoEeVuWg7mrEhhhN4LQ5vDRT3yRpf8WctH9-dGmmbjHLwavGX406bOfwz6KyY0Em0rzfU9nNTwUalsMGM1CoGhIQFV8sZxcjZMoxhpuzCybJ-cVoPKS_II6gKqmacAFujv5uk8O2t7MT7IV-T8EKFA3aaaPqHb9odCN20d7wUEP9AEKIM_zhzLruUmJ3HO3OY3cow-_9jwknKMTVTeMr1_GqppnYSkFS0wPzGwsQxOLBjyilD5o0TIYdFnNFG8hER1DgECIMYy2PwLs9SQNnu7dCzvStXkfrL5Cz1T96_52NYHr3d0ojpIjsIxohp3BHwMNVHCqOsA0xuAXqAgAJp4JRgvL8GnXz2P1ndT-GWbKJKjC_5ka6VypRjzL7xVARXrY03c79nqeIM7__DgjPs9FjVMQLdDodO2UB_OWS-5rs695lhr3dNn99uOUxTTL-mD2W31huQU322Y1nqtxfy9njc1elnx3rcxAsoPi-0F9rN8-g45aB5GmN0egeNqJuj7_QHvYasniPuSQskAvVycWSZdeTxdf47m1kt1D-LRgegQ-9cfHH5MO9rZ5QjV8ybouIVaDg0ZX_OCIyS01kqq00daB8d6wEy6sjJfAJWHkLCZIFU_-6tsICUsO0NESqNxkgBnaYlegaHx3Lk94EFBH9Wf6Nn9xDM3MdprybA8PJudRMbLD8ceC5wYhysD-zvF03S6677HYk2h84dFWC6fuayD_97rTkIcQvf8Ujr6XWon92BJ-8adffnwKXus8o2ehL8HQaA_O05oCaahSYpSWWodiBQOHTsbxWawS8rxVV9wucNKdjgEluxkQmPxUawPwsmEyz-tFemfgI7yAM0iUfGEw2PugSnaUyjJBk9ce5CogmLdPnPzgAUREQc-15UgyfMQKIsfmW6m5VvOfo_P-u2-Xas43f5oTYDTvwDlDSHjpg8rC5uQ_YPuD8BfEr2Z5FzAu05_U9Cjbkm7GHfqf6j5GzqzLv7vKl5TfyIieVITQKW1UauhCwlDhyce3Uemm9WJtP9TeUl-ZpUvikfZLK-K8N3tfB_DeEWDDHsF5ViESrxueWcfe68hT0maNv0My22ANSq8vjcspwR29tmuQNgVDjxnGyoKx_UZMj4IJs11Pc_XWdgAPnGWTTSsDyK1giw72PuEBpLpFQmt47hYvUimuZICX9-PhhMVg-QKVGgPLJrdfTl-Vgiqb8mKC1BTd2zc7CYZPboNI5Ip5xsewTX4OtRD61rd5RdvQU98CY_uZF14NCkXANTiAr-JRrF7zRW2W6dZmDXBKlAq6T_RKXgBU174Xd59Wy7YfEWRz7jEnp0phpx57m5_u-5r-aYMmEU2mom5b6G15cbH7d2H3Jn8aIBp2Dvxbett-gct_17C-bIOahlXHx5N5Ml0AZM8c3rxL_gx5_P6UhODHB_a6Qjbojz4uuR_v3H6an-MsC78M_XFYWFNj5JqzK_Swsdi-jb0jRtE5tPiTVfJSXkyZN6HqBa73r0eGPvEvSg6XPBTLVoJbkxZWeakZ1mOeYb1Kh8KmdJcqTl_BHKJtXIvyanHRT6xUa3HagJWwPZPyBCctVbMcRlmKvahLnt0RuJOjJZWVH55DQnwnJM9FoMKmTj4kX4sRqlnKkkO3tsdQoZCwZaB0huYb5ghDJPpFs0YwppmRAQffy7qN9HmFkRbJQwY2amvX7ua9CDIABfwH6Md3bbraqsIgIGsdq64sOF0HFn9PGG-oLf4AXvICJdr4WQIergOh0yWVq4iSmqPku5UTu_nADjPpnSa1qnKJjkYJmRR37OcwWtkIA7dXURBXXLqVS1IGXi-vwthOOFCEbbg8sD1jnB3xHCHPhcKkdojJBIqwDmTy8eHrgoYEH1XXsFjNAZb4jhOWn3dkTylmVwlQ8CkD6tj2LDBAI5-oYz3oC8yJdCWP73ZsyXE-KgP0Ta69ov68GjP9KeJKZxjMnXxkUBFteRtJcLEgqlS_Ekpis7RQ_xrGC-miOpV47qO9_UzihcWljW3Eok_T6pgYAt6XvZnFz451FzNsGiZxnHb-stD63y48C25V5PwkuSd-7bU6Jy3U0upCf9qbadMlDgaB8NDBbJE7vW06c08JdFOw6TvuunI4Ihv_yXsZBq6nmWmn7nQiYQTCOTnaFvLbmAYONeAfv4znC-3uzrRYFqrZ6DLsMsXfAWWIZL2uVWqhPG85SLb7MI9YbR6KfzSppcaDaoKt3Vjo0UYekqs6QVpzQfRFrVVBO-_ycpwhiZFAADiS89X_aNyxUKoyBhRlqioRvWnf4jNLSuXlH-CsXr6I6NkgAmJEf-afCBm18Z7J3cOeJKQGWBIXfc4HRETuLcV19mhYhaceTao9QwHkJxhtqkTiCcmNmvnfTnIkPMisKcDaXYGJhGRW6Gg8wly1-kLutseHVGY_kDdxclBEdLDAAN3KK3_Fa5ZTHiQKyiB9y88R5rmjXMRDBAl9cUhVwwFqKzjKm3okUCX8BLzS9Ixg5QyfMojt67ll5C8CRJt4ZITO2erXtSYstri6wKJEWVNmBuPJEE2uvP-cixF3JmCwQd-AxLR7vh7jNa_04jHUyqYmY-oeCrQvHt5Wtwf4EsUlQY3c9sBqIOotq603X4cSrPRd0XP6ts7y1TuTnErRefNqLV9O1s0W5nFj0C2C5BbWRunoWMDrSqT3LbIOQJ2jHhwOQK6s_Z5H-AdkHI2KLN-C09QvQckq4qtANXL7vXDF9SX50Z0ZGoNeVOJfkDxVUxpoXCyG4--_ixoLjlxpC66R-eW1IU39PT88HdtJWpB6VA8LpxMfZeG4GN4_8mPpmTorxKLvDFNiDxiq3GGUQaF7JPjqdBNyR-7fCE1ssybTrCFleEuZkXIaYPnTOhRpenh183IQIzV3WtQW74pfXhDKOLv_EDh1khk9szvaBFKu10XXxdKRLPc9nNCFYQr3H4xMCBspYFapnW3O_hPWm7OSzSAi5IkrRZR3PPNI2nZVaeAV7YPnzr8wGybCV_P7ZDcTBKyG5mLXVemjfAB7uQQZ9vKRTasHB8wJD2l34oL3vHIamYWnuvKkA2PLEYB9q9KvO65ZWeHcl3ITc5-Xhg3WlwJwH7PzBF2G4VloH-bpZXvfod2jtVLQiHxZCcfQU5UBl0TwYd3xVCUNeeLyumk1LmLLM_9zfyMm4mfMC7Mt0O25McZ3mh-WklN-Y4zAZBoBXY2ijTKn3uvrlp45MIAHdykTjKCVDUUqqkilaMBDFNABTQOhYY7u274jO5TIIxWHjvLtO-BbqXNMGZytvv4yQ8fMu-AOUraF8ZaCjUerx10pMq4bp7rvpcSjqJJQs_3Rnr9cSCVzYiVyJsoqTtuZh8VZjSHeWOQMsyY826JXeBC9-IJDc7DYCSree2ZEkWBfLuOfe2hXo6DAqkvbx5ILrLh0HDThECJ9ktHU6rqrGq7M1ff3OIYNIm0QScp87D_TF01Z7lY41k4qUi0qRaUIytwOJQNowatXudIsjNiXI85QScX16KfQJJey8QaIaVw2FhcRlDnDzHM7Md2IG-b-TsedhdeRzhA6bvO4hUtoPYE2nHegs4Ln9egA0ukTVcXILzN6ymfhzREFyxsiX4dM-N0TT0j0ei-N7jDmLogeDH4wPwNZTHkerbi-emXR-F5_EeWnAZV2x02jsUSIQxlwt
+12-08 00:02:30.316  2358  2918 E cast_ClientAuthCredsWidevine: postRequest: Connection to server failed: 
+12-08 00:02:30.316  2358  2918 W cast_ClientAuthCredsWidevine: DRM request failed (attempt #3), retry after 800 ms
+12-08 00:02:30.322   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.342   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:30.342   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:30.342   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:30.342   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.362   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.382   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.402   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.422   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.442   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.462   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.482   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.501   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.522   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.542   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.561   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.581   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:30.581   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:30.581   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:30.581   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.601   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.621   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.641   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.661   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.681   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.701   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.720   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.739   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.758   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.765   560  7542 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:30.765   560  7542 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:30.767   560  7543 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:30.767   560  7543 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:30.768  2358  2719 E cast_shell: [1208/000230.768890:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:30.769  2358  2719 I cast_shell: [1208/000230.769067:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:30.769  2358  2899 I cast_shell: [1208/000230.769222:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:30.777   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.796   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.815   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:30.815   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:30.815   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:30.815   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.834   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.852   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.871   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.890   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.909   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.928   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.947   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.966   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:30.985   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.003   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.022   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.040   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:31.040   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:31.040   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:31.041   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.060   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.079   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.098   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.116   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.118  2358  2918 D cast_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:321] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CvgYEgThKMukGhMIARIPY2FzdC5nb29nbGUuY29tKrgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-acagBbFnBXClJudJTinC3nU0aNXwBDOTcgYTneu1HzzcfqAJqkHsiVwv6kVsrbK3Knufx-GxUH4lvRVahBxKiWbbTWaRoEeVuWg7mrEhhhN4LQ5vDRT3yRpf8WctH9-dGmmbjHLwavGX406bOfwz6KyY0Em0rzfU9nNTwUalsMGM1CoGhIQFV8sZxcjZMoxhpuzCybJ-cVoPKS_II6gKqmacAFujv5uk8O2t7MT7IV-T8EKFA3aaaPqHb9odCN20d7wUEP9AEKIM_zhzLruUmJ3HO3OY3cow-_9jwknKMTVTeMr1_GqppnYSkFS0wPzGwsQxOLBjyilD5o0TIYdFnNFG8hER1DgECIMYy2PwLs9SQNnu7dCzvStXkfrL5Cz1T96_52NYHr3d0ojpIjsIxohp3BHwMNVHCqOsA0xuAXqAgAJp4JRgvL8GnXz2P1ndT-GWbKJKjC_5ka6VypRjzL7xVARXrY03c79nqeIM7__DgjPs9FjVMQLdDodO2UB_OWS-5rs695lhr3dNn99uOUxTTL-mD2W31huQU322Y1nqtxfy9njc1elnx3rcxAsoPi-0F9rN8-g45aB5GmN0egeNqJuj7_QHvYasniPuSQskAvVycWSZdeTxdf47m1kt1D-LRgegQ-9cfHH5MO9rZ5QjV8ybouIVaDg0ZX_OCIyS01kqq00daB8d6wEy6sjJfAJWHkLCZIFU_-6tsICUsO0NESqNxkgBnaYlegaHx3Lk94EFBH9Wf6Nn9xDM3MdprybA8PJudRMbLD8ceC5wYhysD-zvF03S6677HYk2h84dFWC6fuayD_97rTkIcQvf8Ujr6XWon92BJ-8adffnwKXus8o2ehL8HQaA_O05oCaahSYpSWWodiBQOHTsbxWawS8rxVV9wucNKdjgEluxkQmPxUawPwsmEyz-tFemfgI7yAM0iUfGEw2PugSnaUyjJBk9ce5CogmLdPnPzgAUREQc-15UgyfMQKIsfmW6m5VvOfo_P-u2-Xas43f5oTYDTvwDlDSHjpg8rC5uQ_YPuD8BfEr2Z5FzAu05_U9Cjbkm7GHfqf6j5GzqzLv7vKl5TfyIieVITQKW1UauhCwlDhyce3Uemm9WJtP9TeUl-ZpUvikfZLK-K8N3tfB_DeEWDDHsF5ViESrxueWcfe68hT0maNv0My22ANSq8vjcspwR29tmuQNgVDjxnGyoKx_UZMj4IJs11Pc_XWdgAPnGWTTSsDyK1giw72PuEBpLpFQmt47hYvUimuZICX9-PhhMVg-QKVGgPLJrdfTl-Vgiqb8mKC1BTd2zc7CYZPboNI5Ip5xsewTX4OtRD61rd5RdvQU98CY_uZF14NCkXANTiAr-JRrF7zRW2W6dZmDXBKlAq6T_RKXgBU174Xd59Wy7YfEWRz7jEnp0phpx57m5_u-5r-aYMmEU2mom5b6G15cbH7d2H3Jn8aIBp2Dvxbett-gct_17C-bIOahlXHx5N5Ml0AZM8c3rxL_gx5_P6UhODHB_a6Qjbojz4uuR_v3H6an-MsC78M_XFYWFNj5JqzK_Swsdi-jb0jRtE5tPiTVfJSXkyZN6HqBa73r0eGPvEvSg6XPBTLVoJbkxZWeakZ1mOeYb1Kh8KmdJcqTl_BHKJtXIvyanHRT6xUa3HagJWwPZPyBCctVbMcRlmKvahLnt0RuJOjJZWVH55DQnwnJM9FoMKmTj4kX4sRqlnKkkO3tsdQoZCwZaB0huYb5ghDJPpFs0YwppmRAQffy7qN9HmFkRbJQwY2amvX7ua9CDIABfwH6Md3bbraqsIgIGsdq64sOF0HFn9PGG-oLf4AXvICJdr4WQIergOh0yWVq4iSmqPku5UTu_nADjPpnSa1qnKJjkYJmRR37OcwWtkIA7dXURBXXLqVS1IGXi-vwthOOFCEbbg8sD1jnB3xHCHPhcKkdojJBIqwDmTy8eHrgoYEH1XXsFjNAZb4jhOWn3dkTylmVwlQ8CkD6tj2LDBAI5-oYz3oC8yJdCWP73ZsyXE-KgP0Ta69ov68GjP9KeJKZxjMnXxkUBFteRtJcLEgqlS_Ekpis7RQ_xrGC-miOpV47qO9_UzihcWljW3Eok_T6pgYAt6XvZnFz451FzNsGiZxnHb-stD63y48C25V5PwkuSd-7bU6Jy3U0upCf9qbadMlDgaB8NDBbJE7vW06c08JdFOw6TvuunI4Ihv_yXsZBq6nmWmn7nQiYQTCOTnaFvLbmAYONeAfv4znC-3uzrRYFqrZ6DLsMsXfAWWIZL2uVWqhPG85SLb7MI9YbR6KfzSppcaDaoKt3Vjo0UYekqs6QVpzQfRFrVVBO-_ycpwhiZFAADiS89X_aNyxUKoyBhRlqioRvWnf4jNLSuXlH-CsXr6I6NkgAmJEf-afCBm18Z7J3cOeJKQGWBIXfc4HRETuLcV19mhYhaceTao9QwHkJxhtqkTiCcmNmvnfTnIkPMisKcDaXYGJhGRW6Gg8wly1-kLutseHVGY_kDdxclBEdLDAAN3KK3_Fa5ZTHiQKyiB9y88R5rmjXMRDBAl9cUhVwwFqKzjKm3okUCX8BLzS9Ixg5QyfMojt67ll5C8CRJt4ZITO2erXtSYstri6wKJEWVNmBuPJEE2uvP-cixF3JmCwQd-AxLR7vh7jNa_04jHUyqYmY-oeCrQvHt5Wtwf4EsUlQY3c9sBqIOotq603X4cSrPRd0XP6ts7y1TuTnErRefNqLV9O1s0W5nFj0C2C5BbWRunoWMDrSqT3LbIOQJ2jHhwOQK6s_Z5H-AdkHI2KLN-C09QvQckq4qtANXL7vXDF9SX50Z0ZGoNeVOJfkDxVUxpoXCyG4--_ixoLjlxpC66R-eW1IU39PT88HdtJWpB6VA8LpxMfZeG4GN4_8mPpmTorxKLvDFNiDxiq3GGUQaF7JPjqdBNyR-7fCE1ssybTrCFleEuZkXIaYPnTOhRpenh183IQIzV3WtQW74pfXhDKOLv_EDh1khk9szvaBFKu10XXxdKRLPc9nNCFYQr3H4xMCBspYFapnW3O_hPWm7OSzSAi5IkrRZR3PPNI2nZVaeAV7YPnzr8wGybCV_P7ZDcTBKyG5mLXVemjfAB7uQQZ9vKRTasHB8wJD2l34oL3vHIamYWnuvKkA2PLEYB9q9KvO65ZWeHcl3ITc5-Xhg3WlwJwH7PzBF2G4VloH-bpZXvfod2jtVLQiHxZCcfQU5UBl0TwYd3xVCUNeeLyumk1LmLLM_9zfyMm4mfMC7Mt0O25McZ3mh-WklN-Y4zAZBoBXY2ijTKn3uvrlp45MIAHdykTjKCVDUUqqkilaMBDFNABTQOhYY7u274jO5TIIxWHjvLtO-BbqXNMGZytvv4yQ8fMu-AOUraF8ZaCjUerx10pMq4bp7rvpcSjqJJQs_3Rnr9cSCVzYiVyJsoqTtuZh8VZjSHeWOQMsyY826JXeBC9-IJDc7DYCSree2ZEkWBfLuOfe2hXo6DAqkvbx5ILrLh0HDThECJ9ktHU6rqrGq7M1ff3OIYNIm0QScp87D_TF01Z7lY41k4qUi0qRaUIytwOJQNowatXudIsjNiXI85QScX16KfQJJey8QaIaVw2FhcRlDnDzHM7Md2IG-b-TsedhdeRzhA6bvO4hUtoPYE2nHegs4Ln9egA0ukTVcXILzN6ymfhzREFyxsiX4dM-N0TT0j0ei-N7jDmLogeDH4wPwNZTHkerbi-emXR-F5_EeWnAZV2x02jsUSIQxlwt
+12-08 00:02:31.120  2358  2918 E cast_ClientAuthCredsWidevine: postRequest: Connection to server failed: 
+12-08 00:02:31.120  2358  2918 W cast_ClientAuthCredsWidevine: DRM request failed (attempt #4), retry after 1600 ms
+12-08 00:02:31.135   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.155   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.174   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.195   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.228   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.247   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.266   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.284   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:31.284   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:31.284   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:31.284   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.303   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.322   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.341   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.360   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.379   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.398   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.417   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.435   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.454   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.473   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.492   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.510   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:31.510   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:31.511   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:31.511   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.530   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.548   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.567   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.586   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.605   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.624   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.643   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.662   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.682   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.700   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.719   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.738   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:31.738   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:31.738   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:31.738   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.757   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.774   560  7544 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:31.774   560  7544 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:31.776   560  7545 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:31.776   560  7545 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:31.777   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.779  2358  2719 E cast_shell: [1208/000231.778908:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:31.779  2358  2719 I cast_shell: [1208/000231.779148:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:31.779  2358  2899 I cast_shell: [1208/000231.779390:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:31.798   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.818   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.838   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.859   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.879   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.899   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.919   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.939   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.960   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:31.980   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:31.980   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:31.980   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:31.981   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.002   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.021   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.041   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.062   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.084   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.115   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.135   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.155   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.176   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.196   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.216   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.236   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:32.236   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:32.236   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:32.236   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.257   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.276   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.296   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.314   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.334   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.353   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.372   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.391   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.410   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.429   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.448   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.467   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:32.467   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:32.467   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:32.467   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.486   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.505   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.524   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.542   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.561   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.563  7511  7523 D AidlBufferPool: bufferpool2 0xb400ee9a5e84ea68 : 5(20971520 size) total buffers - 4(16777216 size) used buffers - 0/5 (recycle/alloc) - 5/248 (fetch/transfer)
+12-08 00:02:32.563  7511  7523 D AidlBufferPoolAcc: evictor expired: 1, evicted: 1
+12-08 00:02:32.580   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.599   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.618   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.637   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.656   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.676   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.694   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:32.695   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:32.695   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:32.695   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.714   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.721  2358  2918 D cast_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:321] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CvgYEgThKMukGhMIARIPY2FzdC5nb29nbGUuY29tKrgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-acagBbFnBXClJudJTinC3nU0aNXwBDOTcgYTneu1HzzcfqAJqkHsiVwv6kVsrbK3Knufx-GxUH4lvRVahBxKiWbbTWaRoEeVuWg7mrEhhhN4LQ5vDRT3yRpf8WctH9-dGmmbjHLwavGX406bOfwz6KyY0Em0rzfU9nNTwUalsMGM1CoGhIQFV8sZxcjZMoxhpuzCybJ-cVoPKS_II6gKqmacAFujv5uk8O2t7MT7IV-T8EKFA3aaaPqHb9odCN20d7wUEP9AEKIM_zhzLruUmJ3HO3OY3cow-_9jwknKMTVTeMr1_GqppnYSkFS0wPzGwsQxOLBjyilD5o0TIYdFnNFG8hER1DgECIMYy2PwLs9SQNnu7dCzvStXkfrL5Cz1T96_52NYHr3d0ojpIjsIxohp3BHwMNVHCqOsA0xuAXqAgAJp4JRgvL8GnXz2P1ndT-GWbKJKjC_5ka6VypRjzL7xVARXrY03c79nqeIM7__DgjPs9FjVMQLdDodO2UB_OWS-5rs695lhr3dNn99uOUxTTL-mD2W31huQU322Y1nqtxfy9njc1elnx3rcxAsoPi-0F9rN8-g45aB5GmN0egeNqJuj7_QHvYasniPuSQskAvVycWSZdeTxdf47m1kt1D-LRgegQ-9cfHH5MO9rZ5QjV8ybouIVaDg0ZX_OCIyS01kqq00daB8d6wEy6sjJfAJWHkLCZIFU_-6tsICUsO0NESqNxkgBnaYlegaHx3Lk94EFBH9Wf6Nn9xDM3MdprybA8PJudRMbLD8ceC5wYhysD-zvF03S6677HYk2h84dFWC6fuayD_97rTkIcQvf8Ujr6XWon92BJ-8adffnwKXus8o2ehL8HQaA_O05oCaahSYpSWWodiBQOHTsbxWawS8rxVV9wucNKdjgEluxkQmPxUawPwsmEyz-tFemfgI7yAM0iUfGEw2PugSnaUyjJBk9ce5CogmLdPnPzgAUREQc-15UgyfMQKIsfmW6m5VvOfo_P-u2-Xas43f5oTYDTvwDlDSHjpg8rC5uQ_YPuD8BfEr2Z5FzAu05_U9Cjbkm7GHfqf6j5GzqzLv7vKl5TfyIieVITQKW1UauhCwlDhyce3Uemm9WJtP9TeUl-ZpUvikfZLK-K8N3tfB_DeEWDDHsF5ViESrxueWcfe68hT0maNv0My22ANSq8vjcspwR29tmuQNgVDjxnGyoKx_UZMj4IJs11Pc_XWdgAPnGWTTSsDyK1giw72PuEBpLpFQmt47hYvUimuZICX9-PhhMVg-QKVGgPLJrdfTl-Vgiqb8mKC1BTd2zc7CYZPboNI5Ip5xsewTX4OtRD61rd5RdvQU98CY_uZF14NCkXANTiAr-JRrF7zRW2W6dZmDXBKlAq6T_RKXgBU174Xd59Wy7YfEWRz7jEnp0phpx57m5_u-5r-aYMmEU2mom5b6G15cbH7d2H3Jn8aIBp2Dvxbett-gct_17C-bIOahlXHx5N5Ml0AZM8c3rxL_gx5_P6UhODHB_a6Qjbojz4uuR_v3H6an-MsC78M_XFYWFNj5JqzK_Swsdi-jb0jRtE5tPiTVfJSXkyZN6HqBa73r0eGPvEvSg6XPBTLVoJbkxZWeakZ1mOeYb1Kh8KmdJcqTl_BHKJtXIvyanHRT6xUa3HagJWwPZPyBCctVbMcRlmKvahLnt0RuJOjJZWVH55DQnwnJM9FoMKmTj4kX4sRqlnKkkO3tsdQoZCwZaB0huYb5ghDJPpFs0YwppmRAQffy7qN9HmFkRbJQwY2amvX7ua9CDIABfwH6Md3bbraqsIgIGsdq64sOF0HFn9PGG-oLf4AXvICJdr4WQIergOh0yWVq4iSmqPku5UTu_nADjPpnSa1qnKJjkYJmRR37OcwWtkIA7dXURBXXLqVS1IGXi-vwthOOFCEbbg8sD1jnB3xHCHPhcKkdojJBIqwDmTy8eHrgoYEH1XXsFjNAZb4jhOWn3dkTylmVwlQ8CkD6tj2LDBAI5-oYz3oC8yJdCWP73ZsyXE-KgP0Ta69ov68GjP9KeJKZxjMnXxkUBFteRtJcLEgqlS_Ekpis7RQ_xrGC-miOpV47qO9_UzihcWljW3Eok_T6pgYAt6XvZnFz451FzNsGiZxnHb-stD63y48C25V5PwkuSd-7bU6Jy3U0upCf9qbadMlDgaB8NDBbJE7vW06c08JdFOw6TvuunI4Ihv_yXsZBq6nmWmn7nQiYQTCOTnaFvLbmAYONeAfv4znC-3uzrRYFqrZ6DLsMsXfAWWIZL2uVWqhPG85SLb7MI9YbR6KfzSppcaDaoKt3Vjo0UYekqs6QVpzQfRFrVVBO-_ycpwhiZFAADiS89X_aNyxUKoyBhRlqioRvWnf4jNLSuXlH-CsXr6I6NkgAmJEf-afCBm18Z7J3cOeJKQGWBIXfc4HRETuLcV19mhYhaceTao9QwHkJxhtqkTiCcmNmvnfTnIkPMisKcDaXYGJhGRW6Gg8wly1-kLutseHVGY_kDdxclBEdLDAAN3KK3_Fa5ZTHiQKyiB9y88R5rmjXMRDBAl9cUhVwwFqKzjKm3okUCX8BLzS9Ixg5QyfMojt67ll5C8CRJt4ZITO2erXtSYstri6wKJEWVNmBuPJEE2uvP-cixF3JmCwQd-AxLR7vh7jNa_04jHUyqYmY-oeCrQvHt5Wtwf4EsUlQY3c9sBqIOotq603X4cSrPRd0XP6ts7y1TuTnErRefNqLV9O1s0W5nFj0C2C5BbWRunoWMDrSqT3LbIOQJ2jHhwOQK6s_Z5H-AdkHI2KLN-C09QvQckq4qtANXL7vXDF9SX50Z0ZGoNeVOJfkDxVUxpoXCyG4--_ixoLjlxpC66R-eW1IU39PT88HdtJWpB6VA8LpxMfZeG4GN4_8mPpmTorxKLvDFNiDxiq3GGUQaF7JPjqdBNyR-7fCE1ssybTrCFleEuZkXIaYPnTOhRpenh183IQIzV3WtQW74pfXhDKOLv_EDh1khk9szvaBFKu10XXxdKRLPc9nNCFYQr3H4xMCBspYFapnW3O_hPWm7OSzSAi5IkrRZR3PPNI2nZVaeAV7YPnzr8wGybCV_P7ZDcTBKyG5mLXVemjfAB7uQQZ9vKRTasHB8wJD2l34oL3vHIamYWnuvKkA2PLEYB9q9KvO65ZWeHcl3ITc5-Xhg3WlwJwH7PzBF2G4VloH-bpZXvfod2jtVLQiHxZCcfQU5UBl0TwYd3xVCUNeeLyumk1LmLLM_9zfyMm4mfMC7Mt0O25McZ3mh-WklN-Y4zAZBoBXY2ijTKn3uvrlp45MIAHdykTjKCVDUUqqkilaMBDFNABTQOhYY7u274jO5TIIxWHjvLtO-BbqXNMGZytvv4yQ8fMu-AOUraF8ZaCjUerx10pMq4bp7rvpcSjqJJQs_3Rnr9cSCVzYiVyJsoqTtuZh8VZjSHeWOQMsyY826JXeBC9-IJDc7DYCSree2ZEkWBfLuOfe2hXo6DAqkvbx5ILrLh0HDThECJ9ktHU6rqrGq7M1ff3OIYNIm0QScp87D_TF01Z7lY41k4qUi0qRaUIytwOJQNowatXudIsjNiXI85QScX16KfQJJey8QaIaVw2FhcRlDnDzHM7Md2IG-b-TsedhdeRzhA6bvO4hUtoPYE2nHegs4Ln9egA0ukTVcXILzN6ymfhzREFyxsiX4dM-N0TT0j0ei-N7jDmLogeDH4wPwNZTHkerbi-emXR-F5_EeWnAZV2x02jsUSIQxlwt
+12-08 00:02:32.724   560  7546 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:32.724   560  7546 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:32.724  2358  2918 E cast_ClientAuthCredsWidevine: postRequest: Connection to server failed: 
+12-08 00:02:32.725  2358  2918 W cast_ClientAuthCredsWidevine: DRM request failed (attempt #5), retry after 3200 ms
+12-08 00:02:32.732   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.751   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.770   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.784   560  7547 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:32.784   560  7547 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:32.786   560  7548 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:32.787   560  7548 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:32.789  2358  2719 E cast_shell: [1208/000232.788903:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:32.789  2358  2719 I cast_shell: [1208/000232.789142:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:32.789   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.789  2358  2899 I cast_shell: [1208/000232.789489:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:32.809   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.828   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.847   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.867   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.886   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.905   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.924   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:32.924   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:32.924   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:32.924   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.943   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.961   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.980   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:32.999   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.019   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.037   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.056   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.075   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.095   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.114   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.133   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.151   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:33.151   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:33.151   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:33.152   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.171   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.189   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.208   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.227   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.246   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.265   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.284   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.304   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.324   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.344   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.364   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.384   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:33.384   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:33.384   603  7524 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:33.384   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.404   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.424   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.444   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.464   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.484   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.504   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.524   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.544   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.564   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.584   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.605   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.623   603  7524 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:33.696  7511  7519 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#495] MediaCodec discarded an unknown buffer
+12-08 00:02:33.696  7511  7519 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#495] MediaCodec discarded an unknown buffer
+12-08 00:02:33.697  7511  7519 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#495] MediaCodec discarded an unknown buffer
+12-08 00:02:33.697   603  7524 D C2FFMPEGVideoDecodeComponent: onStop
+12-08 00:02:33.698  7511  7519 D SurfaceUtils: disconnecting from surface 0xb400ee9a5e879010, reason disconnectFromSurface
+12-08 00:02:33.698  7511  7549 D CCodec  : hold CodecLooper(1) until release
+12-08 00:02:33.699   603  7524 D C2FFMPEGVideoDecodeComponent: onRelease
+12-08 00:02:33.699   603  7524 D C2FFMPEGVideoDecodeComponent: 0xb400f156bd44e800 deInitDecoder: 0xb400f156bd459380
+12-08 00:02:33.699   603  7524 I C2FFMPEGVideoDecodeComponent: zero-copy: 300 frames without a copy, 0 copied
+12-08 00:02:33.707   603  7524 D FFMPEG  : FFMPEG deinitialized
+12-08 00:02:33.708   603  1095 D C2FFMPEGVideoDecodeComponent: ~C2FFMPEGVideoDecodeComponent: mCtx = 0x0
+12-08 00:02:33.708   603  1095 D C2FFMPEGVideoDecodeComponent: onRelease
+12-08 00:02:33.708   603  1095 D C2FFMPEGVideoDecodeComponent: 0xb400f156bd44e800 deInitDecoder: 0x0
+12-08 00:02:33.714  7511  7511 E ConsumerBase: [ImageReader-1920x1080f23u3m6-7511-0] abandonLocked: ConsumerBase is abandoned!
+12-08 00:02:33.724  7511  7511 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0xb400ee9a5e823a40) with descriptor: 'android.hardware.media.bufferpool2.IClientManager'
+12-08 00:02:33.765   603   603 E libbinder.IPCThreadState: attemptIncStrongHandle(4): Not supported
+12-08 00:02:33.797   560  7552 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:33.797   560  7552 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:33.800   560  7553 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:33.800   560  7553 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:33.802  2358  2719 E cast_shell: [1208/000233.802609:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:33.803  2358  2719 I cast_shell: [1208/000233.802972:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:33.803  2358  2899 I cast_shell: [1208/000233.803261:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:34.209  7551  7551 E NdkJavaVMHelper: Failed to get JVM instance
+12-08 00:02:34.236   645  6165 I ESQueue : found MPEG2 video codec config (1920 x 1080)
+12-08 00:02:34.808   560  7564 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:34.809   560  7564 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:34.811   560  7565 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:34.811   560  7565 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:34.813  2358  2719 E cast_shell: [1208/000234.813125:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:34.813  2358  2719 I cast_shell: [1208/000234.813390:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:34.813  2358  2899 I cast_shell: [1208/000234.813589:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:35.822   560  7566 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:35.823   560  7566 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:35.826   560  7567 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:35.826   560  7567 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:35.829  2358  2719 E cast_shell: [1208/000235.829808:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:35.830  2358  2719 I cast_shell: [1208/000235.830005:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:35.830  2358  2899 I cast_shell: [1208/000235.830179:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:35.924   645  6165 I MPEG2TSExtractor: haveAudio=0, haveVideo=1, elaspedTime=1699903
+12-08 00:02:35.924   645  6165 W libbinder.Binder: Binder transaction to android.IMediaExtractorService, function: makeExtractor, code: 1, took 1713ms. Data bytes: 112 Reply bytes: 32 Flags: 16
+12-08 00:02:35.926  2358  2918 D cast_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:321] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CvgYEgThKMukGhMIARIPY2FzdC5nb29nbGUuY29tKrgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-acagBbFnBXClJudJTinC3nU0aNXwBDOTcgYTneu1HzzcfqAJqkHsiVwv6kVsrbK3Knufx-GxUH4lvRVahBxKiWbbTWaRoEeVuWg7mrEhhhN4LQ5vDRT3yRpf8WctH9-dGmmbjHLwavGX406bOfwz6KyY0Em0rzfU9nNTwUalsMGM1CoGhIQFV8sZxcjZMoxhpuzCybJ-cVoPKS_II6gKqmacAFujv5uk8O2t7MT7IV-T8EKFA3aaaPqHb9odCN20d7wUEP9AEKIM_zhzLruUmJ3HO3OY3cow-_9jwknKMTVTeMr1_GqppnYSkFS0wPzGwsQxOLBjyilD5o0TIYdFnNFG8hER1DgECIMYy2PwLs9SQNnu7dCzvStXkfrL5Cz1T96_52NYHr3d0ojpIjsIxohp3BHwMNVHCqOsA0xuAXqAgAJp4JRgvL8GnXz2P1ndT-GWbKJKjC_5ka6VypRjzL7xVARXrY03c79nqeIM7__DgjPs9FjVMQLdDodO2UB_OWS-5rs695lhr3dNn99uOUxTTL-mD2W31huQU322Y1nqtxfy9njc1elnx3rcxAsoPi-0F9rN8-g45aB5GmN0egeNqJuj7_QHvYasniPuSQskAvVycWSZdeTxdf47m1kt1D-LRgegQ-9cfHH5MO9rZ5QjV8ybouIVaDg0ZX_OCIyS01kqq00daB8d6wEy6sjJfAJWHkLCZIFU_-6tsICUsO0NESqNxkgBnaYlegaHx3Lk94EFBH9Wf6Nn9xDM3MdprybA8PJudRMbLD8ceC5wYhysD-zvF03S6677HYk2h84dFWC6fuayD_97rTkIcQvf8Ujr6XWon92BJ-8adffnwKXus8o2ehL8HQaA_O05oCaahSYpSWWodiBQOHTsbxWawS8rxVV9wucNKdjgEluxkQmPxUawPwsmEyz-tFemfgI7yAM0iUfGEw2PugSnaUyjJBk9ce5CogmLdPnPzgAUREQc-15UgyfMQKIsfmW6m5VvOfo_P-u2-Xas43f5oTYDTvwDlDSHjpg8rC5uQ_YPuD8BfEr2Z5FzAu05_U9Cjbkm7GHfqf6j5GzqzLv7vKl5TfyIieVITQKW1UauhCwlDhyce3Uemm9WJtP9TeUl-ZpUvikfZLK-K8N3tfB_DeEWDDHsF5ViESrxueWcfe68hT0maNv0My22ANSq8vjcspwR29tmuQNgVDjxnGyoKx_UZMj4IJs11Pc_XWdgAPnGWTTSsDyK1giw72PuEBpLpFQmt47hYvUimuZICX9-PhhMVg-QKVGgPLJrdfTl-Vgiqb8mKC1BTd2zc7CYZPboNI5Ip5xsewTX4OtRD61rd5RdvQU98CY_uZF14NCkXANTiAr-JRrF7zRW2W6dZmDXBKlAq6T_RKXgBU174Xd59Wy7YfEWRz7jEnp0phpx57m5_u-5r-aYMmEU2mom5b6G15cbH7d2H3Jn8aIBp2Dvxbett-gct_17C-bIOahlXHx5N5Ml0AZM8c3rxL_gx5_P6UhODHB_a6Qjbojz4uuR_v3H6an-MsC78M_XFYWFNj5JqzK_Swsdi-jb0jRtE5tPiTVfJSXkyZN6HqBa73r0eGPvEvSg6XPBTLVoJbkxZWeakZ1mOeYb1Kh8KmdJcqTl_BHKJtXIvyanHRT6xUa3HagJWwPZPyBCctVbMcRlmKvahLnt0RuJOjJZWVH55DQnwnJM9FoMKmTj4kX4sRqlnKkkO3tsdQoZCwZaB0huYb5ghDJPpFs0YwppmRAQffy7qN9HmFkRbJQwY2amvX7ua9CDIABfwH6Md3bbraqsIgIGsdq64sOF0HFn9PGG-oLf4AXvICJdr4WQIergOh0yWVq4iSmqPku5UTu_nADjPpnSa1qnKJjkYJmRR37OcwWtkIA7dXURBXXLqVS1IGXi-vwthOOFCEbbg8sD1jnB3xHCHPhcKkdojJBIqwDmTy8eHrgoYEH1XXsFjNAZb4jhOWn3dkTylmVwlQ8CkD6tj2LDBAI5-oYz3oC8yJdCWP73ZsyXE-KgP0Ta69ov68GjP9KeJKZxjMnXxkUBFteRtJcLEgqlS_Ekpis7RQ_xrGC-miOpV47qO9_UzihcWljW3Eok_T6pgYAt6XvZnFz451FzNsGiZxnHb-stD63y48C25V5PwkuSd-7bU6Jy3U0upCf9qbadMlDgaB8NDBbJE7vW06c08JdFOw6TvuunI4Ihv_yXsZBq6nmWmn7nQiYQTCOTnaFvLbmAYONeAfv4znC-3uzrRYFqrZ6DLsMsXfAWWIZL2uVWqhPG85SLb7MI9YbR6KfzSppcaDaoKt3Vjo0UYekqs6QVpzQfRFrVVBO-_ycpwhiZFAADiS89X_aNyxUKoyBhRlqioRvWnf4jNLSuXlH-CsXr6I6NkgAmJEf-afCBm18Z7J3cOeJKQGWBIXfc4HRETuLcV19mhYhaceTao9QwHkJxhtqkTiCcmNmvnfTnIkPMisKcDaXYGJhGRW6Gg8wly1-kLutseHVGY_kDdxclBEdLDAAN3KK3_Fa5ZTHiQKyiB9y88R5rmjXMRDBAl9cUhVwwFqKzjKm3okUCX8BLzS9Ixg5QyfMojt67ll5C8CRJt4ZITO2erXtSYstri6wKJEWVNmBuPJEE2uvP-cixF3JmCwQd-AxLR7vh7jNa_04jHUyqYmY-oeCrQvHt5Wtwf4EsUlQY3c9sBqIOotq603X4cSrPRd0XP6ts7y1TuTnErRefNqLV9O1s0W5nFj0C2C5BbWRunoWMDrSqT3LbIOQJ2jHhwOQK6s_Z5H-AdkHI2KLN-C09QvQckq4qtANXL7vXDF9SX50Z0ZGoNeVOJfkDxVUxpoXCyG4--_ixoLjlxpC66R-eW1IU39PT88HdtJWpB6VA8LpxMfZeG4GN4_8mPpmTorxKLvDFNiDxiq3GGUQaF7JPjqdBNyR-7fCE1ssybTrCFleEuZkXIaYPnTOhRpenh183IQIzV3WtQW74pfXhDKOLv_EDh1khk9szvaBFKu10XXxdKRLPc9nNCFYQr3H4xMCBspYFapnW3O_hPWm7OSzSAi5IkrRZR3PPNI2nZVaeAV7YPnzr8wGybCV_P7ZDcTBKyG5mLXVemjfAB7uQQZ9vKRTasHB8wJD2l34oL3vHIamYWnuvKkA2PLEYB9q9KvO65ZWeHcl3ITc5-Xhg3WlwJwH7PzBF2G4VloH-bpZXvfod2jtVLQiHxZCcfQU5UBl0TwYd3xVCUNeeLyumk1LmLLM_9zfyMm4mfMC7Mt0O25McZ3mh-WklN-Y4zAZBoBXY2ijTKn3uvrlp45MIAHdykTjKCVDUUqqkilaMBDFNABTQOhYY7u274jO5TIIxWHjvLtO-BbqXNMGZytvv4yQ8fMu-AOUraF8ZaCjUerx10pMq4bp7rvpcSjqJJQs_3Rnr9cSCVzYiVyJsoqTtuZh8VZjSHeWOQMsyY826JXeBC9-IJDc7DYCSree2ZEkWBfLuOfe2hXo6DAqkvbx5ILrLh0HDThECJ9ktHU6rqrGq7M1ff3OIYNIm0QScp87D_TF01Z7lY41k4qUi0qRaUIytwOJQNowatXudIsjNiXI85QScX16KfQJJey8QaIaVw2FhcRlDnDzHM7Md2IG-b-TsedhdeRzhA6bvO4hUtoPYE2nHegs4Ln9egA0ukTVcXILzN6ymfhzREFyxsiX4dM-N0TT0j0ei-N7jDmLogeDH4wPwNZTHkerbi-emXR-F5_EeWnAZV2x02jsUSIQxlwt
+12-08 00:02:35.929  7551  7551 I Surface : Creating surface for consumer unnamed-7551-0 with slotExpansion=1 for 64 slots
+12-08 00:02:35.929   560  7568 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:35.929   560  7568 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:35.930  2358  2918 E cast_ClientAuthCredsWidevine: postRequest: Connection to server failed: 
+12-08 00:02:35.930  2358  2918 W cast_ClientAuthCredsWidevine: DRM request failed (attempt #6), retry after 6400 ms
+12-08 00:02:35.932  7551  7551 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+12-08 00:02:35.933  7551  7551 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-08 00:02:35.934  7551  7551 I MediaCodec: Retry enabled for HDCP failure
+12-08 00:02:35.978  7551  7551 I ApexCodecsLazy: ApexCodecs loaded
+12-08 00:02:35.979  7551  7551 I Codec2Client: Available Codec2 services: "ffmpeg" "software" "__ApexCodecs__"
+12-08 00:02:35.979  7551  7551 W codecbench: Failed to create client from default component store!
+12-08 00:02:35.980  7551  7551 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+12-08 00:02:35.981  7551  7571 D CCodec  : allocate(c2.ffmpeg.mpeg2.decoder)
+12-08 00:02:36.003   603   603 D C2FFMPEGComponentStore: createComponent: c2.ffmpeg.mpeg2.decoder
+12-08 00:02:36.005   603   603 D C2FFMPEGVideoDecodeComponent: C2FFMPEGVideoDecodeComponent: mediaType = video/mpeg2
+12-08 00:02:36.006  7551  7571 I CCodec  : Created component [c2.ffmpeg.mpeg2.decoder] for [c2.ffmpeg.mpeg2.decoder]
+12-08 00:02:36.007  7551  7571 D CCodecConfig: read media type: video/mpeg2
+12-08 00:02:36.009  7551  7571 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-08 00:02:36.009  7551  7571 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-08 00:02:36.009  7551  7571 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-08 00:02:36.010  7551  7571 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-08 00:02:36.010  7551  7571 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-08 00:02:36.010  7551  7571 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-08 00:02:36.010  7551  7571 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-08 00:02:36.011  7551  7571 D ReflectedParamUpdater: ignored struct field coded.color-format.locations
+12-08 00:02:36.012  7551  7571 D CCodecConfig: ignoring local param raw.size (0xd2001800) as it is already supported
+12-08 00:02:36.012  7551  7571 D ReflectedParamUpdater: ignored struct field raw.hdr-static-info.mastering
+12-08 00:02:36.014  7551  7571 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-08 00:02:36.014  7551  7571 D CCodecConfig: c2 config diff is Dict {
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 coded.pl.level = 4099
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 coded.pl.profile = 4096
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 default.color.matrix = 0
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 default.color.primaries = 0
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 default.color.range = 0
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 default.color.transfer = 0
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   string input.media-type.value = "video/mpeg2"
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 output.delay.value = 3
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   string output.media-type.value = "video/raw"
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 raw.pixel-format.value = 35
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::i32 raw.rotation.flip = 0
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::i32 raw.rotation.value = 0
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 raw.sar.height = 1
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 raw.sar.width = 1
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 raw.size.height = 240
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 raw.size.width = 320
+12-08 00:02:36.014  7551  7571 D CCodecConfig:   c2::u32 raw.surface-scaling.value = 1
+12-08 00:02:36.014  7551  7571 D CCodecConfig: }
+12-08 00:02:36.015  7551  7571 W ColorUtils: expected specified color aspects (0:0:0:0)
+12-08 00:02:36.017  7551  7551 I MediaCodec: media_quality service unavailable, skipping updatePictureProfile
+12-08 00:02:36.018  7551  7570 D SurfaceUtils: connecting to surface 0xb400ffb745079010, reason connectToSurface
+12-08 00:02:36.018  7551  7570 I MediaCodec: [c2.ffmpeg.mpeg2.decoder] setting surface generation to 7732225
+12-08 00:02:36.018  7551  7570 D SurfaceUtils: disconnecting from surface 0xb400ffb745079010, reason connectToSurface(reconnect)
+12-08 00:02:36.018  7551  7570 D SurfaceUtils: connecting to surface 0xb400ffb745079000, reason connectToSurface(reconnect-with-listener)
+12-08 00:02:36.019  7551  7571 D CCodec  : [c2.ffmpeg.mpeg2.decoder] buffers are bound to CCodec for this session
+12-08 00:02:36.020  7551  7571 D CCodecConfig: no c2 equivalents for durationUs
+12-08 00:02:36.020  7551  7571 D CCodecConfig: no c2 equivalents for track-id
+12-08 00:02:36.020  7551  7571 D CCodecConfig: no c2 equivalents for native-window
+12-08 00:02:36.020  7551  7571 D CCodecConfig: no c2 equivalents for native-window-generation
+12-08 00:02:36.020  7551  7571 D CCodecConfig: no c2 equivalents for flags
+12-08 00:02:36.020  7551  7571 D CCodecConfig: config failed => CORRUPTED
+12-08 00:02:36.021  7551  7571 D CCodecConfig: c2 config diff is   c2::u32 raw.size.height = 1080
+12-08 00:02:36.021  7551  7571 D CCodecConfig:   c2::u32 raw.size.width = 1920
+12-08 00:02:36.022  7551  7571 D CCodec  : encoding statistics level = 0
+12-08 00:02:36.022  7551  7571 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t height = 1080
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t level = 3
+12-08 00:02:36.022  7551  7571 D CCodec  :   string mime = "video/mpeg2"
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t profile = 0
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t width = 1920
+12-08 00:02:36.022  7551  7571 D CCodec  :   Rect crop(0, 0, 1919, 1079)
+12-08 00:02:36.022  7551  7571 D CCodec  :   int64_t android._C2MemoryUsage = 0
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t max-input-size = 4194304
+12-08 00:02:36.022  7551  7571 D CCodec  : }
+12-08 00:02:36.022  7551  7571 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t android._color-format = 2135033992
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t android._video-scaling = 1
+12-08 00:02:36.022  7551  7571 D CCodec  :   Rect crop(0, 0, 1919, 1079)
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t color-standard = 1
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t color-range = 2
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t color-transfer = 3
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t height = 1080
+12-08 00:02:36.022  7551  7571 D CCodec  :   string mime = "video/raw"
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t rotation-degrees = 0
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t sar-height = 1
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t sar-width = 1
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t width = 1920
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t android._dataspace = 260
+12-08 00:02:36.022  7551  7571 D CCodec  :   int32_t color-format = 2130708361
+12-08 00:02:36.022  7551  7571 D CCodec  : }
+12-08 00:02:36.023  7551  7571 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-08 00:02:36.023  7551  7571 E codecbench: Failed to query component interface for required system resources: 6
+12-08 00:02:36.023   603  7575 D C2FFMPEGVideoDecodeComponent: onInit
+12-08 00:02:36.023   603  7575 I FFMPEG  : FFMPEG initialized: 9.0.3 (KonstaKANG)
+12-08 00:02:36.023   603  7575 D C2FFMPEGVideoDecodeComponent: initDecoder: 0xb400f156bd459380 [mpeg2video], 1920 x 1080, video/mpeg2
+12-08 00:02:36.025  7551  7571 D C2Store : Using DMABUF Heaps
+12-08 00:02:36.025  7551  7571 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#947] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+12-08 00:02:36.026  7551  7571 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#947] Query output surface allocator returned 0 params => BAD_INDEX (6)
+12-08 00:02:36.026  7551  7571 D Codec2Client: GraphicBufferAllocator created
+12-08 00:02:36.027  7551  7571 I CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#947] Created output block pool with allocatorID 18 => poolID 79 - OK
+12-08 00:02:36.027  7551  7571 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#947] Configured output block pool ids 79 => OK
+12-08 00:02:36.027  7551  7571 D LegacyGraphicsTracker: new surface in configuration: maxDequeueRequested(0), maxDequeueCommitted(3)
+12-08 00:02:36.028  7551  7571 D LegacyGraphicsTracker: new surface configured with id:32431298052096 gen:7732225 maxDequeue:3
+12-08 00:02:36.028  7551  7571 D LegacyGraphicsTracker: maxDequeueCount committed to IGBP: 7
+12-08 00:02:36.028  7551  7571 D LegacyGraphicsTracker: Cache size 0 -> 0: maybe_cleared(0), dequeued(0)
+12-08 00:02:36.028  7551  7571 D LegacyGraphicsTracker: maxDqueueCount change 3 -> 7: pending: 0
+12-08 00:02:36.028  7551  7571 D Codec2Client: setOutputSurface -- generation=7732225 consumer usage=0x903
+12-08 00:02:36.035   647   749 W ResourceManagerServiceUtils: Ignoring request to add new resource entry with value <= 0
+12-08 00:02:36.038   603   603 W android.hardware.media.c2-service-ffmpeg: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-08 00:02:36.039  7551  7570 W codecbench: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-08 00:02:36.039   603  7575 D SimpleC2Component: Using output block pool with poolID 79 => got 79 - 0
+12-08 00:02:36.045   603  7575 D HWACCEL : ffmpeg_hwaccel_init: 0xb400f156bd459380 [mpeg2video], hw device = v4l2request
+12-08 00:02:36.045   603  7575 D C2FFMPEGVideoDecodeComponent: openDecoder: opening ffmpeg decoder(mpeg2video): threads = 1, hw = yes, zero-copy = yes
+12-08 00:02:36.045   603  7575 D C2FFMPEGVideoDecodeComponent: openDecoder: open ffmpeg video decoder(mpeg2video) profile((null)) success, caps = 00002023
+12-08 00:02:36.043   603   603 I g.mpeg2.decoder: type=1400 audit(0.0:1501): avc:  denied  { read } for  name="block" dev="sysfs" ino=8 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=1
+12-08 00:02:36.099   603  7575 I FFMPEG  : [AVHWFramesContext @ 0xb400f156bd419200] Using V4L2 media driver cedrus (6.18.38) for MG2S
+12-08 00:02:36.087   603   603 I g.mpeg2.decoder: type=1400 audit(0.0:1502): avc:  denied  { search } for  name="uhid" dev="sysfs" ino=13144 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_uhid:s0 tclass=dir permissive=1
+12-08 00:02:36.087   603   603 I g.mpeg2.decoder: type=1400 audit(0.0:1503): avc:  denied  { search } for  name="uhid" dev="sysfs" ino=13144 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_uhid:s0 tclass=dir permissive=1
+12-08 00:02:36.087   603   603 I g.mpeg2.decoder: type=1400 audit(0.0:1504): avc:  denied  { search } for  name="uhid" dev="sysfs" ino=13144 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_uhid:s0 tclass=dir permissive=1
+12-08 00:02:36.236   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.236   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.236   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.236   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.236   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.236   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.236   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.236   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.236   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.236   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.238   603  7575 I C2FFMPEGVideoDecodeComponent: zero-copy: decoding into 1920x1088 NV12 blocks (pitch 1920, chroma at 2088960, 3133440 bytes)
+12-08 00:02:36.239   603  7575 I FFMPEG  : [AVHWFramesContext @ 0xb400f156bd419200] Decoding into external buffers (DMABUF): 1920x1088, pitch 1920, 3133440 bytes
+12-08 00:02:36.240   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.240   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.240   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.240   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.240   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.240   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.240   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.240   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.240   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.240   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.243   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.243   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.243   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.243   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.243   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.243   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.243   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.243   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.243   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.243   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.246   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.246   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.246   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.246   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.246   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.246   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.246   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.246   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.246   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.246   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.263   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:36.263   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:36.263   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:36.274   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.274   603  7575 I C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy output (1920 x 1080 in a 1920 x 1088 block)
+12-08 00:02:36.276  7551  7571 D CCodecConfig: c2 config diff is   c2::u32 raw.crop.height = 1080
+12-08 00:02:36.276  7551  7571 D CCodecConfig:   c2::u32 raw.crop.left = 0
+12-08 00:02:36.276  7551  7571 D CCodecConfig:   c2::u32 raw.crop.top = 0
+12-08 00:02:36.276  7551  7571 D CCodecConfig:   c2::u32 raw.crop.width = 1920
+12-08 00:02:36.285   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.295   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.297   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.297   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.297   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.297   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.297   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.297   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.297   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.297   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.297   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.297   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.302   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.304   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.304   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.304   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.304   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.304   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.304   583   583 I mali_gralloc: Compatible and supported: NV12 + Datatype: UNORM
+12-08 00:02:36.304   583   583 I mali_gralloc: Compatible and supported: NV21 + Datatype: UNORM
+12-08 00:02:36.304   583   583 I mali_gralloc: Compatible and supported: YV12 + Datatype: UNORM
+12-08 00:02:36.304   583   583 I mali_gralloc: Compatible and supported: YU12 + Datatype: UNORM
+12-08 00:02:36.304   583   583 I mali_gralloc: Final selected format and dimensions: alloc_format=NV12 + Datatype: UNORM, usage=CPU-RoWo, alloc_width=1920, alloc_height=1088
+12-08 00:02:36.309   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.319   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.344   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.369   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.391   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.412   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.432   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.452   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:36.452   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:36.452   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:36.452   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.472   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.492   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.512   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.533   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.553   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.573   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.593   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.613   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.633   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.654   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.674   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.693   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:36.693   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:36.693   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:36.694   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.713   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.733   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.753   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.773   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.793   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.813   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.833   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.836   560  7578 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:36.836   560  7578 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:36.838   560  7579 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:36.839   560  7579 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:36.840  2358  2719 E cast_shell: [1208/000236.840709:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:36.840  2358  2719 I cast_shell: [1208/000236.840887:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:36.841  2358  2899 I cast_shell: [1208/000236.841054:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:36.853   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.873   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.893   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.913   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.933   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:36.933   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:36.933   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:36.933   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.953   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.973   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:36.993   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.013   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.033   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.053   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.073   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.093   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.113   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.134   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.154   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.173   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:37.173   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:37.173   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:37.174   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.194   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.213   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.234   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.253   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.273   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.294   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.326   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.347   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.367   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.387   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.406   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.425   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:37.426   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:37.426   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:37.426   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.446   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.467   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.486   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.506   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.527   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.547   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.567   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.587   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.607   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.627   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.648   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.667   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:37.667   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:37.667   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:37.668   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.688   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.708   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.729   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.749   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.768   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.789   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.809   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.829   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.846   560  7580 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:37.846   560  7580 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:37.848   560  7581 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:37.848   560  7581 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:37.851   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.853  2358  2719 E cast_shell: [1208/000237.853569:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:37.853  2358  2719 I cast_shell: [1208/000237.853869:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:37.854  2358  2899 I cast_shell: [1208/000237.854476:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:37.882   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.902   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.921   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:37.921   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:37.921   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:37.922   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.942   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.962   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:37.982   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.002   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.021   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.040  7551  7570 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+12-08 00:02:38.061   603  7575 D C2FFMPEGVideoDecodeComponent: onFlush_sm
+12-08 00:02:38.062   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:38.062   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:38.062   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:38.063  7551  7577 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#947] Ignoring stale input buffer done callback: last flush index = 91, frameIndex = 91
+12-08 00:02:38.080   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.107   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.136   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.164   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.190   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.215   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.242   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.268   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.293   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.318   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.356   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:38.356   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:38.356   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:38.356   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.382   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.421   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.446   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.472   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.498   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.525   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.560   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.585   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.611   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.635   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.659   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.683   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:38.683   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:38.683   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:38.684   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.707   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.730   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.754   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.790   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.814   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.840   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.859   560  7582 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:38.859   560  7582 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:38.861   560  7583 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:38.861   560  7583 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:38.863  2358  2719 E cast_shell: [1208/000238.863276:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:38.863  2358  2719 I cast_shell: [1208/000238.863463:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:38.863  2358  2899 I cast_shell: [1208/000238.863821:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:38.865   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.901   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.925   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.948   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:38.973   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.011   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:39.011   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:39.011   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:39.012   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.038   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.060   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.082   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.105   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.130   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.166   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.191   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.215   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.239   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.262   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.286   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.314   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:39.314   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:39.314   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:39.315   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.343   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.369   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.397   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.424   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.449   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.477   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.513   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.541   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.567   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.593   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.630   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.658   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:39.658   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:39.658   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:39.658   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.684   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.709   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.733   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.760   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.795   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.822   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.849   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.849   603  7575 W SimpleC2Component: unknown frame index: 90
+12-08 00:02:39.869   560  7592 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:39.869   560  7592 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:39.871   560  7593 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:39.871   560  7593 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:39.873  2358  2719 E cast_shell: [1208/000239.873327:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:39.873  2358  2719 I cast_shell: [1208/000239.873495:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:39.873  2358  2899 I cast_shell: [1208/000239.873683:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:39.875   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.900   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.924   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.962   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:39.994   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:39.994   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:39.994   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:39.995   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.024   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.049   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.073   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.096   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.133   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.159   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.186   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.210   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.234   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.257   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.283   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.311   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:40.311   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:40.311   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:40.312   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.348   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.374   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.397   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.421   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.444   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.468   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.492   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.515   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.554   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.575  2358  2746 I cast_shell: [1208/000240.575864:INFO:wifi_frame_histogram_capturer.cc(406)] No histogram or IOCTL data
+12-08 00:02:40.581   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.607   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.622  2358  2358 I cast_shell: [1208/000240.621923:INFO:metrics_recorder.cc(193)] Record action: Cast.CecHdmiInputState.Inactive
+12-08 00:02:40.622  2358  2358 I cast_shell: [1208/000240.622121:INFO:metrics_recorder.cc(193)] Record action: Cast.CecStandby.Standby
+12-08 00:02:40.633   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:40.633   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:40.634   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:40.634   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.658   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.682   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.706   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.731   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.757   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.782   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.821   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.846   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.872   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.879   560  7594 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:40.879   560  7594 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:40.881   560  7595 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:40.881   560  7595 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:40.883  2358  2719 E cast_shell: [1208/000240.882975:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:40.883  2358  2719 I cast_shell: [1208/000240.883139:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:40.883  2358  2899 I cast_shell: [1208/000240.883297:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:40.898   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.924   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.951   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:40.951   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:40.951   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:40.952   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:40.987   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.011   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.026  7551  7574 D AidlBufferPool: bufferpool2 0xb400ffb74504ea68 : 5(20971520 size) total buffers - 4(16777216 size) used buffers - 0/5 (recycle/alloc) - 5/203 (fetch/transfer)
+12-08 00:02:41.026  7551  7574 D AidlBufferPoolAcc: evictor expired: 1, evicted: 1
+12-08 00:02:41.036   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.061   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.087   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.112   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.136   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.161   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.186   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.211   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.235   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.260   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:41.260   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:41.260   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:41.261   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.298   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.324   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.349   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.373   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.397   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.420   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.458   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.482   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.506   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.529   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.554   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.580   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:41.580   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:41.580   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:41.581   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.620   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.643   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.667   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.690   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.716   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.742   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.767   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.791   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.817   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.842   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.866   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.888   560  7596 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:41.888   560  7596 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:41.890   560  7597 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:41.891   560  7597 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:41.892   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:41.893  2358  2719 E cast_shell: [1208/000241.892944:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:41.893   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:41.893   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:41.893  2358  2719 I cast_shell: [1208/000241.893065:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:41.893  2358  2899 I cast_shell: [1208/000241.893251:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:41.893   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.919   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.944   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:41.970   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.005   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.030   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.070   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.097   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.124   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.148   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.173   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.198   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.224   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:42.224   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:42.224   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:42.225   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.250   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.272   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.295   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.318   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.331  2358  2918 D cast_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:321] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CvgYEgThKMukGhMIARIPY2FzdC5nb29nbGUuY29tKrgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-acagBbFnBXClJudJTinC3nU0aNXwBDOTcgYTneu1HzzcfqAJqkHsiVwv6kVsrbK3Knufx-GxUH4lvRVahBxKiWbbTWaRoEeVuWg7mrEhhhN4LQ5vDRT3yRpf8WctH9-dGmmbjHLwavGX406bOfwz6KyY0Em0rzfU9nNTwUalsMGM1CoGhIQFV8sZxcjZMoxhpuzCybJ-cVoPKS_II6gKqmacAFujv5uk8O2t7MT7IV-T8EKFA3aaaPqHb9odCN20d7wUEP9AEKIM_zhzLruUmJ3HO3OY3cow-_9jwknKMTVTeMr1_GqppnYSkFS0wPzGwsQxOLBjyilD5o0TIYdFnNFG8hER1DgECIMYy2PwLs9SQNnu7dCzvStXkfrL5Cz1T96_52NYHr3d0ojpIjsIxohp3BHwMNVHCqOsA0xuAXqAgAJp4JRgvL8GnXz2P1ndT-GWbKJKjC_5ka6VypRjzL7xVARXrY03c79nqeIM7__DgjPs9FjVMQLdDodO2UB_OWS-5rs695lhr3dNn99uOUxTTL-mD2W31huQU322Y1nqtxfy9njc1elnx3rcxAsoPi-0F9rN8-g45aB5GmN0egeNqJuj7_QHvYasniPuSQskAvVycWSZdeTxdf47m1kt1D-LRgegQ-9cfHH5MO9rZ5QjV8ybouIVaDg0ZX_OCIyS01kqq00daB8d6wEy6sjJfAJWHkLCZIFU_-6tsICUsO0NESqNxkgBnaYlegaHx3Lk94EFBH9Wf6Nn9xDM3MdprybA8PJudRMbLD8ceC5wYhysD-zvF03S6677HYk2h84dFWC6fuayD_97rTkIcQvf8Ujr6XWon92BJ-8adffnwKXus8o2ehL8HQaA_O05oCaahSYpSWWodiBQOHTsbxWawS8rxVV9wucNKdjgEluxkQmPxUawPwsmEyz-tFemfgI7yAM0iUfGEw2PugSnaUyjJBk9ce5CogmLdPnPzgAUREQc-15UgyfMQKIsfmW6m5VvOfo_P-u2-Xas43f5oTYDTvwDlDSHjpg8rC5uQ_YPuD8BfEr2Z5FzAu05_U9Cjbkm7GHfqf6j5GzqzLv7vKl5TfyIieVITQKW1UauhCwlDhyce3Uemm9WJtP9TeUl-ZpUvikfZLK-K8N3tfB_DeEWDDHsF5ViESrxueWcfe68hT0maNv0My22ANSq8vjcspwR29tmuQNgVDjxnGyoKx_UZMj4IJs11Pc_XWdgAPnGWTTSsDyK1giw72PuEBpLpFQmt47hYvUimuZICX9-PhhMVg-QKVGgPLJrdfTl-Vgiqb8mKC1BTd2zc7CYZPboNI5Ip5xsewTX4OtRD61rd5RdvQU98CY_uZF14NCkXANTiAr-JRrF7zRW2W6dZmDXBKlAq6T_RKXgBU174Xd59Wy7YfEWRz7jEnp0phpx57m5_u-5r-aYMmEU2mom5b6G15cbH7d2H3Jn8aIBp2Dvxbett-gct_17C-bIOahlXHx5N5Ml0AZM8c3rxL_gx5_P6UhODHB_a6Qjbojz4uuR_v3H6an-MsC78M_XFYWFNj5JqzK_Swsdi-jb0jRtE5tPiTVfJSXkyZN6HqBa73r0eGPvEvSg6XPBTLVoJbkxZWeakZ1mOeYb1Kh8KmdJcqTl_BHKJtXIvyanHRT6xUa3HagJWwPZPyBCctVbMcRlmKvahLnt0RuJOjJZWVH55DQnwnJM9FoMKmTj4kX4sRqlnKkkO3tsdQoZCwZaB0huYb5ghDJPpFs0YwppmRAQffy7qN9HmFkRbJQwY2amvX7ua9CDIABfwH6Md3bbraqsIgIGsdq64sOF0HFn9PGG-oLf4AXvICJdr4WQIergOh0yWVq4iSmqPku5UTu_nADjPpnSa1qnKJjkYJmRR37OcwWtkIA7dXURBXXLqVS1IGXi-vwthOOFCEbbg8sD1jnB3xHCHPhcKkdojJBIqwDmTy8eHrgoYEH1XXsFjNAZb4jhOWn3dkTylmVwlQ8CkD6tj2LDBAI5-oYz3oC8yJdCWP73ZsyXE-KgP0Ta69ov68GjP9KeJKZxjMnXxkUBFteRtJcLEgqlS_Ekpis7RQ_xrGC-miOpV47qO9_UzihcWljW3Eok_T6pgYAt6XvZnFz451FzNsGiZxnHb-stD63y48C25V5PwkuSd-7bU6Jy3U0upCf9qbadMlDgaB8NDBbJE7vW06c08JdFOw6TvuunI4Ihv_yXsZBq6nmWmn7nQiYQTCOTnaFvLbmAYONeAfv4znC-3uzrRYFqrZ6DLsMsXfAWWIZL2uVWqhPG85SLb7MI9YbR6KfzSppcaDaoKt3Vjo0UYekqs6QVpzQfRFrVVBO-_ycpwhiZFAADiS89X_aNyxUKoyBhRlqioRvWnf4jNLSuXlH-CsXr6I6NkgAmJEf-afCBm18Z7J3cOeJKQGWBIXfc4HRETuLcV19mhYhaceTao9QwHkJxhtqkTiCcmNmvnfTnIkPMisKcDaXYGJhGRW6Gg8wly1-kLutseHVGY_kDdxclBEdLDAAN3KK3_Fa5ZTHiQKyiB9y88R5rmjXMRDBAl9cUhVwwFqKzjKm3okUCX8BLzS9Ixg5QyfMojt67ll5C8CRJt4ZITO2erXtSYstri6wKJEWVNmBuPJEE2uvP-cixF3JmCwQd-AxLR7vh7jNa_04jHUyqYmY-oeCrQvHt5Wtwf4EsUlQY3c9sBqIOotq603X4cSrPRd0XP6ts7y1TuTnErRefNqLV9O1s0W5nFj0C2C5BbWRunoWMDrSqT3LbIOQJ2jHhwOQK6s_Z5H-AdkHI2KLN-C09QvQckq4qtANXL7vXDF9SX50Z0ZGoNeVOJfkDxVUxpoXCyG4--_ixoLjlxpC66R-eW1IU39PT88HdtJWpB6VA8LpxMfZeG4GN4_8mPpmTorxKLvDFNiDxiq3GGUQaF7JPjqdBNyR-7fCE1ssybTrCFleEuZkXIaYPnTOhRpenh183IQIzV3WtQW74pfXhDKOLv_EDh1khk9szvaBFKu10XXxdKRLPc9nNCFYQr3H4xMCBspYFapnW3O_hPWm7OSzSAi5IkrRZR3PPNI2nZVaeAV7YPnzr8wGybCV_P7ZDcTBKyG5mLXVemjfAB7uQQZ9vKRTasHB8wJD2l34oL3vHIamYWnuvKkA2PLEYB9q9KvO65ZWeHcl3ITc5-Xhg3WlwJwH7PzBF2G4VloH-bpZXvfod2jtVLQiHxZCcfQU5UBl0TwYd3xVCUNeeLyumk1LmLLM_9zfyMm4mfMC7Mt0O25McZ3mh-WklN-Y4zAZBoBXY2ijTKn3uvrlp45MIAHdykTjKCVDUUqqkilaMBDFNABTQOhYY7u274jO5TIIxWHjvLtO-BbqXNMGZytvv4yQ8fMu-AOUraF8ZaCjUerx10pMq4bp7rvpcSjqJJQs_3Rnr9cSCVzYiVyJsoqTtuZh8VZjSHeWOQMsyY826JXeBC9-IJDc7DYCSree2ZEkWBfLuOfe2hXo6DAqkvbx5ILrLh0HDThECJ9ktHU6rqrGq7M1ff3OIYNIm0QScp87D_TF01Z7lY41k4qUi0qRaUIytwOJQNowatXudIsjNiXI85QScX16KfQJJey8QaIaVw2FhcRlDnDzHM7Md2IG-b-TsedhdeRzhA6bvO4hUtoPYE2nHegs4Ln9egA0ukTVcXILzN6ymfhzREFyxsiX4dM-N0TT0j0ei-N7jDmLogeDH4wPwNZTHkerbi-emXR-F5_EeWnAZV2x02jsUSIQxlwt
+12-08 00:02:42.334   560  7598 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:42.334   560  7598 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:42.334  2358  2918 E cast_ClientAuthCredsWidevine: postRequest: Connection to server failed: 
+12-08 00:02:42.335  2358  2918 W cast_ClientAuthCredsWidevine: DRM request failed (attempt #7), retry after 12800 ms
+12-08 00:02:42.342   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.382   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.408   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.432   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.455   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.479   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.503   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.528   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:42.528   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:42.528   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:42.528   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.552   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.576   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.599   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.622   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.645   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.683   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.708   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.733   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.759   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.785   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.809   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.836   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:42.836   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:42.836   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:42.836   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.862   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.886   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.898   560  7599 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:42.898   560  7599 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:42.900   560  7600 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:42.900   560  7600 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:42.902  2358  2719 E cast_shell: [1208/000242.902153:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:42.902  2358  2719 I cast_shell: [1208/000242.902355:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:42.902  2358  2899 I cast_shell: [1208/000242.902513:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:42.911   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.935   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.960   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:42.986   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.025   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.051   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.079   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.107   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.133   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.160   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:43.160   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:43.160   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:43.160   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.188   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.213   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.237   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.262   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.287   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.310   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.336   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.360   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.383   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.406   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.429   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.456   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:43.456   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:43.456   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:43.457   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.481   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.504   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.526   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.549   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.587   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.613   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.636   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.659   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.682   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.706   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.731   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.757   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:43.757   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:43.757   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:43.757   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.781   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.804   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.828   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.853   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.879   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.906   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.908   560  7601 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:43.909   560  7601 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:43.911   560  7602 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:43.911   560  7602 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:43.913  2358  2719 E cast_shell: [1208/000243.913443:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:43.913  2358  2719 I cast_shell: [1208/000243.913610:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:43.913  2358  2899 I cast_shell: [1208/000243.913777:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:43.933   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.958   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:43.982   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.007   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.032   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.061   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:44.062   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:44.062   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:44.062   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.098   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.125   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.151   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.174   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.200   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.225   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.251   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.277   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.302   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.327   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.366   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.395   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:44.395   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:44.395   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:44.395   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.423   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.446   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.470   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.496   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.521   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.547   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.573   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.598   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.623   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.648   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.680   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.708   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:44.708   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:44.708   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:44.708   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.735   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.763   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.787   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.811   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.835   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.861   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.887   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.919   560  7611 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:44.919   560  7611 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:44.921   560  7612 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10041 0}
+12-08 00:02:44.921   560  7612 I resolv  : GetAddrInfoHandler::run: network access blocked
+12-08 00:02:44.923   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.923  2358  2719 E cast_shell: [1208/000244.923876:ERROR:connectivity_checker_impl.cc(302)] Connectivity check failed: net_error=-105
+12-08 00:02:44.924  2358  2719 I cast_shell: [1208/000244.924074:INFO:connectivity_checker_impl.cc(337)] Notify connectivity check failure.
+12-08 00:02:44.924  2358  2899 I cast_shell: [1208/000244.924615:INFO:setup_manager_impl.cc(2669)] SetupManagerImpl::OnConnectivityCheckFailed: Trigger Network check.
+12-08 00:02:44.948   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.971   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:44.994   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.020   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring SEQ_START_CODE after 101
+12-08 00:02:45.020   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring seq ext after 101
+12-08 00:02:45.020   603  7575 I FFMPEG  : [mpeg2video @ 0xb400f156bd459380] ignoring GOP_START_CODE after 101
+12-08 00:02:45.022   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.059   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.083   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.107   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.131   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.156   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.182   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.221   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.248   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.272   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.298   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.319   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.326   603  7575 W C2FFMPEGVideoDecodeComponent: outputFrame: zero-copy, output delay update to 16 failed
+12-08 00:02:45.358  7551  7570 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#947] MediaCodec discarded an unknown buffer
+12-08 00:02:45.358  7551  7570 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#947] MediaCodec discarded an unknown buffer
+12-08 00:02:45.358  7551  7570 D CCodecBufferChannel: [c2.ffmpeg.mpeg2.decoder#947] MediaCodec discarded an unknown buffer
+12-08 00:02:45.358   603  7575 D C2FFMPEGVideoDecodeComponent: onStop
+12-08 00:02:45.359  7551  7570 D SurfaceUtils: disconnecting from surface 0xb400ffb745079010, reason disconnectFromSurface
+12-08 00:02:45.360  7551  7613 D CCodec  : hold CodecLooper(1) until release
+12-08 00:02:45.360   603  7575 D C2FFMPEGVideoDecodeComponent: onRelease
+12-08 00:02:45.360   603  7575 D C2FFMPEGVideoDecodeComponent: 0xb400f156bd44ee00 deInitDecoder: 0xb400f156bd459380
+12-08 00:02:45.360   603  7575 I C2FFMPEGVideoDecodeComponent: zero-copy: 364 frames without a copy, 0 copied
+12-08 00:02:45.370   603  7575 D FFMPEG  : FFMPEG deinitialized
+12-08 00:02:45.370   603   603 D C2FFMPEGVideoDecodeComponent: ~C2FFMPEGVideoDecodeComponent: mCtx = 0x0
+12-08 00:02:45.371   603   603 D C2FFMPEGVideoDecodeComponent: onRelease
+12-08 00:02:45.371   603   603 D C2FFMPEGVideoDecodeComponent: 0xb400f156bd44ee00 deInitDecoder: 0x0
+12-08 00:02:45.376  7551  7551 E ConsumerBase: [ImageReader-1920x1080f23u3m6-7551-0] abandonLocked: ConsumerBase is abandoned!
+12-08 00:02:45.385  7551  7551 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0xb400ffb745023a40) with descriptor: 'android.hardware.media.bufferpool2.IClientManager'
+12-08 00:02:45.440   603  1096 E libbinder.IPCThreadState: attemptIncStrongHandle(4): Not supported
+12-08 00:02:45.779   616   616 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-b' 'main,system,crash''

@@ -1,0 +1,165 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] drm/h713-afbd: match the panel's VTotal to the HDMI source in passthrough
+
+The panel runs from fixed totals (2128 x 1120) at ~59.19 Hz while nearly every
+HDMI source sends ~59.94/60 Hz, so in passthrough ~0.75 source frames a second
+were never shown (counted per vsync on the capture ring). The firmware's own
+coupling changes the line count every frame and flickers. Instead, while the
+video plane follows the ring, count source frames against vsyncs over 1200
+vsyncs and set one fixed VTotal (1103..1150, the panel's range) that brings the
+panel to the source's rate; restore the original when the plane leaves the
+ring. Sources further than 3 % away (50, 24 Hz) keep the original timing.
+Measured live on the HY450 (2026-12-11): VTotal 1105 for a 59.94 Hz source,
+~50 lost frames a minute -> 1, picture steady. Module parameter
+match_panel_rate (default on).
+---
+--- a/drivers/gpu/drm/tiny/sun50i-h713-afbd.c
++++ b/drivers/gpu/drm/tiny/sun50i-h713-afbd.c
+@@ -378,6 +378,17 @@
+ 	u32 ring_rate_sum;
+ 	u8 ring_rate_n;
+ 	bool ring_slow;
++	/*
++	 * HY450: panel VTotal matched to the HDMI source while the plane follows
++	 * the ring (h713_afbd_vmatch()). vt_regs maps the panel CRTC block at
++	 * 0x0514fe00 (+0x08: [31:16] VTotal - 1, [15:0] HTotal - 1), NULL when the
++	 * feature is off; vt_orig is the value found at probe. Under ring_lock.
++	 */
++	void __iomem *vt_regs;
++	u32 vt_orig;
++	u32 vt_src;
++	u16 vt_ticks;
++	bool vt_changed;
+ 	/* H713_INCAP_WRITING had bits above the index at the last look; ring_lock. */
+ 	bool incap_hi;
+ 	/* Under h713_afbd_flip_lock: it gates the same interrupt bit. */
+@@ -1054,6 +1065,84 @@
+  * source is taken as fast -- the common case, and the one with the worse
+  * failure when got wrong. The caller holds ring_lock.
+  */
++/*
++ * HY450 (2026-12-11): the panel runs from fixed totals (panel_config.ini
++ * PanelTimingWorkMode 2: 2128 x 1120 lines) at ~59.19 Hz, below the ~59.94/60 Hz
++ * of nearly every HDMI source, so in passthrough about 0.75 source frames a
++ * second were never shown (counted per vsync on the ring, tools/ringstat).
++ * The firmware's own coupling (swpll) changes the line count every frame and
++ * flickers (upstream doku/199). Instead: count source frames against vsyncs
++ * over H713_VMATCH_TICKS vsyncs and set ONE fixed VTotal that brings the panel
++ * to the source's rate, within the panel's range; never per frame. Measured
++ * live: 1120 -> 1105 lines took a 59.94 Hz PC source from ~50 lost frames a
++ * minute to 1, picture steady (user). Sources further than 3 % from the panel
++ * (50, 24 Hz) are out of the panel's range and keep the original timing.
++ */
++static bool match_panel_rate = true;
++module_param(match_panel_rate, bool, 0644);
++MODULE_PARM_DESC(match_panel_rate,
++		 "in HDMI passthrough, set the panel's VTotal to the source's frame rate (default on)");
++
++#define H713_VT_PHYS		0x0514fe00
++#define H713_VT_REG		0x08
++#define H713_VT_MIN		1103	/* panel_config 1100; the panel clock stops below active + 22 */
++#define H713_VT_MAX		1150
++#define H713_VMATCH_TICKS	1200	/* ~20 s per measurement */
++
++static u32 h713_afbd_vt_get(struct h713_afbd *h)
++{
++	return (readl(h->vt_regs + H713_VT_REG) >> 16) + 1;
++}
++
++static void h713_afbd_vt_set(struct h713_afbd *h, u32 v)
++{
++	u32 r = readl(h->vt_regs + H713_VT_REG);
++
++	writel((r & 0xffff) | ((v - 1) << 16), h->vt_regs + H713_VT_REG);
++}
++
++/* Put the panel back on its own timing. The caller holds ring_lock. */
++static void h713_afbd_vt_restore(struct h713_afbd *h)
++{
++	h->vt_ticks = 0;
++	h->vt_src = 0;
++	if (!h->vt_regs || !h->vt_changed)
++		return;
++	h713_afbd_vt_set(h, h->vt_orig);
++	h->vt_changed = false;
++}
++
++/*
++ * One vsync's worth of the measurement: @frames source frames since the last
++ * vsync. The caller holds ring_lock; hard interrupt context (MMIO only).
++ */
++static void h713_afbd_vmatch(struct h713_afbd *h, u32 frames)
++{
++	u32 cur, ideal_x16, v;
++
++	if (!h->vt_regs || !h->ring_follow || !READ_ONCE(match_panel_rate))
++		return;
++	h->vt_src += frames;
++	if (++h->vt_ticks < H713_VMATCH_TICKS)
++		return;
++	/* within 3 % of the panel's rate, or it is not a source the panel can follow */
++	if (h->vt_src * 100 >= h->vt_ticks * 97 && h->vt_src * 100 <= h->vt_ticks * 103) {
++		cur = h713_afbd_vt_get(h);
++		ideal_x16 = cur * 16 * h->vt_ticks / h->vt_src;
++		v = clamp((ideal_x16 + 8) / 16, (u32)H713_VT_MIN, (u32)H713_VT_MAX);
++		/* move only for at least 3/4 of a line: no hunting between two values */
++		if (v != cur && abs((int)ideal_x16 - (int)(cur * 16)) >= 12) {
++			h713_afbd_vt_set(h, v);
++			h->vt_changed = v != h->vt_orig;
++			dev_info_ratelimited(h->drm.dev,
++				     "panel VTotal %u -> %u to follow the HDMI source (%u frames in %u vsyncs)\n",
++				     cur, v, h->vt_src, h->vt_ticks);
++		}
++	}
++	h->vt_ticks = 0;
++	h->vt_src = 0;
++}
++
+ static bool h713_afbd_pick_slots(struct h713_afbd *h,
+ 				 struct h713_afbd_flip *done,
+ 				 struct h713_afbd_flip *next,
+@@ -1079,6 +1168,7 @@
+ 
+ 	frame >>= 16;
+ 	h->ring_rate_sum += (frame - h->ring_frame) & 0xffff;
++	h713_afbd_vmatch(h, (frame - h->ring_frame) & 0xffff);
+ 	h->ring_frame = frame;
+ 	if (++h->ring_rate_n == 32) {
+ 		h->ring_slow = h->ring_rate_sum * 5 < 32 * 4;
+@@ -1321,6 +1411,7 @@
+ 
+ 	spin_lock_irqsave(&h->ring_lock, flags);
+ 	h->ring_follow = false;
++	h713_afbd_vt_restore(h);
+ 	spin_unlock_irqrestore(&h->ring_lock, flags);
+ 	if (h->ring_vblank_ref) {
+ 		drm_crtc_vblank_put(&h->pipe.crtc);
+@@ -1693,6 +1784,8 @@
+ 		h->ring_y = y;
+ 	}
+ 	h713_afbd_queue_pair(h, y, c);
++	if (!ring)
++		h713_afbd_vt_restore(h);
+ 	h->ring_follow = ring;
+ 	spin_unlock_irqrestore(&h->ring_lock, flags);
+ 
+@@ -2544,6 +2637,19 @@
+ 	h->route_regs = devm_platform_ioremap_resource_byname(pdev, "route");
+ 	if (IS_ERR(h->route_regs))
+ 		return PTR_ERR(h->route_regs);
++	/*
++	 * HY450: the panel CRTC block for h713_afbd_vmatch(). Not in the DT node
++	 * (the firmware owns the block; only its VTotal word is written, and
++	 * only in passthrough); a fixed address on this SoC. Optional.
++	 */
++	h->vt_regs = devm_ioremap(&pdev->dev, H713_VT_PHYS, 0x100);
++	if (h->vt_regs) {
++		h->vt_orig = h713_afbd_vt_get(h);
++		if (h->vt_orig < H713_VT_MIN || h->vt_orig > H713_VT_MAX + 64) {
++			dev_info(&pdev->dev, "panel VTotal %u looks wrong, rate matching off\n", h->vt_orig);
++			h->vt_regs = NULL;
++		}
++	}
+ 	h->lvds_regs = devm_platform_ioremap_resource_byname(pdev, "lvds");
+ 	if (IS_ERR(h->lvds_regs))
+ 		return PTR_ERR(h->lvds_regs);

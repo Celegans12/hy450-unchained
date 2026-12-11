@@ -1,0 +1,91 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] media: cedrus: h713: log the video engine's version words at probe
+
+The vendor's H.264 and H.265 libraries switch features on the engine's
+IC/VE version: AFBC frames (H.264 on high word 0x30210, 0x33010, 0x33110;
+H.265 on 0x30210 and up) and H.265 CTRL bit 31, DDR consistency (0x31010,
+0x33010, 0x33110). libVE (VeInitialize 0x14d60) reads it from VE+0xf0, and
+when that is 0 or 0x16670040 from VE+0xe0 (high word) and VE+0xe4 (low
+word). The stock libVE's chip table has 0x33110/0x12011 at the 432 MHz
+default clock the H713 runs at, and its VP9 path hard-codes the same pair,
+so the H713 is probably 0x33110/0x12011; not yet read on the device.
+
+One dev_info line at probe with the three words and what the vendor would
+switch on, so one insmod settles it. Diagnostic only; nothing else changes.
+---
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
+@@ -589,6 +589,45 @@
+ 			   CEDRUS_H713_AV1_MAX_RATE) : variant->mod_rate;
+ }
+ 
++/*
++ * One line with the engine's version words, read the way the vendor's libVE
++ * (VeInitialize 0x14d60) does: VE+0xf0, and if that is 0 or 0x16670040, the
++ * 64-bit IC/VE version in VE+0xe0 (high) and VE+0xe4 (low). The vendor's
++ * H.264/H.265 libraries gate their AFBC path and the H.265 DDR-consistency
++ * bit on the high word.
++ */
++static void cedrus_print_version(struct cedrus_dev *dev)
++{
++	bool rpm = pm_runtime_enabled(dev->dev);
++	u32 v, hi, lo;
++
++	if (rpm && pm_runtime_resume_and_get(dev->dev) < 0) {
++		dev_warn(dev->dev, "VE version: engine did not resume\n");
++		return;
++	}
++
++	v = cedrus_read(dev, VE_VERSION);
++	hi = cedrus_read(dev, VE_IC_VERSION_HI);
++	lo = cedrus_read(dev, VE_IC_VERSION_LO);
++
++	if (rpm)
++		pm_runtime_put(dev->dev);
++
++	if (v && v != 0x16670040)
++		dev_info(dev->dev,
++			 "VE version: 0xf0=%08x (ip %04x), 0xe0=%08x 0xe4=%08x\n",
++			 v, v >> VE_VERSION_SHIFT, hi, lo);
++	else
++		dev_info(dev->dev,
++			 "VE version: 0xf0=%08x, IC/VE version 0x%x%08x (0xe0=%08x 0xe4=%08x)%s%s\n",
++			 v, hi, lo, hi, lo,
++			 (hi == 0x30210 || hi == 0x33010 || hi == 0x33110) ?
++				", vendor H.264 AFBC: yes" : ", vendor H.264 AFBC: no",
++			 (hi == 0x31010 || hi == 0x33010 || hi == 0x33110) ?
++				", vendor H.265 DDR consistency: yes" :
++				", vendor H.265 DDR consistency: no");
++}
++
+ int cedrus_hw_probe(struct cedrus_dev *dev)
+ {
+ 	const struct cedrus_variant *variant;
+@@ -701,6 +740,8 @@
+ 			goto err_pm;
+ 	}
+ 
++	cedrus_print_version(dev);
++
+ 	return 0;
+ 
+ err_pm:
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_regs.h
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_regs.h
+@@ -100,6 +100,16 @@
+ 
+ #define VE_VERSION_SHIFT			16
+ 
++/*
++ * Newer VEs leave VE_VERSION at 0 (or 0x16670040) and carry a 64-bit
++ * "IC/VE version" in two words instead. The vendor's libVE (VeInitialize,
++ * 0x14d60) reads 0xf0 first and only falls back to these: 0xe0 is the high
++ * word, 0xe4 the low one. Its codec libraries compare the high word against
++ * 0x30210/0x31010/0x33010/0x33110.
++ */
++#define VE_IC_VERSION_HI			0xe0
++#define VE_IC_VERSION_LO			0xe4
++
+ #define VE_DEC_MPEG_MP12HDR			(VE_ENGINE_DEC_MPEG + 0x00)
+ 
+ #define VE_DEC_MPEG_MP12HDR_SLICE_TYPE(t)	SHIFT_AND_MASK_BITS(t, 30, 28)

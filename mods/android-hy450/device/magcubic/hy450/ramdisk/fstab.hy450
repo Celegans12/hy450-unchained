@@ -1,6 +1,10 @@
-# Android fstab for the HY450, first-boot layout: everything on a USB stick (GPT partition names below),
-# so the projector's eMMC is never written. androidboot.boot_devices points init's by-name links at the
-# USB controller (BoardConfig.mk). Moving to the eMMC is a later, separate decision.
+# Android fstab for the HY450: the same GPT partition names on the USB stick and on the eMMC (build 2e).
+# Which disk the by-name links come from is set on the kernel cmdline, not here: init links
+# /dev/block/by-name/<name> only for partitions on a boot device. Stick boots (boot.img, FEL, chain-usb):
+# androidboot.boot_devices = the USB controllers (BoardConfig.mk). eMMC boots (chain-emmc): the chain image's
+# cmdline has androidboot.boot_part_uuid = hy450_boot's GPT UUID, so the boot device is exactly the eMMC that
+# holds it and init runs in strict mode (a stick with hy450_* names gets no by-name links and cannot satisfy
+# the first-stage waits); see re/newos/191_make_chain_image.sh and wiki/own-os-emmc-install.md.
 
 #<src>                                     <mnt_point>  <type>  <mnt_flags and options>            <fs_mgr_flags>
 /dev/block/by-name/hy450_system            /system      ext4    ro,barrier=1                       wait,first_stage_mount

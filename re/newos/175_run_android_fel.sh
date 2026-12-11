@@ -27,10 +27,14 @@ else
 fi
 W=$B/android-fel; mkdir -p $W
 U=$B/mainline/build/uboot-hy450-test/u-boot-sunxi-with-spl.bin
+# UBOOT_OVERRIDE=<path>: a test build of the FEL U-Boot (it carries BL31, e.g. a BL31 under test), this boot only
+[ -n "${UBOOT_OVERRIDE:-}" ] && { U=$UBOOT_OVERRIDE; echo "U-Boot/BL31: $U (override)"; }
 F=$B/ramtest/out/sunxi-fel
 MKIMAGE=$B/mainline/build/uboot-hy450-test/tools/mkimage
 # P: the AOSP product out dir (Mali image: P=~/aosp17/out/target/product/hy450m)
-P=${P:-~/aosp17/out/target/product/hy450}
+P=${P:-~/aosp17/out/target/product/hy450m}   # Panfrost output (product hy450) deleted 2026-12-08; Mali is the image
+# KIMG_OVERRIDE=<path>: another kernel Image built from the same tree (same modules), for this boot only
+[ -n "${KIMG_OVERRIDE:-}" ] && { KIMG=$KIMG_OVERRIDE; echo "kernel Image: $KIMG (override)"; }
 cp $KIMG $W/Image
 # ramdisk = Android's ramdisk + /hy450 (pre-init, busybox, display modules): rdinit=/hy450/preinit brings up the
 # panel before Android's first stage, so its messages reach the screen (mods/mainline-hy450/usbhost/preinit)
@@ -41,6 +45,12 @@ install -m 0755 $W/tools/hy450log $W/rd/hy450/hy450log   # NDK static build of m
 sed -i 's/
 $//' $W/rd/hy450/preinit
 for m in hy310-cpu-comm sun50i-h713-mips sun50i-h713-afbd; do cp $(find $MR -name "$m.ko" | head -1) $W/rd/hy450/; done
+# AFBD_KO=<path>: a test build of the display driver for this boot only (preinit loads it before Android, whose
+# own copy on the stick is then a no-op); must be built against the same kernel tree (vermagic/modversions)
+if [ -n "${AFBD_KO:-}" ]; then
+  [ "$(modinfo -F vermagic $AFBD_KO)" = "$(modinfo -F vermagic $W/rd/hy450/sun50i-h713-afbd.ko)" ] || { echo "AFBD_KO vermagic differs"; exit 1; }
+  cp $AFBD_KO $W/rd/hy450/sun50i-h713-afbd.ko; echo "display driver: $AFBD_KO (test build)"
+fi
 (cd $W/rd && find . | LC_ALL=C sort | cpio -o -H newc --owner=0:0 --quiet | gzip -9n) > $W/ramdisk.img
 if [ -n "$K" ]; then
 D=${K}arch/arm64/boot/dts/allwinner
@@ -74,8 +84,8 @@ echo "HY450: Android, kernel/DTB/ramdisk in RAM over FEL, system from the USB st
 gpio clear PB5; sleep 1; gpio set PB5; sleep 2
 h713_disp init 0x30 logo
 gpio clear PB5; sleep 2; gpio set PB5
-echo "HY450: swap now: unplug the USB cable, plug in the stick (45 s)"
-sleep 45
+echo "HY450: swap now: unplug the USB cable, plug in the stick (${SWAP_WAIT:-45} s)"
+sleep ${SWAP_WAIT:-45}
 setenv bootargs "$CMDLINE console=tty0 clk_ignore_unused pd_ignore_unused cma=256M rdinit=/hy450/preinit panic=0 androidboot.init_fatal_panic=true printk.devkmsg=on loglevel=7 log_buf_len=4M${EXTRA:+ $EXTRA}"
 booti 0x40080000 0x4FF00000:0x$(printf %x $RSZ) 0x4FA00000
 echo "HY450: booti failed; powering off"
@@ -92,4 +102,4 @@ $F -p uboot $U \
 	write 0x4FA00000 $W/hy450-usbhost.dtb \
 	write 0x4FF00000 $W/ramdisk.img \
 	write 0x43100000 $W/boot.scr
-echo "sent. Lamp blinks once -> unplug the USB cable, plug in the stick (45 s)."
+echo "sent. Lamp blinks once -> unplug the USB cable, plug in the stick (${SWAP_WAIT:-45} s)."

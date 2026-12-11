@@ -1,0 +1,43 @@
+av1_1080p.mp4 check c2.ffmpeg.av1.decoder zerocopy[HASH frames=300 total=f931fbb9b99c5c51] copy[HASH frames=300 total=f931fbb9b99c5c51] -> SAME
+av1_1080p.mp4 seek c2.ffmpeg.av1.decoder zerocopy[HASH frames=356 total=5a359139dc95a710] copy[HASH frames=355 total=41a1592d58306887] -> DIFFERENT
+   first differing frame: 
+h264_1080p.mp4 check c2.ffmpeg.h264.decoder zerocopy[HASH frames=300 total=a91732eda9d89724] copy[HASH frames=300 total=a91732eda9d89724] -> SAME
+h264_1080p.mp4 seek c2.ffmpeg.h264.decoder zerocopy[HASH frames=355 total=e286ffea932cefb8] copy[HASH frames=355 total=e286ffea932cefb8] -> SAME
+h264_reschange.ts check c2.ffmpeg.h264.decoder zerocopy[HASH frames=177 total=38133174ad8fc1c8] copy[HASH frames=177 total=38133174ad8fc1c8] -> SAME
+h264_reschange.ts seek c2.ffmpeg.h264.decoder zerocopy[HASH frames=232 total=1fe8140eb89ca90b] copy[HASH frames=232 total=1fe8140eb89ca90b] -> SAME
+hevc_1080p.mp4 check c2.ffmpeg.hevc.decoder zerocopy[HASH frames=300 total=1f731dcf073f8c23] copy[HASH frames=300 total=1f731dcf073f8c23] -> SAME
+hevc_1080p.mp4 seek c2.ffmpeg.hevc.decoder zerocopy[HASH frames=354 total=d8b5a480e56aaecc] copy[HASH frames=354 total=d8b5a480e56aaecc] -> SAME
+hevc_2160p.mp4 check c2.ffmpeg.hevc.decoder zerocopy[HASH frames=300 total=8f0f823de76e2295] copy[HASH frames=300 total=8f0f823de76e2295] -> SAME
+hevc_2160p.mp4 seek c2.ffmpeg.hevc.decoder zerocopy[HASH frames=354 total=95a3f2bb2fbf5e76] copy[HASH frames=354 total=95a3f2bb2fbf5e76] -> SAME
+vp8_1080p.webm check c2.ffmpeg.vp8.decoder zerocopy[HASH frames=300 total=2a975cefafbdb2f0] copy[HASH frames=300 total=2a975cefafbdb2f0] -> SAME
+vp8_1080p.webm seek c2.ffmpeg.vp8.decoder zerocopy[HASH frames=356 total=87cc016c0a0ff223] copy[HASH frames=356 total=87cc016c0a0ff223] -> SAME
+vp9_1080p.webm check c2.ffmpeg.vp9.decoder zerocopy[HASH frames=300 total=19c41669c5685e0a] copy[HASH frames=300 total=19c41669c5685e0a] -> SAME
+vp9_1080p.webm seek c2.ffmpeg.vp9.decoder zerocopy[HASH frames=356 total=811f794a11c6068a] copy[HASH frames=356 total=811f794a11c6068a] -> SAME
+vp9_reschange.webm check c2.ffmpeg.vp9.decoder zerocopy[HASH frames=180 total=ac4d7fa9d3bdc560] copy[HASH frames=180 total=ac4d7fa9d3bdc560] -> SAME
+vp9_reschange.webm seek c2.ffmpeg.vp9.decoder zerocopy[HASH frames=236 total=1de4b2325472026a] copy[HASH frames=236 total=1de4b2325472026a] -> SAME
+== zerocopy=true
+av1_1080p.mp4 FAST c2.ffmpeg.av1.decoder mode=fast frames=300 secs=6.84 fps=43.9 late=0 max_late_ms=0
+  PACED cpu=24% of 4 cores, codec svc=43% of 1 core, late=23 max_late_ms=294, temp=90 C
+h264_1080p.mp4 FAST c2.ffmpeg.h264.decoder mode=fast frames=300 secs=2.51 fps=119.3 late=0 max_late_ms=0
+  PACED cpu=16% of 4 cores, codec svc=14% of 1 core, late=5 max_late_ms=124, temp=89 C
+hevc_1080p.mp4 FAST c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=1.81 fps=165.4 late=0 max_late_ms=0
+  PACED cpu=16% of 4 cores, codec svc=14% of 1 core, late=4 max_late_ms=104, temp=89 C
+vp8_1080p.webm FAST c2.ffmpeg.vp8.decoder mode=fast frames=300 secs=3.66 fps=82.0 late=0 max_late_ms=0
+  PACED cpu=17% of 4 cores, codec svc=15% of 1 core, late=11 max_late_ms=243, temp=88 C
+vp9_1080p.webm FAST c2.ffmpeg.vp9.decoder mode=fast frames=300 secs=2.98 fps=100.8 late=0 max_late_ms=0
+  PACED cpu=18% of 4 cores, codec svc=15% of 1 core, late=6 max_late_ms=135, temp=88 C
+hevc_2160p.mp4 FAST c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=6.22 fps=48.2 late=0 max_late_ms=0
+  PACED cpu=22% of 4 cores, codec svc=19% of 1 core, late=16 max_late_ms=182, temp=92 C
+== zerocopy=false
+av1_1080p.mp4 FAST c2.ffmpeg.av1.decoder mode=fast frames=300 secs=6.75 fps=44.4 late=0 max_late_ms=0
+  PACED cpu=24% of 4 cores, codec svc=43% of 1 core, late=20 max_late_ms=201, temp=89 C
+h264_1080p.mp4 FAST c2.ffmpeg.h264.decoder mode=fast frames=300 secs=3.47 fps=86.5 late=0 max_late_ms=0
+  PACED cpu=25% of 4 cores, codec svc=47% of 1 core, late=6 max_late_ms=126, temp=90 C
+hevc_1080p.mp4 FAST c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=3.76 fps=79.8 late=0 max_late_ms=0
+  PACED cpu=25% of 4 cores, codec svc=47% of 1 core, late=5 max_late_ms=91, temp=89 C
+vp8_1080p.webm FAST c2.ffmpeg.vp8.decoder mode=fast frames=300 secs=6.33 fps=47.4 late=0 max_late_ms=0
+  PACED cpu=33% of 4 cores, codec svc=43% of 1 core, late=11 max_late_ms=167, temp=88 C
+vp9_1080p.webm FAST c2.ffmpeg.vp9.decoder mode=fast frames=300 secs=4.92 fps=61.0 late=0 max_late_ms=0
+  PACED cpu=25% of 4 cores, codec svc=46% of 1 core, late=9 max_late_ms=132, temp=89 C
+hevc_2160p.mp4 FAST c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=12.42 fps=24.2 late=0 max_late_ms=0
+  PACED cpu=37% of 4 cores, codec svc=87% of 1 core, late=300 max_late_ms=2312, temp=95 C

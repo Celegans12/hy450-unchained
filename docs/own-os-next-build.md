@@ -93,6 +93,7 @@ SELinux enforcing, crust deep standby, eMMC install, public repo update.
   - **Plan:** kernel `CPU_IDLE`, `CPU_IDLE_GOV_MENU`, `ARM_PSCI_CPUIDLE`; DT (patch 0900) one state `cpu-sleep-0` with
     stock numbers on all four cpus (no cluster state). Escape hatch: `cpuidle.off=1` via 175's `EXTRA` cmdline.
     Test: boot, `cpuidle/state*/usage` rising, IR/ADB responsive for an hour, then the idle temperature vs ~70-72 C today.
+    **Result 2026-12-07 [C]:** with cpuidle on the kernel hangs before the display driver loads (1 boot of 2c with the stick in - two other attempts never got the stick; with the stock vdd-cpu ramp 25); the same boot with `cpuidle.off=1` is fine. **Fixed 23:15 [C]:** BL31 used CORE_CLOSE (core off for good); TF-A 0033 uses the vendor's power-down-on-WFI bit and sets core 0's AArch64 bit; all four cores verified, idle 87 -> 77 C; cpuidle.off=1 removed from BoardConfig.
   - Expected gain is modest (WFI already clock-gates; powerdown removes core leakage, maybe 0.1-0.3 W and a few C at
     idle). The lamp dominates power; this is for idle temperature, not the power bill.
   - Measured idle on the old running build (2026-12-06): schedutil, 73 % of time at 480 MHz, load 0.2, 70-72 C.
@@ -221,3 +222,56 @@ codec's output pool (dma-buf import into the v4l2 capture queue), because decode
 directly have no release callback back to the decoder (it would overwrite frames still on screen). That means
 reworking the v4l2-request hwcontext's buffer ownership: a multi-day project, best done as its own task.
 
+
+
+## Build 2e: the install build (planned 2026-12-11)
+Decisions (user, 2026-12-11):
+- **Partitioning as planned** (own-os-emmc-install.md): stock partitions kept, UDISK 26.7 -> 2 GiB (stock stays
+  bootable as a fallback by writing its boot_a back), ours: hy450_boot 64 MiB, system 4 GiB, vendor 512 MiB,
+  metadata 16 MiB, **userdata 20.1 GiB**. No performance or boot-time cost (unused partitions are never read).
+- **Apps:** keep Play Store (only for app updates), Chromecast built-in, Google Assistant/voice search + Google TTS
+  (the Assistant speaks with it), GMS core, launcher, WebView. Left out in 185_gapps_atv.sh (EXCLUDE):
+  TVRecommendations, GoogleCalendarSyncAdapter, TalkBack, Backdrop, TvFeedbackConsent, GoogleFeedback. The setup
+  wizard stays (needed after a factory reset) but hy450_defaults.sh switches it off on every boot once
+  user_setup_complete=1. DrmProbe uninstalled from the running data (2026-12-11).
+- **Keep the login:** copy the stick's hy450_userdata (+ metadata) into the eMMC partitions at install (resize2fs to
+  20.1 GiB) instead of a fresh setup.
+Contents beyond 2d: kernel 0920 (gain for the HDMI ring), 0921 (panel VTotal matched to the source), composer 0054
+(HDMI direct path, rev 2), HY450Hdmi direct mode rev 2 (debounce); eMMC boot (fstab/by-name from mmcblk0 only,
+boot_devices = the eMMC controller, preinit without the stick wait), quiet boot (logo -> boot animation, no
+console=tty0, no FEL wait), bootlog size cap (hy450_boot filled up on the stick), chain image (mods/emmc-install
+stub + kernel + stock-firmware DTB + ramdisk) rebuilt with this kernel. After 185 changes: delete
+out/.kati_stamp-aosp_hy450_tv_mali (Kati did not re-run after .mk changes, build 2d).
+Order: build -> no-write rehearsal (stock fastboot boot chain.img, Android from the stick: stock BL31 compatibility,
+CPU idle, poweroff/reboot/efex, HDMI, 0920/0921) -> install with the user's OK.
+**Status 2026-12-11 05:40: build 2e built, checker clean, not yet on any device.**
+- Image `images/hy450m-usb-build2e-e453ac83.img.gz` (+ .sha256; raw sha256 e453ac83e5ddc6d5...), kernel tree ecfeb92b
+  (staged Image sha256 ec9b54ca...), built by `re/newos/207_build2e.sh` (185 gapps -> 34 -> Kati stamps deleted ->
+  182 -> 195). Kati re-ran (ninja 05:14, newer than BoardConfig/device.mk/gapps.mk).
+- Checker 195: 116 OK; only FAILs are the known 0044/0045 reverse-check false alarms. 2e section: 0920 in the
+  tree, 0921 in the afbd module ("panel VTotal"), composer has "HY450 primary fill" + hdmi_ring, HDMI apk with direct
+  mode and newer than its rev-2 source, gapps left out (TVRecommendations, calendar sync, TalkBack, Backdrop,
+  GoogleFeedback) and kept (Tubesky = Play Store, PrebuiltGmsCorePano, Katniss = Assistant, GoogleTTS, TVLauncher,
+  AndroidMediaShell = Chromecast), bootlog cap, defaults (setup wizard off), boot.img in stick mode, preinit switch,
+  chain images (209: 0 failures).
+- **Not left out: TvFeedbackConsent** - it is AOSP's (device/google/atv/products/atv_system_ext.mk), not in the gapps
+  zip, so 185's EXCLUDE cannot remove it; needs a product-level removal or a `pm disable-user` in hy450_defaults.sh
+  in a later build.
+- Chain images (191, in ~/build/h713/emmc-plan/, see own-os-emmc-install.md "Build 2e"): chain-usb cbb8068a,
+  chain-usb-noidle 9d49f6ba, chain-usb-quiet cfe86b4b, chain-emmc-fastboot 26209936, chain-emmc cd602ea6.
+- Install tool: re/newos/210_emmc_install.sh (dry-run default, tested on a model file), installer U-Boot 208.
+- Next: 190 writes 2e to the stick (keeps the login), FEL boot or straight to the rehearsal (own-os-emmc-install.md
+  "Rehearsal plan"); install only after that, with the user's OK.
+
+## Next build after 2e: performance items (from wiki/performance.md, 2026-12-11)
+| # | Item | State |
+|---|---|---|
+| P1 | init.hy450.rc on boot_completed: background/restricted cpuset 0-1, system-background 0-2, cpu.shares 256/512 | in source (mods + ~/aosp17), live-tested |
+| P2 | init.hy450.rc on boot_completed: `cmd connectivity set-chain3-enabled true` + `set-package-networking-enabled false com.google.android.tvlauncher` (debloated home screen; neither survives a reboot) | in source, live-tested |
+| P3 | Debloated launcher state is user data (`pm clear com.google.android.tvlauncher` + pick the existing account): kept on the device; a fresh userdata would need it again | done on the device 2026-12-11 |
+| P4 | Check after flashing: both P1 values and `get-package-networking-enabled` = deny after a reboot; home screen shows only Search/Home/Apps | open |
+| P5 | **No camera service**: `PRODUCT_SUPPORTS_CAMERA := false` moved into aosp_hy450_tv.mk's own body (device.mk's value came too late: inherited files are imported sorted by path, atv_system.mk before device.mk; build 2e shipped cameraserver + CameraExtensionsProxy). get_build_var: both gone, config.disable_cameraservice=true. Check checkvintf at build time | in source (mods + ~/aosp17) |
+| P6 | **GApps without Katniss, GoogleTTS, DfuService, AtvRemoteService** (185_gapps_atv.sh EXCLUDE, vendor/gapps-atv regenerated; gapps.mk diff = exactly these four). The launcher's Search tab should disappear with Katniss absent: check | in source (~/aosp17, script in re/newos) |
+| P7 | Ad/tracking modules + link checker (com.android.adservices.api, ondevicepersonalization, federatedcompute, statementservice): hy450_defaults.sh switches them off once per userdata (persist.vendor.hy450.debloat=1; set by hand on the current device, where they are already off) | in source |
+| P8 | TV Setup switch-off in hy450_defaults.sh did not hold on 2e (setup complete, script identical, setupwraith still enabled; log rotated, cause unknown): the script now records persist.vendor.hy450.setupwraith_off=<time> or failed-<time>. Check after the next boot | in source, to check |
+| P9 | Bootloader side: 219 builds the gate U-Boot by default (hy450emmcgate), 220 writes the quiet boot.scr by default (VERBOSE=1 for kernel text), 222 installs the gate ITB 5cc5b976 and accepts the first install's d5429da9; payload u-boot.itb = gate | in source, 224 rehearsal rerun |

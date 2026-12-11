@@ -2,6 +2,11 @@
 // AImageReader surface = the gralloc path of real playback, without the display) and report the decoder used,
 // frames, fps, and in paced mode how many frames came out later than their presentation time.
 //   codecbench FILE [fast|paced] [seconds]      (2026-12-07, HY450 format survey)
+//   CODECBENCH_DUMP=N:/path.yuv (env, any mode; 2026-12-08): write output frame N's visible picture as raw
+//     I420 (prints "DUMP WxH path") for a visual check, e.g. ffmpeg -f rawvideo -pix_fmt yuv420p -s WxH.
+//   codecbench FILE check [seconds] [seek]      (2026-12-07, V2 zero-copy): hash every output frame's visible
+//     pixels (FRAME lines + an overall HASH) to compare decoder paths bit for bit; "seek" flushes after 90
+//     input samples and seeks back to 1 s (previous sync sample), testing flush + seek.
 // Built with NDK r30: see build.sh. Runs as shell; needs no app or player.
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -22,9 +27,78 @@ static int64_t now_us(void) {
     return (int64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
 }
 
+static int check_mode;
+static uint64_t total_hash = 1469598103934665603ULL;
+static int hashed;
+
+// FNV-1a over the visible luma and chroma samples (independent of strides and buffer padding)
+static uint64_t hash_image(AImage *img) {
+    uint64_t h = 1469598103934665603ULL;
+    AImageCropRect crop;
+    int32_t w = 0, ht = 0;
+    if (AImage_getCropRect(img, &crop) != AMEDIA_OK) {
+        AImage_getWidth(img, &w); AImage_getHeight(img, &ht);
+        crop.left = 0; crop.top = 0; crop.right = w; crop.bottom = ht;
+    }
+    for (int p = 0; p < 3; p++) {
+        uint8_t *data; int len; int32_t rs, ps;
+        if (AImage_getPlaneData(img, p, &data, &len) != AMEDIA_OK) return 0;
+        AImage_getPlaneRowStride(img, p, &rs);
+        AImage_getPlanePixelStride(img, p, &ps);
+        int sub = p ? 2 : 1;
+        for (int y = crop.top / sub; y < crop.bottom / sub; y++) {
+            const uint8_t *row = data + (size_t)y * rs;
+            for (int x = crop.left / sub; x < crop.right / sub; x++) {
+                h ^= row[(size_t)x * ps];
+                h *= 1099511628211ULL;
+            }
+        }
+    }
+    return h;
+}
+
+static int dumped_frames;
+
+static void dump_image(AImage *img, int index) {
+    const char *env = getenv("CODECBENCH_DUMP");
+    char *colon;
+    if (!env || atoi(env) != index || !(colon = strchr(env, ':'))) return;
+    AImageCropRect crop;
+    int32_t w = 0, ht = 0;
+    AImage_getWidth(img, &w); AImage_getHeight(img, &ht);
+    if (AImage_getCropRect(img, &crop) != AMEDIA_OK) {
+        crop.left = 0; crop.top = 0; crop.right = w; crop.bottom = ht;
+    }
+    FILE *f = fopen(colon + 1, "wb");
+    if (!f) return;
+    for (int p = 0; p < 3; p++) {
+        uint8_t *data; int len; int32_t rs, ps;
+        if (AImage_getPlaneData(img, p, &data, &len) != AMEDIA_OK) break;
+        AImage_getPlaneRowStride(img, p, &rs);
+        AImage_getPlanePixelStride(img, p, &ps);
+        int sub = p ? 2 : 1;
+        for (int y = crop.top / sub; y < crop.bottom / sub; y++)
+            for (int x = crop.left / sub; x < crop.right / sub; x++)
+                fputc(data[(size_t)y * rs + (size_t)x * ps], f);
+    }
+    fclose(f);
+    printf("DUMP %dx%d %s (frame %d, buffer %dx%d)\n", crop.right - crop.left, crop.bottom - crop.top,
+           colon + 1, index, w, ht);
+}
+
 static void drain_images(AImageReader *r) {
     AImage *img;
-    while (AImageReader_acquireNextImage(r, &img) == AMEDIA_OK) AImage_delete(img);
+    while (AImageReader_acquireNextImage(r, &img) == AMEDIA_OK) {
+        dump_image(img, dumped_frames++);
+        if (check_mode) {
+            int64_t ts = 0;
+            AImage_getTimestamp(img, &ts);
+            uint64_t h = hash_image(img);
+            printf("FRAME %d pts_us=%lld hash=%016llx\n", hashed++, (long long)(ts / 1000), (unsigned long long)h);
+            total_hash = (total_hash ^ h) * 1099511628211ULL;
+        }
+        AImage_delete(img);
+    }
 }
 
 int main(int argc, char **argv) {
@@ -40,7 +114,10 @@ int main(int argc, char **argv) {
     if (set_max) set_max(2);
     if (start_pool) start_pool(); else fprintf(stderr, "no binder thread pool: codec output will not arrive\n");
     int paced = argc > 2 && !strcmp(argv[2], "paced");
+    check_mode = argc > 2 && !strcmp(argv[2], "check");
     int64_t limit_us = (argc > 3 ? atoi(argv[3]) : 0) * 1000000LL;
+    int do_seek = argc > 4 && !strcmp(argv[4], "seek");
+    int queued = 0, seeked = 0;
 
     int fd = open(argv[1], O_RDONLY);
     if (fd < 0) { perror("open"); return 1; }
@@ -69,7 +146,9 @@ int main(int argc, char **argv) {
         AMediaFormat_setInt32(fmt, AMEDIAFORMAT_KEY_MAX_INPUT_SIZE, 4 * 1024 * 1024);
 
     AImageReader *reader;
-    if (AImageReader_newWithUsage(w, h, AIMAGE_FORMAT_YUV_420_888, AHARDWAREBUFFER_USAGE_CPU_READ_RARELY, 6, &reader) != AMEDIA_OK) {
+    if (AImageReader_newWithUsage(w, h, AIMAGE_FORMAT_YUV_420_888,
+                                  check_mode ? AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN : AHARDWAREBUFFER_USAGE_CPU_READ_RARELY,
+                                  6, &reader) != AMEDIA_OK) {
         fprintf(stderr, "image reader failed\n"); return 1;
     }
     ANativeWindow *win;
@@ -87,6 +166,14 @@ int main(int argc, char **argv) {
     int in_eos = 0, out_eos = 0, frames = 0, late = 0;
     int64_t t0 = now_us(), first_pts = -1, max_late = 0;
     while (!out_eos) {
+        if (!in_eos && do_seek && !seeked && queued == 90) {
+            // flush the codec mid-stream and go back to 1 s (previous sync sample)
+            seeked = 1;
+            drain_images(reader);
+            AMediaCodec_flush(codec);
+            AMediaExtractor_seekTo(ex, first_pts + 1000000, AMEDIAEXTRACTOR_SEEK_PREVIOUS_SYNC);
+            if (check_mode) printf("SEEK to_us=%lld\n", (long long)AMediaExtractor_getSampleTime(ex));
+        }
         if (!in_eos) {
             ssize_t ii = AMediaCodec_dequeueInputBuffer(codec, 2000);
             if (ii >= 0) {
@@ -103,6 +190,7 @@ int main(int argc, char **argv) {
                     if (first_pts < 0) first_pts = pts;
                     AMediaCodec_queueInputBuffer(codec, ii, 0, n, pts, 0);
                     AMediaExtractor_advance(ex);
+                    queued++;
                 }
             }
         }
@@ -128,6 +216,8 @@ int main(int argc, char **argv) {
     printf("RESULT mime=%s %dx%d decoder=%s mode=%s frames=%d secs=%.2f fps=%.1f late=%d max_late_ms=%lld\n",
            mime, w, h, name ? name : "?", paced ? "paced" : "fast", frames, secs, frames / secs, late,
            (long long)(max_late / 1000));
+    if (check_mode)
+        printf("HASH frames=%d total=%016llx\n", hashed, (unsigned long long)total_hash);
     AMediaCodec_stop(codec);
     AMediaCodec_delete(codec);
     AImageReader_delete(reader);

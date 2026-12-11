@@ -1,0 +1,43 @@
+From: hy450-unchained
+Subject: [PATCH] ffmpeg_codec2: limit decoder output to the 1080p panel
+
+On top of 0044/0047 and ffmpeg 0048. Sets the v4l2request device's max_width/max_height from
+persist.vendor.ffmpeg_codec2.max_output (WxH, default 1920x1080, 0 = off, read per decoder open), so the
+video engine scales larger H.264/HEVC streams down to fit the panel as the stock decoder does. Codec2 then
+reports the scaled picture size (C2StreamPictureSizeInfo from the frame), zero-copy probes blocks at that size.
+
+---
+--- a/C2FFMPEGVideoDecodeComponent.cpp
++++ b/C2FFMPEGVideoDecodeComponent.cpp
+@@ -18,6 +18,8 @@
+ #include <android-base/properties.h>
+ #include <log/log.h>
+ #include <algorithm>
++#include <cstdio>
++#include <string>
+ 
+ #include <sys/stat.h>
+ #include <unistd.h>
+@@ -214,6 +216,22 @@
+     if (dev->type != AV_HWDEVICE_TYPE_V4L2REQUEST) {
+         return;
+     }
++
++    // HY450 scale-down (2026-12-08): the panel is 1080p; the VE scales larger streams to fit (aspect kept),
++    // as the stock decoder does. persist.vendor.ffmpeg_codec2.max_output = WxH (default 1920x1080), 0 = off.
++    // Applies to the copy path and the .secure decoders too (they only get smaller frames).
++    {
++        AVV4L2RequestDeviceContext* v4l2 = (AVV4L2RequestDeviceContext*)dev->hwctx;
++        std::string maxOutput = base::GetProperty("persist.vendor.ffmpeg_codec2.max_output", "1920x1080");
++        unsigned w = 0, h = 0;
++        if (sscanf(maxOutput.c_str(), "%ux%u", &w, &h) != 2 || w < 16 || h < 16) {
++            w = h = 0;
++        }
++        v4l2->max_width = w;
++        v4l2->max_height = h;
++        ALOGI("decoder output limit: %s", w ? maxOutput.c_str() : "none (full size)");
++    }
++
+     if (!base::GetBoolProperty("persist.vendor.ffmpeg_codec2.zerocopy", true)) {
+         ALOGI("zero-copy off (persist.vendor.ffmpeg_codec2.zerocopy=false)");
+         return;

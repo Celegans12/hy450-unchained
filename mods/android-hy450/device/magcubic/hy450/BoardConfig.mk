@@ -51,9 +51,11 @@ BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 BOARD_KERNEL_CMDLINE += clk_ignore_unused pd_ignore_unused cma=256M
 # kernel firmware loads (no user-helper fallback): the ARISC image, the EDID and the audio DSP patch from /vendor/firmware
 BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware
-# CPU idle off for now: with the DT cpu-sleep-0 state the kernel hung before preinit (2026-12-06, BL31 CPU_SUSPEND
-# powerdown resume never worked); with cpuidle.off=1 it boots. Kernel support and the DT state stay for later work.
-BOARD_KERNEL_CMDLINE += cpuidle.off=1
+# CPU idle ON (2026-12-07): the DT cpu-sleep-0 state hung the kernel while BL31 closed the core for good on
+# CPU_SUSPEND (H616 code); TF-A 0033 (mods/mainline-hy450/patches-tfa) powers it down on WFI as the vendor BL31 does,
+# and all four cores come back (verified core by core). Escape hatches: cpuidle.off=1, or
+# dt_idle_states.start_off=1 (kernel 0916: states start disabled, enable per CPU in sysfs).
+# Needs a BL31 with 0033 (the FEL U-Boot from 171, or the chain image rebuilt after 2026-12-07 23:14).
 # First boots run Android from a USB stick (GPT names hy450_system etc.); the eMMC is never touched.
 BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/4101000.usb,soc/4101400.usb,soc/4200000.usb,soc/4200400.usb,soc/4300000.usb,soc/4300400.usb
 BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/modules/*.ko)

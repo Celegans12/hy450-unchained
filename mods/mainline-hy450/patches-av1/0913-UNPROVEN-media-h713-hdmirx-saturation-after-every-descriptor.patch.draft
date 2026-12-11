@@ -1,0 +1,25 @@
+From: HY450 owner's local build
+Subject: media: h713-hdmirx: put the saturation back after every video descriptor
+
+A memory framebuffer on the AFBD video plane (Android's composer putting decoded video there) publishes
+the same descriptor as the HDMI ring; the firmware then leaves the chroma gain at 0x00 and the picture is grey.
+The re-arm work reapplies the saturation only on its capture paths; do it after every re-arm.
+---
+--- a/drivers/media/platform/sunxi/sun50i-h713-hdmirx/sun50i-h713-hdmirx.c	2026-12-07 16:40:03.490820440 +0100
++++ b/drivers/media/platform/sunxi/sun50i-h713-hdmirx/sun50i-h713-hdmirx.c	2026-12-07 16:40:03.537574889 +0100
+@@ -3072,6 +3072,15 @@
+ 	 */
+ 	WRITE_ONCE(rx->rearm_busy, true);
+ 	h713_hdmirx_rearm(rx);
++	/*
++	 * HY450 (2026-12-07): the descriptor this work answers is also published
++	 * for a memory framebuffer on the video plane (decoded video from
++	 * Android's composer), not only for the capture ring. The firmware
++	 * rebuilds its chain for it and the chroma gain is then 0x00, a grey
++	 * picture, while the re-arm above only puts the saturation back on its
++	 * capture paths. Put it back here in every case; the RPC is idempotent.
++	 */
++	h713_hdmirx_reapply_saturation(rx);
+ 	WRITE_ONCE(rx->rearm_busy, false);
+ 
+ 	/*

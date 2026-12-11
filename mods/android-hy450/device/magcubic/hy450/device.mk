@@ -147,6 +147,10 @@ ifeq ($(HY450_GPU),mali)
 # (dequeueBuffer p50 4.4 -> 0.2 ms, input -> frame p50 36 -> 20 ms). Panfrost keeps the client backend.
 PRODUCT_VENDOR_PROPERTIES += \
     ro.surface_flinger.min_acquired_buffers=2
+# V8 (2026-12-07): decoded video goes on AFBD's video plane under the UI (patch 0032, kernel 0915 for the colour);
+# YouTube: video + UI both DEVICE, SurfaceFlinger 19 -> 12 %. setprop vendor.hwc.use_overlay_planes 0 turns it off live.
+PRODUCT_VENDOR_PROPERTIES += \
+    vendor.hwc.use_overlay_planes=1
 else
 PRODUCT_VENDOR_PROPERTIES += \
     vendor.hwc.backend_override=client

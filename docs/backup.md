@@ -37,3 +37,6 @@ Taken 2026-11-30 over Wi-Fi in about 8 minutes, by reading the world-readable `/
 - Script: `device-audit/state-backup.sh` (read-only dd to /data/local/tmp/bk, pulled, then deleted on the device).
 - The original 30 Nov `backup/` (full eMMC head incl. secure storage) is unchanged and remains the master copy.
 - **OTA key:** `KEY-BACKUP-copy-me-offsite/` holds hy450-ota.pk8 + .x509.pem + SHA256SUMS + README, for the user to copy to a USB stick / password manager (cert SHA-256 8A:4F:62:25:…:1F:00). mods/keys/platform.* is the public AOSP test platform key (fetch-keys.sh), not a secret.
+
+## Full backup of today's stock before route B (2026-12-11)
+- `images/emmc-backup-20261211-1109/`: head.bin = LBA 0..5555199 (2712.5 MiB: GPT, boot0 copies, sunxi packages, secure storage, tuning, every stock partition incl. super, up to UDISK) + tail.bin = last 34 sectors (backup GPT). Verified against the device's own sha256 (BACKUP.SUMS). July firmware + OTA v3 state, slot b. Restore: `222_emmc_install_b.sh restore` over the FEL RAM test with `223 -Action serve` (writes head + tail back; UDISK not included: stock needs a data reset afterwards). Copy it off the PC.

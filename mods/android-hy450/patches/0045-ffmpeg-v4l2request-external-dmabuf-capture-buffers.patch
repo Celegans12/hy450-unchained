@@ -1,0 +1,693 @@
+From: hy450-unchained
+Subject: [PATCH] ffmpeg: v4l2request external-buffer mode (DMABUF CAPTURE from the caller)
+
+For zero-copy decode on the HY450 (ffmpeg_codec2 patch 0044). The v4l2request device context gets public
+callbacks (AVV4L2RequestDeviceContext): when the caller sets them, a frames context probes the caller's
+buffer layout against the driver's CAPTURE format (asking for the caller's pitch; cedrus takes a wider pitch,
+hantro keeps its own), switches the CAPTURE queue to V4L2_MEMORY_DMABUF and gets every frame's memory from
+the caller instead of CREATE_BUFS + MMAP. V4L2 finds references by CAPTURE slot and vb2 keeps a dma-buf
+attached to its slot after DQBUF, so each slot stays bound to one buffer (by id) while a frame uses it; new
+buffers get a new slot (CREATE_BUFS while streaming, up to 48) or an idle one. A buffer the caller's pool
+returns while it is still a live frame is held back and another one is requested. A frame freed while the
+driver still owns its buffer (flush, error) keeps the buffer until the driver is done. Frames carry the
+caller's buffer in data[2] (av_v4l2request_frame_external()). Anything the driver or caller cannot take
+falls back to MMAP buffers as before. Also: the CAPTURE queued mask is shifted as 64-bit (slots > 31).
+
+---
+--- a/libavcodec/v4l2_request.c
++++ b/libavcodec/v4l2_request.c
+@@ -137,7 +137,7 @@
+ }
+ 
+ static int v4l2_request_queue_buffer(V4L2RequestContext *ctx,
+-                                     struct v4l2_buffer *buffer)
++                                     struct v4l2_buffer *buffer, int dmabuf_fd)
+ {
+     struct v4l2_plane planes[V4L2_PLANES_MAX] = {};
+ 
+@@ -146,17 +146,24 @@
+         buffer->bytesused = 0;
+         buffer->length = FF_ARRAY_ELEMS(planes);
+         buffer->m.planes = planes;
++        // HY450: external CAPTURE buffer (length 0 = the whole dma-buf)
++        if (buffer->memory == V4L2_MEMORY_DMABUF) {
++            buffer->length = 1;
++            planes[0].m.fd = dmabuf_fd;
++        }
++    } else if (buffer->memory == V4L2_MEMORY_DMABUF) {
++        buffer->m.fd = dmabuf_fd;
+     }
+ 
+     // Queue the buffer
+     if (ioctl(ctx->fctxi->video_fd, VIDIOC_QBUF, buffer) < 0)
+         return AVERROR(errno);
+ 
+-    // Mark the buffer as queued
++    // Mark the buffer as queued (HY450: 64-bit mask, CAPTURE slots can exceed 31)
+     if (V4L2_TYPE_IS_OUTPUT(buffer->type))
+-        ctx->queued_output |= 1 << buffer->index;
++        ctx->queued_output |= 1U << buffer->index;
+     else
+-        ctx->queued_capture |= 1 << buffer->index;
++        ctx->queued_capture |= 1ULL << buffer->index;
+ 
+     return 0;
+ }
+@@ -167,9 +174,18 @@
+     struct v4l2_buffer buffer = {
+         .index = index,
+         .type = ctx->fctxi->capture.format.type,
+-        .memory = V4L2_MEMORY_MMAP,
++        .memory = ctx->fctxi->capture.memory,
+     };
+-    return v4l2_request_queue_buffer(ctx, &buffer);
++    int fd = -1;
++
++    // HY450 external-buffer mode: queue the caller's dma-buf bound to this slot
++    if (buffer.memory == V4L2_MEMORY_DMABUF) {
++        fd = ff_v4l2request_capture_fd(ctx->fctxi, index);
++        if (fd < 0)
++            return AVERROR(EINVAL);
++    }
++
++    return v4l2_request_queue_buffer(ctx, &buffer, fd);
+ }
+ 
+ static int v4l2_request_queue_output_buffer(V4L2RequestContext *ctx,
+@@ -185,7 +201,7 @@
+         .request_fd = output->request_fd,
+         .flags = V4L2_BUF_FLAG_REQUEST_FD | flags,
+     };
+-    return v4l2_request_queue_buffer(ctx, &buffer);
++    return v4l2_request_queue_buffer(ctx, &buffer, -1);
+ }
+ 
+ static int v4l2_request_dequeue_buffer(V4L2RequestContext *ctx,
+@@ -194,7 +210,8 @@
+     struct v4l2_plane planes[V4L2_PLANES_MAX] = {};
+     struct v4l2_buffer buffer = {
+         .type = type,
+-        .memory = V4L2_MEMORY_MMAP,
++        // HY450: DMABUF for CAPTURE in external-buffer mode
++        .memory = V4L2_TYPE_IS_OUTPUT(type) ? ctx->fctxi->output.memory : ctx->fctxi->capture.memory,
+     };
+ 
+     if (V4L2_TYPE_IS_MULTIPLANAR(buffer.type)) {
+@@ -208,9 +225,9 @@
+ 
+     // Mark the buffer as dequeued
+     if (V4L2_TYPE_IS_OUTPUT(buffer.type))
+-        ctx->queued_output &= ~(1 << buffer.index);
++        ctx->queued_output &= ~(1U << buffer.index);
+     else
+-        ctx->queued_capture &= ~(1 << buffer.index);
++        ctx->queued_capture &= ~(1ULL << buffer.index);
+ 
+     return 0;
+ }
+@@ -242,7 +259,7 @@
+         v4l2_request_dequeue_completed_buffers(ctx, type);
+ 
+     // Wait on the specific CAPTURE buffer
+-    while (ctx->queued_capture & (1 << index)) {
++    while (ctx->queued_capture & (1ULL << index)) {
+         int ret = poll(&pollfd, 1, 2000);
+         if (ret <= 0)
+             goto fail;
+--- a/libavutil/hwcontext_v4l2request.c
++++ b/libavutil/hwcontext_v4l2request.c
+@@ -19,6 +19,7 @@
+ #include "config.h"
+ 
+ #include <fcntl.h>
++#include <inttypes.h>
+ #include <linux/dma-buf.h>
+ #include <linux/media.h>
+ #include <sys/ioctl.h>
+@@ -42,6 +43,7 @@
+ } V4L2RequestVideoDecoder;
+ 
+ typedef struct V4L2RequestDeviceContext {
++    AVV4L2RequestDeviceContext p;
+     V4L2RequestVideoDecoder *decoders;
+     int nb_decoders;
+ } V4L2RequestDeviceContext;
+@@ -56,6 +58,8 @@
+     AVBufferRef *ref;
+     uint32_t index;
+     int fd[AV_DRM_MAX_PLANES];
++    // HY450 external-buffer mode: the caller's buffer (ext.opaque == NULL in MMAP mode)
++    AVV4L2RequestExternalBuffer ext;
+ } V4L2RequestFrameDescriptor;
+ 
+ static const struct {
+@@ -884,6 +888,358 @@
+     return NULL;
+ }
+ 
++/*
++ * HY450 external-buffer mode (V2 zero-copy decode, 2026-12-07).
++ *
++ * CAPTURE uses V4L2_MEMORY_DMABUF and the caller supplies the memory of every frame. V4L2 finds reference
++ * frames by CAPTURE slot (index), and vb2 keeps a dma-buf attached to its slot after DQBUF until a different
++ * one is queued there, so each slot stays bound to one piece of memory (by id) for as long as a frame uses
++ * it; new memory gets a new slot (created on demand, VIDIOC_CREATE_BUFS while streaming) or a slot that is
++ * idle. The caller's pool may hand back memory that is still a live frame (e.g. a reference frame that was
++ * displayed and released by the display); such a buffer is held back and another one is asked for.
++ */
++#define V4L2REQUEST_EXT_MAX_SLOTS 48
++#define V4L2REQUEST_EXT_MAX_PARKED 16
++
++static int v4l2request_ext_create_slot(AVHWFramesContext *hwfc)
++{
++    AVV4L2RequestFramesContext *fctx = hwfc->hwctx;
++    AVV4L2RequestFramesContextInternal *fctxi = fctx->internal;
++    struct v4l2_create_buffers buffers = {
++        .count = 1,
++        .memory = V4L2_MEMORY_DMABUF,
++        .format = fctxi->capture.format,
++    };
++    int n = fctxi->nb_ext_slots;
++
++    if (n >= V4L2REQUEST_EXT_MAX_SLOTS)
++        return AVERROR(ENOBUFS);
++
++    if (ioctl(fctxi->video_fd, VIDIOC_CREATE_BUFS, &buffers) < 0) {
++        int ret = AVERROR(errno);
++        av_log(hwfc, AV_LOG_ERROR, "Failed to create DMABUF CAPTURE slot %d: %s (%d)\n",
++               n, strerror(errno), errno);
++        return ret;
++    }
++
++    // Slot table position == V4L2 buffer index
++    if (buffers.count < 1 || buffers.index != (uint32_t)n) {
++        av_log(hwfc, AV_LOG_ERROR, "DMABUF CAPTURE slot got index %u (count %u), expected %d\n",
++               buffers.index, buffers.count, n);
++        return AVERROR(EINVAL);
++    }
++
++    fctxi->ext_slot[n].id = 0;
++    fctxi->ext_slot[n].fd = -1;
++    fctxi->ext_slot[n].live = 0;
++    fctxi->ext_slot[n].deferred = NULL;
++    fctxi->ext_slot[n].last_use = 0;
++    fctxi->nb_ext_slots = n + 1;
++
++    av_log(hwfc, AV_LOG_DEBUG, "Created DMABUF CAPTURE slot %d\n", n);
++    return n;
++}
++
++// Is the CAPTURE buffer in slot index still owned by the driver (queued, not yet done)?
++static int v4l2request_ext_queued(AVV4L2RequestFramesContextInternal *fctxi, uint32_t index)
++{
++    struct v4l2_plane planes[VIDEO_MAX_PLANES] = {};
++    struct v4l2_buffer buffer = {
++        .index = index,
++        .type = fctxi->capture.format.type,
++        .memory = V4L2_MEMORY_DMABUF,
++    };
++
++    if (V4L2_TYPE_IS_MULTIPLANAR(buffer.type)) {
++        buffer.length = FF_ARRAY_ELEMS(planes);
++        buffer.m.planes = planes;
++    }
++
++    if (ioctl(fctxi->video_fd, VIDIOC_QUERYBUF, &buffer) < 0)
++        return 0;
++
++    return !!(buffer.flags & V4L2_BUF_FLAG_QUEUED);
++}
++
++// Called with ext_lock held: bind buf to a CAPTURE slot. AVERROR(EBUSY) when its memory is a live frame.
++static int v4l2request_ext_assign_slot(AVHWFramesContext *hwfc, const AVV4L2RequestExternalBuffer *buf)
++{
++    AVV4L2RequestFramesContext *fctx = hwfc->hwctx;
++    AVV4L2RequestFramesContextInternal *fctxi = fctx->internal;
++    int slot = -1;
++
++    // 1. the slot this memory is already bound to (no re-attach in vb2)
++    for (int i = 0; i < fctxi->nb_ext_slots; i++) {
++        if (fctxi->ext_slot[i].id == buf->id) {
++            if (fctxi->ext_slot[i].live || fctxi->ext_slot[i].deferred)
++                return AVERROR(EBUSY);
++            slot = i;
++            break;
++        }
++    }
++
++    // 2. a slot that was never bound
++    for (int i = 0; slot < 0 && i < fctxi->nb_ext_slots; i++) {
++        if (!fctxi->ext_slot[i].id && !fctxi->ext_slot[i].live && !fctxi->ext_slot[i].deferred)
++            slot = i;
++    }
++
++    // 3. a new slot
++    if (slot < 0 && fctxi->nb_ext_slots < V4L2REQUEST_EXT_MAX_SLOTS) {
++        int ret = v4l2request_ext_create_slot(hwfc);
++        if (ret >= 0)
++            slot = ret;
++    }
++
++    // 4. the least recently used idle slot (no frame uses its old memory any more)
++    if (slot < 0) {
++        uint64_t oldest = UINT64_MAX;
++        for (int j = 0; j < fctxi->nb_ext_slots; j++) {
++            if (!fctxi->ext_slot[j].live && !fctxi->ext_slot[j].deferred &&
++                fctxi->ext_slot[j].last_use < oldest) {
++                oldest = fctxi->ext_slot[j].last_use;
++                slot = j;
++            }
++        }
++    }
++
++    if (slot < 0)
++        return AVERROR(ENOBUFS);
++
++    fctxi->ext_slot[slot].id = buf->id;
++    fctxi->ext_slot[slot].fd = buf->fd;
++    fctxi->ext_slot[slot].live = 1;
++    fctxi->ext_slot[slot].last_use = ++fctxi->ext_clock;
++    return slot;
++}
++
++static void v4l2request_ext_frame_free(void *opaque, uint8_t *data)
++{
++    AVHWFramesContext *hwfc = opaque;
++    AVV4L2RequestFramesContext *fctx = hwfc->hwctx;
++    AVV4L2RequestFramesContextInternal *fctxi = fctx->internal;
++    AVV4L2RequestDeviceContext *dctx = hwfc->device_ctx->hwctx;
++    V4L2RequestFrameDescriptor *desc = (V4L2RequestFrameDescriptor *)data;
++    void *release = desc->ext.opaque;
++    uint32_t index = desc->index;
++
++    pthread_mutex_lock(&fctxi->ext_lock);
++    if (index < (uint32_t)fctxi->nb_ext_slots && fctxi->ext_slot[index].live) {
++        fctxi->ext_slot[index].live = 0;
++        fctxi->ext_slot[index].fd = -1;
++        /*
++         * A frame can go away while its decode is still queued (flush, decode error): the VE may still
++         * write into the memory, so keep it until the driver is done with the slot.
++         */
++        if (release && v4l2request_ext_queued(fctxi, index)) {
++            fctxi->ext_slot[index].deferred = release;
++            release = NULL;
++        }
++    }
++    pthread_mutex_unlock(&fctxi->ext_lock);
++
++    if (release)
++        dctx->ext_release_buffer(release);
++
++    av_free(data);
++}
++
++static int v4l2request_ext_get_buffer(AVHWFramesContext *hwfc, AVFrame *frame)
++{
++    AVV4L2RequestFramesContext *fctx = hwfc->hwctx;
++    AVV4L2RequestFramesContextInternal *fctxi = fctx->internal;
++    AVV4L2RequestDeviceContext *dctx = hwfc->device_ctx->hwctx;
++    struct v4l2_format *format = &fctxi->capture.format;
++    uint32_t sizeimage = V4L2_TYPE_IS_MULTIPLANAR(format->type) ?
++                         format->fmt.pix_mp.plane_fmt[0].sizeimage :
++                         format->fmt.pix.sizeimage;
++    void *parked[V4L2REQUEST_EXT_MAX_PARKED];
++    void *reclaimed[V4L2REQUEST_EXT_MAX_SLOTS];
++    int nb_parked = 0, nb_reclaimed = 0;
++    V4L2RequestFrameDescriptor *desc;
++    AVV4L2RequestExternalBuffer buf;
++    int slot, ret;
++
++    desc = av_mallocz(sizeof(*desc));
++    if (!desc)
++        return AVERROR(ENOMEM);
++    for (int i = 0; i < FF_ARRAY_ELEMS(desc->fd); i++)
++        desc->fd[i] = -1;
++
++    // Give back buffers whose frames are gone and which the driver has finished with
++    pthread_mutex_lock(&fctxi->ext_lock);
++    for (int i = 0; i < fctxi->nb_ext_slots; i++) {
++        if (fctxi->ext_slot[i].deferred && !v4l2request_ext_queued(fctxi, i)) {
++            reclaimed[nb_reclaimed++] = fctxi->ext_slot[i].deferred;
++            fctxi->ext_slot[i].deferred = NULL;
++        }
++    }
++    pthread_mutex_unlock(&fctxi->ext_lock);
++    for (int i = 0; i < nb_reclaimed; i++)
++        dctx->ext_release_buffer(reclaimed[i]);
++
++    for (;;) {
++        memset(&buf, 0, sizeof(buf));
++        buf.fd = -1;
++        ret = dctx->ext_get_buffer(dctx->ext_opaque, &buf);
++        if (ret < 0) {
++            av_log(hwfc, AV_LOG_ERROR, "No external CAPTURE buffer: %s\n", av_err2str(ret));
++            goto fail;
++        }
++
++        if (buf.fd < 0 || buf.size < sizeimage) {
++            av_log(hwfc, AV_LOG_ERROR, "External buffer too small (fd %d, %u < %u bytes)\n",
++                   buf.fd, buf.size, sizeimage);
++            dctx->ext_release_buffer(buf.opaque);
++            ret = AVERROR(EINVAL);
++            goto fail;
++        }
++
++        pthread_mutex_lock(&fctxi->ext_lock);
++        slot = v4l2request_ext_assign_slot(hwfc, &buf);
++        pthread_mutex_unlock(&fctxi->ext_lock);
++
++        if (slot == AVERROR(EBUSY) && nb_parked < V4L2REQUEST_EXT_MAX_PARKED) {
++            // The pool gave back memory that is still a live frame: hold it, ask for another
++            av_log(hwfc, AV_LOG_DEBUG, "External buffer %" PRIu64 " is still in use, holding it back\n",
++                   buf.id);
++            parked[nb_parked++] = buf.opaque;
++            continue;
++        }
++
++        if (slot < 0) {
++            av_log(hwfc, AV_LOG_ERROR, "No CAPTURE slot for external buffer %" PRIu64 ": %s (%d held back)\n",
++                   buf.id, av_err2str(slot), nb_parked);
++            dctx->ext_release_buffer(buf.opaque);
++            ret = slot;
++            goto fail;
++        }
++        break;
++    }
++
++    for (int i = 0; i < nb_parked; i++)
++        dctx->ext_release_buffer(parked[i]);
++    nb_parked = 0;
++
++    desc->ext = buf;
++    desc->index = slot;
++    desc->base.nb_objects = 1;
++    desc->base.objects[0].fd = buf.fd;
++    ret = v4l2request_set_drm_descriptor(&desc->base, format);
++    if (ret < 0)
++        goto fail_slot;
++
++    frame->buf[0] = av_buffer_create((uint8_t *)desc, sizeof(*desc), v4l2request_ext_frame_free,
++                                     hwfc, AV_BUFFER_FLAG_READONLY);
++    if (!frame->buf[0]) {
++        ret = AVERROR(ENOMEM);
++        goto fail_slot;
++    }
++
++    frame->data[0] = (uint8_t *)&desc->base;
++    frame->data[1] = (uint8_t *)(uintptr_t)desc->index;
++    frame->data[2] = (uint8_t *)&desc->ext;
++
++    frame->format = AV_PIX_FMT_DRM_PRIME;
++    frame->width  = hwfc->width;
++    frame->height = hwfc->height;
++
++    return 0;
++
++fail_slot:
++    pthread_mutex_lock(&fctxi->ext_lock);
++    fctxi->ext_slot[slot].live = 0;
++    fctxi->ext_slot[slot].fd = -1;
++    pthread_mutex_unlock(&fctxi->ext_lock);
++    dctx->ext_release_buffer(buf.opaque);
++fail:
++    for (int i = 0; i < nb_parked; i++)
++        dctx->ext_release_buffer(parked[i]);
++    av_free(desc);
++    return ret;
++}
++
++// Switch the CAPTURE queue to the caller's buffers when it wants that and the driver takes their layout.
++static void v4l2request_ext_init(AVHWFramesContext *hwfc)
++{
++    AVV4L2RequestFramesContext *fctx = hwfc->hwctx;
++    AVV4L2RequestFramesContextInternal *fctxi = fctx->internal;
++    AVV4L2RequestDeviceContext *dctx = hwfc->device_ctx->hwctx;
++    struct v4l2_format format = fctxi->capture.format;
++    int mplane = V4L2_TYPE_IS_MULTIPLANAR(format.type);
++    uint32_t pixelformat, width, height, bytesperline, sizeimage;
++    uint32_t pitch = 0, chroma_offset = 0, size = 0;
++    int ret;
++
++    if (!dctx->ext_probe_format || !dctx->ext_get_buffer || !dctx->ext_release_buffer)
++        return;
++
++    if (!(fctxi->capture.capabilities & V4L2_BUF_CAP_SUPPORTS_DMABUF)) {
++        av_log(hwfc, AV_LOG_INFO, "CAPTURE queue cannot import DMABUF: decoder buffers + copy\n");
++        return;
++    }
++
++    pixelformat = mplane ? format.fmt.pix_mp.pixelformat : format.fmt.pix.pixelformat;
++    width = mplane ? format.fmt.pix_mp.width : format.fmt.pix.width;
++    height = mplane ? format.fmt.pix_mp.height : format.fmt.pix.height;
++    if (pixelformat != V4L2_PIX_FMT_NV12 || (mplane && format.fmt.pix_mp.num_planes != 1)) {
++        av_log(hwfc, AV_LOG_INFO, "CAPTURE format %s: decoder buffers + copy\n", av_fourcc2str(pixelformat));
++        return;
++    }
++
++    ret = dctx->ext_probe_format(dctx->ext_opaque, pixelformat, width, height,
++                                 &pitch, &chroma_offset, &size);
++    if (ret < 0) {
++        av_log(hwfc, AV_LOG_INFO, "External buffers refused for %ux%u: decoder buffers + copy\n",
++               width, height);
++        return;
++    }
++
++    // Ask the driver for the caller's luma pitch (cedrus takes a wider pitch, hantro keeps its own)
++    if (mplane) {
++        format.fmt.pix_mp.plane_fmt[0].bytesperline = pitch;
++        format.fmt.pix_mp.plane_fmt[0].sizeimage = 0;
++    } else {
++        format.fmt.pix.bytesperline = pitch;
++        format.fmt.pix.sizeimage = 0;
++    }
++    if (ioctl(fctxi->video_fd, VIDIOC_S_FMT, &format) < 0 ||
++        ioctl(fctxi->video_fd, VIDIOC_G_FMT, &format) < 0) {
++        av_log(hwfc, AV_LOG_WARNING, "Failed to set CAPTURE pitch %u: %s (%d)\n", pitch, strerror(errno), errno);
++        ioctl(fctxi->video_fd, VIDIOC_G_FMT, &fctxi->capture.format);
++        return;
++    }
++
++    bytesperline = mplane ? format.fmt.pix_mp.plane_fmt[0].bytesperline : format.fmt.pix.bytesperline;
++    sizeimage = mplane ? format.fmt.pix_mp.plane_fmt[0].sizeimage : format.fmt.pix.sizeimage;
++    height = mplane ? format.fmt.pix_mp.height : format.fmt.pix.height;
++    if (bytesperline != pitch || (uint64_t)bytesperline * height != chroma_offset || sizeimage > size) {
++        av_log(hwfc, AV_LOG_INFO,
++               "External buffers do not fit: driver pitch %u, %u rows, %u bytes; buffer pitch %u, chroma at %u, "
++               "%u bytes: decoder buffers + copy\n",
++               bytesperline, height, sizeimage, pitch, chroma_offset, size);
++        ioctl(fctxi->video_fd, VIDIOC_G_FMT, &fctxi->capture.format);
++        return;
++    }
++
++    fctxi->capture.format = format;
++    fctxi->capture.memory = V4L2_MEMORY_DMABUF;
++    fctxi->external = 1;
++
++    // One slot up front: STREAMON needs a buffer on the queue
++    ret = v4l2request_ext_create_slot(hwfc);
++    if (ret < 0) {
++        fctxi->external = 0;
++        fctxi->capture.memory = V4L2_MEMORY_MMAP;
++        fctxi->nb_ext_slots = 0;
++        av_log(hwfc, AV_LOG_WARNING, "DMABUF CAPTURE refused: decoder buffers + copy\n");
++        return;
++    }
++
++    av_log(hwfc, AV_LOG_INFO, "Decoding into external buffers (DMABUF): %ux%u, pitch %u, %u bytes\n",
++           width, height, bytesperline, sizeimage);
++}
++
+ static int v4l2request_frames_init(AVHWFramesContext *hwfc)
+ {
+     V4L2RequestFramesContext *hwctx = hwfc->hwctx;
+@@ -896,6 +1252,11 @@
+     hwctx->p.internal = fctxi;
+     fctxi->media_fd = -1;
+     fctxi->video_fd = -1;
++    fctxi->capture.memory = V4L2_MEMORY_MMAP;
++    fctxi->output.memory = V4L2_MEMORY_MMAP;
++    fctxi->external = 0;
++    fctxi->nb_ext_slots = 0;
++    pthread_mutex_init(&fctxi->ext_lock, NULL);
+ 
+     // Locate and open a capable video decoder device
+     ret = v4l2request_open_decoder(hwfc);
+@@ -926,6 +1287,9 @@
+         }
+     }
+ 
++    // HY450: decode into the caller's buffers when it supplies them (falls back to MMAP buffers)
++    v4l2request_ext_init(hwfc);
++
+     // Initialize buffer pool for CAPTURE buffers
+     fctxi->capture.pool = av_buffer_pool_init2(sizeof(struct v4l2_buffer), hwfc,
+                                                v4l2request_capture_buffer_alloc, NULL);
+@@ -955,6 +1319,10 @@
+ {
+     AVV4L2RequestFramesContext *fctx = hwfc->hwctx;
+     AVV4L2RequestFramesContextInternal *fctxi = fctx->internal;
++    AVV4L2RequestDeviceContext *dctx = hwfc->device_ctx->hwctx;
++
++    if (!fctxi)
++        return;
+ 
+     av_buffer_pool_uninit(&fctxi->capture.pool);
+     av_buffer_pool_uninit(&fctxi->output.pool);
+@@ -968,12 +1336,27 @@
+         close(fctxi->media_fd);
+         fctxi->media_fd = -1;
+     }
++
++    // HY450: the device is closed, V4L2 writes nothing any more: give back the buffers it still held
++    for (int i = 0; i < fctxi->nb_ext_slots; i++) {
++        if (fctxi->ext_slot[i].deferred) {
++            dctx->ext_release_buffer(fctxi->ext_slot[i].deferred);
++            fctxi->ext_slot[i].deferred = NULL;
++        }
++    }
++    fctxi->nb_ext_slots = 0;
++    fctxi->external = 0;
++    pthread_mutex_destroy(&fctxi->ext_lock);
+ }
+ 
+ static int v4l2request_get_buffer(AVHWFramesContext *hwfc, AVFrame *frame)
+ {
+     V4L2RequestFrameDescriptor *desc;
+ 
++    // HY450: frames in the caller's buffers
++    if (((AVV4L2RequestFramesContext *)hwfc->hwctx)->internal->external)
++        return v4l2request_ext_get_buffer(hwfc, frame);
++
+     frame->buf[0] = av_buffer_pool_get(hwfc->pool);
+     if (!frame->buf[0])
+         return AVERROR(ENOMEM);
+--- a/libavutil/hwcontext_v4l2request.h
++++ b/libavutil/hwcontext_v4l2request.h
+@@ -28,6 +28,75 @@
+  */
+ 
+ typedef struct AVV4L2RequestFramesContextInternal AVV4L2RequestFramesContextInternal;
++struct AVFrame;
++
++/**
++ * HY450 external-buffer mode: one CAPTURE buffer supplied by the caller.
++ */
++typedef struct AVV4L2RequestExternalBuffer {
++    /**
++     * dma-buf fd of the buffer, owned by the caller and valid until the buffer is released.
++     */
++    int fd;
++
++    /**
++     * Identity of the memory behind fd (e.g. the dma-buf inode): the same id must mean the same memory.
++     * A V4L2 CAPTURE slot stays bound to one id, so references (which V4L2 finds by slot) keep pointing
++     * at the right memory.
++     */
++    uint64_t id;
++
++    /**
++     * Size of the dma-buf in bytes.
++     */
++    uint32_t size;
++
++    /**
++     * Caller's handle for this buffer, passed back to ext_release_buffer().
++     */
++    void *opaque;
++} AVV4L2RequestExternalBuffer;
++
++/**
++ * V4L2 Request API device context, allocated as AVHWDeviceContext.hwctx (HY450: made public).
++ *
++ * HY450 external-buffer mode (zero-copy decode): when ext_probe_format, ext_get_buffer and
++ * ext_release_buffer are set before the decoder creates its frames context, the CAPTURE queue uses
++ * V4L2_MEMORY_DMABUF and every frame is decoded into a buffer the caller supplies (e.g. one the display can
++ * scan out). Frames of such a context carry that buffer in frame->data[2], see
++ * av_v4l2request_frame_external(). When the probe refuses or the driver cannot take the caller's layout,
++ * the frames context uses its own MMAP buffers as before.
++ */
++typedef struct AVV4L2RequestDeviceContext {
++    /**
++     * Called once per frames context with the CAPTURE format the driver chose (V4L2 pixelformat, width and
++     * height including the driver's alignment). Return 0 and the layout of the buffers ext_get_buffer() will
++     * hand out (luma pitch in bytes, byte offset of the chroma plane, buffer size), or a negative value to
++     * keep the frames context on MMAP buffers. Only single-plane NV12 is offered.
++     */
++    int (*ext_probe_format)(void *opaque, uint32_t pixelformat, uint32_t width, uint32_t height,
++                            uint32_t *pitch, uint32_t *chroma_offset, uint32_t *size);
++
++    /**
++     * Fill buf with a buffer to decode the next frame into. Return 0 or a negative AVERROR.
++     */
++    int (*ext_get_buffer)(void *opaque, AVV4L2RequestExternalBuffer *buf);
++
++    /**
++     * Give a buffer back once no frame references it and the decoder no longer writes into it. May run on
++     * any thread and after the codec context is closed, so it only gets the buffer's own opaque.
++     */
++    void (*ext_release_buffer)(void *buffer_opaque);
++
++    void *ext_opaque;
++} AVV4L2RequestDeviceContext;
++
++/**
++ * HY450: the caller's buffer a V4L2 request frame (AV_PIX_FMT_DRM_PRIME) was decoded into, or NULL when it
++ * lives in a buffer of the decoder (MMAP mode). data[0] = DRM descriptor, data[1] = CAPTURE slot,
++ * data[2] = external buffer.
++ */
++#define av_v4l2request_frame_external(frame) ((AVV4L2RequestExternalBuffer *)(frame)->data[2])
+ 
+ /**
+  * V4L2 Request API frames context.
+--- a/libavutil/hwcontext_v4l2request_internal.h
++++ b/libavutil/hwcontext_v4l2request_internal.h
+@@ -19,6 +19,8 @@
+ #ifndef AVUTIL_HWCONTEXT_V4L2REQUEST_INTERNAL_H
+ #define AVUTIL_HWCONTEXT_V4L2REQUEST_INTERNAL_H
+ 
++#include <pthread.h>
++
+ #include "buffer.h"
+ #include "hwcontext_v4l2request.h"
+ 
+@@ -61,7 +63,40 @@
+         * AVBufferRef.data points to a struct v4l2_buffer for the created buffer.
+         */
+         AVBufferPool *pool;
++
++        /**
++         * HY450: V4L2_MEMORY_MMAP, or V4L2_MEMORY_DMABUF for CAPTURE in external-buffer mode.
++         */
++        uint32_t memory;
+     } capture, output;
++
++    /**
++     * HY450 external-buffer mode: CAPTURE slots (V4L2 buffer index = position) and the caller's memory
++     * bound to each. A slot keeps its dma-buf attached after DQBUF, and V4L2 finds references by slot, so a
++     * slot only changes memory when no frame uses it. ext_lock guards the table (frames are freed on any
++     * thread).
++     */
++    int external;
++    int nb_ext_slots;
++    uint64_t ext_clock;
++    pthread_mutex_t ext_lock;
++    struct {
++        uint64_t id;          ///< identity of the bound memory, 0 = never bound
++        int fd;               ///< fd to queue (valid while live), -1 when idle
++        int live;             ///< a frame uses the slot
++        void *deferred;       ///< buffer whose frame is gone but which V4L2 still owned at that moment
++        uint64_t last_use;
++    } ext_slot[48];
+ };
+ 
++/**
++ * HY450: dma-buf fd to queue on CAPTURE slot index in external-buffer mode, -1 otherwise.
++ */
++static inline int ff_v4l2request_capture_fd(AVV4L2RequestFramesContextInternal *fctxi, uint32_t index)
++{
++    if (!fctxi->external || index >= (uint32_t)fctxi->nb_ext_slots)
++        return -1;
++    return fctxi->ext_slot[index].fd;
++}
++
+ #endif /* AVUTIL_HWCONTEXT_V4L2REQUEST_INTERNAL_H */

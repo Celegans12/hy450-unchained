@@ -1,16 +1,19 @@
 // HY450 HDMI: full-screen HDMI input and Android TV's HDMI input (TvInputService on the tvinput HAL's HDMI device),
-// through the H713 HDMI receiver (V4L2, dma-buf -> GLES, no CPU copies).
+// through the H713 HDMI receiver: direct mode (the capture ring on the AFBD video plane via drm_hwcomposer 0054,
+// no copies, no GPU) or the GPU path (V4L2, dma-buf -> GLES, no CPU copies).
+// Platform build (no sdk_version): direct mode needs <system/window.h> (native window connect, usage, dequeue);
+// every library it links is a public NDK library, and the C++ runtime is static.
 cc_library_shared {
     name: "libhy450hdmi_jni",
     srcs: ["jni/hdmi_jni.cpp"],
-    sdk_version: "current",
-    stl: "c++_static",
+    stl: "libc++_static",
     header_libs: ["jni_headers"],
     shared_libs: [
         "libandroid",
         "libEGL",
         "libGLESv2",
         "liblog",
+        "libnativewindow",
     ],
     cflags: ["-Wall", "-Wno-unused-result"],
 }

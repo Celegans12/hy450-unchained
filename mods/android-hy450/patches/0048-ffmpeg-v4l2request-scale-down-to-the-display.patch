@@ -1,0 +1,185 @@
+From: hy450-unchained
+Subject: [PATCH] ffmpeg: v4l2request scale-down of pictures larger than the display
+
+On top of 0045/0046. New AVV4L2RequestDeviceContext.max_width/max_height (0 = no limit) and
+AVV4L2RequestFramesContext.visible_width/height (set from avctx->width/height in frame_params). When the
+visible picture is larger than the limit, the hwcontext asks the driver to scale it down to fit (aspect kept,
+even sizes): S_SELECTION(CAPTURE, CROP) = visible size, then S_FMT(CAPTURE, NV12) at the target size, before
+any CAPTURE buffer exists. cedrus on the H713 does this in the VE for H.264 and HEVC (kernel 0271-0288; every
+CAPTURE buffer then has a private full-size reconstruction in the kernel). A driver that does not scale hands
+back the coded size: crop and format are reset and nothing changes. 8-bit NV12 only. The frames context and
+frames are the scaled size; post_process sets frame width/height to it and clears the coded crop. Frames
+contexts log the number of external CAPTURE slots they used at uninit. Based on the kernel session's draft.
+
+---
+--- a/libavcodec/v4l2_request.c
++++ b/libavcodec/v4l2_request.c
+@@ -523,6 +523,20 @@
+     V4L2RequestContext *ctx = fdd->hwaccel_priv;
+ 
+     /*
++     * HY450 scale-down: a frame the decoder scaled is the frames context's size and has no coded
++     * padding left to crop (callers take frame->width/height as the picture size).
++     */
++    if (frame->hw_frames_ctx) {
++        AVHWFramesContext *hwfc = (AVHWFramesContext *)frame->hw_frames_ctx->data;
++        if (hwfc->width < frame->width || hwfc->height < frame->height) {
++            frame->width = hwfc->width;
++            frame->height = hwfc->height;
++            frame->crop_left = frame->crop_right = 0;
++            frame->crop_top = frame->crop_bottom = 0;
++        }
++    }
++
++    /*
+      * HY450 frames in flight: a frame in the caller's buffer is returned at once, the caller waits with
+      * av_v4l2request_frame_wait() where it needs the picture. The next request is then queued while this
+      * one is still being decoded, so the engine does not idle between frames.
+@@ -708,6 +722,10 @@
+     hwfc->width = avctx->coded_width;
+     hwfc->height = avctx->coded_height;
+ 
++    // HY450 scale-down: the visible picture, what the decoder's scaler reads
++    fctx->visible_width = avctx->width;
++    fctx->visible_height = avctx->height;
++
+     // Pre-allocate CAPTURE buffers to ensure CAPTURE queue can be started
+     hwfc->initial_pool_size = 1;
+ 
+--- a/libavutil/hwcontext_v4l2request.c
++++ b/libavutil/hwcontext_v4l2request.c
+@@ -306,6 +306,82 @@
+     return AVERROR(errno);
+ }
+ 
++/*
++ * HY450 scale-down (2026-12-08): the panel is 1080p, so a larger stream is decoded straight to a picture
++ * that fits the device context's max_width x max_height (aspect kept, even sizes), as the stock decoder
++ * does. cedrus on the H713 scales H.264 and HEVC in the VE (kernel 0271-0288): CROP on the CAPTURE queue
++ * is what the scaler reads (the visible picture, without coded padding), a CAPTURE format smaller than
++ * the coded size switches the scaler on. A driver or codec without a scaler hands back the coded size and
++ * nothing changes. Runs after S_FMT(OUTPUT) and the init controls, before any CAPTURE buffer exists.
++ */
++static void v4l2request_try_scale_down(AVHWFramesContext *hwfc)
++{
++    AVV4L2RequestFramesContext *fctx = hwfc->hwctx;
++    AVV4L2RequestFramesContextInternal *fctxi = fctx->internal;
++    AVV4L2RequestDeviceContext *dctx = hwfc->device_ctx->hwctx;
++    enum v4l2_buf_type type = fctxi->capture.format.type;
++    uint32_t vw = fctx->visible_width ? fctx->visible_width : hwfc->width;
++    uint32_t vh = fctx->visible_height ? fctx->visible_height : hwfc->height;
++    uint32_t ow, oh;
++    struct v4l2_selection sel = {
++        .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
++        .target = V4L2_SEL_TGT_CROP,
++    };
++    struct v4l2_format format = { .type = type };
++
++    if (!dctx->max_width || !dctx->max_height || V4L2_TYPE_IS_MULTIPLANAR(type))
++        return;
++    if (vw > hwfc->width || vh > hwfc->height || !vw || !vh)
++        return;
++    if (vw <= dctx->max_width && vh <= dctx->max_height)
++        return;
++    // 8-bit only: the 10-bit HEVC capture carries an extra plane the caller's buffers do not have
++    if (fctx->bit_depth > 8)
++        return;
++
++    if (ioctl(fctxi->video_fd, VIDIOC_G_FMT, &format) < 0 ||
++        format.fmt.pix.pixelformat != V4L2_PIX_FMT_NV12)
++        return;
++
++    // Fit inside the maximum, keep the aspect ratio
++    if ((uint64_t)vw * dctx->max_height > (uint64_t)vh * dctx->max_width) {
++        ow = dctx->max_width;
++        oh = (uint32_t)(((uint64_t)vh * dctx->max_width + vw / 2) / vw);
++    } else {
++        oh = dctx->max_height;
++        ow = (uint32_t)(((uint64_t)vw * dctx->max_height + vh / 2) / vh);
++    }
++    ow &= ~1U;
++    oh &= ~1U;
++
++    // What the scaler reads: the visible picture (e.g. without the 8 padding rows of 1088-row H.264)
++    sel.r.width = vw & ~1U;
++    sel.r.height = vh & ~1U;
++    if (ioctl(fctxi->video_fd, VIDIOC_S_SELECTION, &sel) < 0) {
++        av_log(hwfc, AV_LOG_VERBOSE, "No CAPTURE crop (no scaler for this format): %s (%d)\n",
++               strerror(errno), errno);
++        return;
++    }
++
++    format.fmt.pix.width = ow;
++    format.fmt.pix.height = oh;
++    format.fmt.pix.bytesperline = 0;
++    format.fmt.pix.sizeimage = 0;
++    if (ioctl(fctxi->video_fd, VIDIOC_S_FMT, &format) < 0 ||
++        format.fmt.pix.width != ow || format.fmt.pix.height != oh) {
++        av_log(hwfc, AV_LOG_WARNING, "Decoder does not scale %ux%u to %ux%u: full size\n", vw, vh, ow, oh);
++        // A crop left behind alone would still route every frame through the scaler (1:1)
++        sel.r.width = hwfc->width;
++        sel.r.height = hwfc->height;
++        ioctl(fctxi->video_fd, VIDIOC_S_SELECTION, &sel);
++        v4l2request_set_format(hwfc, type, V4L2_PIX_FMT_NV12, 0);
++        return;
++    }
++
++    av_log(hwfc, AV_LOG_INFO, "Decoder scales %ux%u down to %ux%u (pitch %u)\n",
++           vw, vh, format.fmt.pix.width, format.fmt.pix.height, format.fmt.pix.bytesperline);
++}
++
+ static int v4l2request_try_framesize(AVHWFramesContext *hwfc,
+                                      uint32_t pixelformat)
+ {
+@@ -512,6 +588,9 @@
+         goto fail;
+     }
+ 
++    // HY450: let the decoder scale a picture larger than the display down (cedrus polyphase scaler)
++    v4l2request_try_scale_down(hwfc);
++
+     // Query CAPTURE buffer capabilities
+     buffers = (struct v4l2_create_buffers) {
+         .count = 0,
+@@ -1359,6 +1438,9 @@
+         fctxi->media_fd = -1;
+     }
+ 
++    if (fctxi->nb_ext_slots)
++        av_log(hwfc, AV_LOG_INFO, "External buffers: %d CAPTURE slots used\n", fctxi->nb_ext_slots);
++
+     // HY450: the device is closed, V4L2 writes nothing any more: give back the buffers it still held
+     for (int i = 0; i < fctxi->nb_ext_slots; i++) {
+         if (fctxi->ext_slot[i].deferred) {
+--- a/libavutil/hwcontext_v4l2request.h
++++ b/libavutil/hwcontext_v4l2request.h
+@@ -97,6 +97,15 @@
+      * av_v4l2request_frame_wait() before the picture is read or handed on.
+      */
+     int ext_async;
++
++    /**
++     * HY450 scale-down: largest picture the caller wants (e.g. the display size), 0 = no limit. When a
++     * stream's visible picture is larger and the driver can scale (cedrus on the H713: H.264, HEVC), the
++     * decoder writes it scaled to fit inside max_width x max_height with the aspect kept, and the frames
++     * context, the frames and their width/height are that size. Set before the frames context is created.
++     */
++    uint32_t max_width;
++    uint32_t max_height;
+ } AVV4L2RequestDeviceContext;
+ 
+ /**
+@@ -150,6 +159,13 @@
+      */
+     struct v4l2_ext_control *init_controls;
+     int nb_init_controls;
++
++    /**
++     * HY450 scale-down: visible picture size inside the coded size (avctx->width/height), what the
++     * scaler reads. 0 = the coded size. Set by the decoder before initialization.
++     */
++    uint32_t visible_width;
++    uint32_t visible_height;
+ } AVV4L2RequestFramesContext;
+ 
+ #endif /* AVUTIL_HWCONTEXT_V4L2REQUEST_H */

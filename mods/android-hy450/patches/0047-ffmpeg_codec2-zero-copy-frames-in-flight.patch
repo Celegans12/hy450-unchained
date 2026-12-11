@@ -1,0 +1,208 @@
+From: hy450-unchained
+Subject: [PATCH] ffmpeg_codec2: keep zero-copy frames in flight
+
+On top of 0044 and ffmpeg 0046. Zero-copy frames come back from ffmpeg unfinished (ext_async) and are held
+in a small queue; a frame is sent on (after av_v4l2request_frame_wait) only when
+persist.vendor.ffmpeg_codec2.inflight (default 2, max 4, 0 = wait per frame as before) later frames have
+been queued, so the video engine always has the next request and does not idle between frames. Never more
+than the output delay allows (MPEG-2's is a constant 3). Frames not in our blocks (copy path, MMAP
+fallback) go out at once, after the held ones, so the order is kept. Flush and stop drop the held frames,
+EOS and drain send them all first. The copy path, .secure and YV12 sessions are unchanged.
+Also: flush and stop clear the pending-work list (those works were already returned by SimpleC2Component);
+stale entries counted against the output delay and made MPEG-2 (constant delay 3) drop works after a seek.
+
+---
+--- a/C2FFMPEGVideoDecodeComponent.cpp
++++ b/C2FFMPEGVideoDecodeComponent.cpp
+@@ -61,6 +61,18 @@
+ 
+ static const C2MemoryUsage kOutputUsage = { C2MemoryUsage::CPU_READ, C2MemoryUsage::CPU_WRITE };
+ 
++/*
++ * HY450 frames in flight (2026-12-07): ffmpeg's v4l2-request hwaccel waited for every picture before
++ * returning it, and process() sends one packet and then takes its frame, so the video engine idled
++ * (2-3.5 ms per 1080p frame, 4-10 ms at 4K) while the frame went out and the next request was built.
++ * Zero-copy frames now come back unfinished (AVV4L2RequestDeviceContext.ext_async) and are held here; a
++ * frame goes out (after av_v4l2request_frame_wait) only once mZcInflight later frames have been queued, so
++ * the engine always has the next request. persist.vendor.ffmpeg_codec2.inflight = frames held (default 2,
++ * 0 = wait per frame as before). Flush/stop drop the held frames; EOS and drain send them all.
++ */
++static constexpr uint32_t kZcInflightDefault = 2u;
++static constexpr uint32_t kZcInflightMax = 4u;
++
+ C2FFMPEGVideoDecodeComponent::C2FFMPEGVideoDecodeComponent(
+         const C2FFMPEGComponentInfo* componentInfo,
+         const std::shared_ptr<C2FFMPEGVideoDecodeInterface>& intf)
+@@ -81,7 +93,8 @@
+       mZcWidth(0),
+       mZcHeight(0),
+       mZcFrames(0),
+-      mZcCopies(0) {
++      mZcCopies(0),
++      mZcInflight(0) {
+     ALOGD("C2FFMPEGVideoDecodeComponent: mediaType = %s", componentInfo->mediaType);
+ }
+ 
+@@ -214,12 +227,70 @@
+         return;
+     }
+ 
++    mZcInflight = std::min<uint32_t>(
++            base::GetUintProperty<uint32_t>("persist.vendor.ffmpeg_codec2.inflight", kZcInflightDefault),
++            kZcInflightMax);
++
+     AVV4L2RequestDeviceContext* v4l2 = (AVV4L2RequestDeviceContext*)dev->hwctx;
+     v4l2->ext_probe_format = zcProbeFormat;
+     v4l2->ext_get_buffer = zcGetBufferCb;
+     v4l2->ext_release_buffer = zcReleaseBufferCb;
+     v4l2->ext_opaque = this;
++    v4l2->ext_async = mZcInflight > 0 ? 1 : 0;
+     mZcEnabled = true;
++    ALOGI("zero-copy: %u frames in flight", mZcInflight);
++}
++
++c2_status_t C2FFMPEGVideoDecodeComponent::zcQueueFrame(
++        const std::unique_ptr<C2Work>& work, const std::shared_ptr<C2BlockPool>& pool) {
++    AVFrame* frame = av_frame_alloc();
++    if (!frame) {
++        return C2_NO_MEMORY;
++    }
++    av_frame_move_ref(frame, mFrame);
++    // Only frames in our own blocks may still be in the engine; anything else goes out in order now.
++    const bool inFlight = frame->format == AV_PIX_FMT_DRM_PRIME && av_v4l2request_frame_external(frame);
++    mZcHeld.push_back(frame);
++
++    size_t keep = 0;
++    if (inFlight) {
++        // Never hold more works than the output delay allows (MPEG-2's delay is a constant 3).
++        const uint32_t delay = mIntf->getOutputDelay();
++        keep = std::min<uint32_t>(mZcInflight, delay > 2u ? delay - 2u : 0u);
++    }
++    return zcOutputHeld(work, pool, keep);
++}
++
++c2_status_t C2FFMPEGVideoDecodeComponent::zcOutputHeld(
++        const std::unique_ptr<C2Work>& work, const std::shared_ptr<C2BlockPool>& pool, size_t keep) {
++    c2_status_t result = C2_OK;
++    while (mZcHeld.size() > keep) {
++        AVFrame* frame = mZcHeld.front();
++        mZcHeld.pop_front();
++        av_frame_unref(mFrame);
++        av_frame_move_ref(mFrame, frame);
++        av_frame_free(&frame);
++
++        int ret = av_v4l2request_frame_wait(mFrame);
++        if (ret < 0) {
++            // As before when the hwaccel's own wait failed: the picture is dropped, its work is pruned later.
++            ALOGE("zero-copy: decoding a frame failed (%s), dropped", av_err2str(ret));
++            av_frame_unref(mFrame);
++            continue;
++        }
++        c2_status_t err = outputFrame(work, pool);
++        if (err != C2_OK && result == C2_OK) {
++            result = err;
++        }
++    }
++    return result;
++}
++
++void C2FFMPEGVideoDecodeComponent::zcDropHeld() {
++    for (AVFrame* frame : mZcHeld) {
++        av_frame_free(&frame);
++    }
++    mZcHeld.clear();
+ }
+ 
+ c2_status_t C2FFMPEGVideoDecodeComponent::zcFetchBlock(
+@@ -340,6 +411,7 @@
+               (unsigned long long)mZcFrames, (unsigned long long)mZcCopies);
+     }
+     mZcFrames = mZcCopies = 0;
++    zcDropHeld();
+     if (mCtx) {
+         if (avcodec_is_open(mCtx)) {
+             avcodec_flush_buffers(mCtx);
+@@ -612,6 +684,8 @@
+ 
+ c2_status_t C2FFMPEGVideoDecodeComponent::onStop() {
+     ALOGD("onStop");
++    zcDropHeld();
++    mPendingWorkQueue.clear();
+     return C2_OK;
+ }
+ 
+@@ -632,6 +706,12 @@
+ 
+ c2_status_t C2FFMPEGVideoDecodeComponent::onFlush_sm() {
+     ALOGD("onFlush_sm");
++    // Held frames belong to flushed works; drop them before the decoder forgets its references.
++    zcDropHeld();
++    // HY450: the flushed works are gone too (SimpleC2Component returned them). Stale entries counted
++    // against the output delay and, with MPEG-2's constant delay of 3, made pushPendingWork() drop new
++    // works after a seek.
++    mPendingWorkQueue.clear();
+     if (mCtx && avcodec_is_open(mCtx)) {
+         // Make sure that the next buffer output does not still
+         // depend on fragments from the last one decoded.
+@@ -873,7 +953,7 @@
+                 }
+ 
+                 if (hasPicture) {
+-                    err = outputFrame(work, pool);
++                    err = mZcEnabled ? zcQueueFrame(work, pool) : outputFrame(work, pool);
+                     if (err != C2_OK) {
+                         work->workletsProcessed = 1u;
+                         work->result = err;
+@@ -903,6 +983,10 @@
+ #endif
+ 
+     if (eos) {
++        // Frames in flight go out before the EOS work.
++        if (!mZcHeld.empty()) {
++            zcOutputHeld(work, pool, 0);
++        }
+         mEOSSignalled = true;
+         work->worklets.front()->output.flags = C2FrameData::FLAG_END_OF_STREAM;
+         work->workletsProcessed = 1u;
+@@ -947,11 +1031,16 @@
+         err = receiveFrame(&hasPicture);
+         if (hasPicture) {
+             // Ignore errors at this point, just drain the decoder.
+-            outputFrame(nullptr, pool);
++            if (mZcEnabled) {
++                zcQueueFrame(nullptr, pool);
++            } else {
++                outputFrame(nullptr, pool);
++            }
+         } else {
+             err = C2_NOT_FOUND;
+         }
+     }
++    zcOutputHeld(nullptr, pool, 0);
+ 
+     return C2_OK;
+ }
+--- a/C2FFMPEGVideoDecodeComponent.h
++++ b/C2FFMPEGVideoDecodeComponent.h
+@@ -75,6 +75,12 @@
+     static int zcGetBufferCb(void* opaque, AVV4L2RequestExternalBuffer* buf);
+     static void zcReleaseBufferCb(void* bufferOpaque);
+ 
++    // HY450 frames in flight: zero-copy frames are held back (unfinished) until later frames are queued
++    c2_status_t zcQueueFrame(const std::unique_ptr<C2Work>& work, const std::shared_ptr<C2BlockPool>& pool);
++    c2_status_t zcOutputHeld(const std::unique_ptr<C2Work>& work, const std::shared_ptr<C2BlockPool>& pool,
++                             size_t keep);
++    void zcDropHeld();
++
+ private:
+     const C2FFMPEGComponentInfo* mInfo;
+     std::shared_ptr<C2FFMPEGVideoDecodeInterface> mIntf;
+@@ -97,6 +103,8 @@
+     uint32_t mZcHeight;
+     uint64_t mZcFrames;   // frames handed out without a copy
+     uint64_t mZcCopies;   // frames of a zero-copy session that still needed a copy (shown twice)
++    uint32_t mZcInflight; // frames held back so the engine has the next request queued (0 = wait per frame)
++    std::deque<AVFrame*> mZcHeld;  // decoded frames, oldest first; the hardware may still be writing them
+ };
+ 
+ } // namespace android

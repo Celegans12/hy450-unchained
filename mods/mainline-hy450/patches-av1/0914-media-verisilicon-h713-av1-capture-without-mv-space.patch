@@ -1,0 +1,47 @@
+From: HY450 owner's local build
+Subject: media: verisilicon: no motion-vector space in H713 AV1 capture buffers
+
+hantro sizes every AV1 capture buffer as picture + hantro_av1_mv_size(), because the VPU981 writes the
+motion vectors behind the picture. The H713 AV1 core keeps reconstruction, header and motion vectors in
+per-slot buffers of its own (sunxi_h713_av1_hw.c, slot[][SLOT_MV]) and writes only the NV12 display picture
+into the capture buffer, so the extra 392192 bytes at 1080p were never used - and they kept a plain NV12
+buffer from another device (gralloc, for zero-copy decode, ffmpeg patches 0044/0045) from being imported.
+New variant flag av1_mv_internal, set for the H713 AV1 variant: CAPTURE sizeimage = the picture alone.
+---
+--- a/drivers/media/platform/verisilicon/hantro.h
++++ b/drivers/media/platform/verisilicon/hantro.h
+@@ -101,6 +101,12 @@
+ 	unsigned int double_buffer : 1;
+ 	unsigned int legacy_regs : 1;
+ 	unsigned int late_postproc : 1;
++	/*
++	 * HY450: the AV1 core keeps its motion vectors in buffers of its own
++	 * (H713: per reference slot), not behind the picture in the capture
++	 * buffer, so CAPTURE needs no room for them.
++	 */
++	unsigned int av1_mv_internal : 1;
+ };
+ 
+ /**
+--- a/drivers/media/platform/verisilicon/hantro_v4l2.c
++++ b/drivers/media/platform/verisilicon/hantro_v4l2.c
+@@ -379,7 +379,8 @@
+ 				hantro_hevc_mv_size(pix_mp->width,
+ 						    pix_mp->height);
+ 		else if (ctx->vpu_src_fmt->fourcc == V4L2_PIX_FMT_AV1_FRAME &&
+-			 !hantro_needs_postproc(ctx, fmt))
++			 !hantro_needs_postproc(ctx, fmt) &&
++			 !ctx->dev->variant->av1_mv_internal)
+ 			pix_mp->plane_fmt[0].sizeimage +=
+ 				hantro_av1_mv_size(pix_mp->width,
+ 						   pix_mp->height);
+--- a/drivers/media/platform/verisilicon/sunxi_h713_av1_hw.c
++++ b/drivers/media/platform/verisilicon/sunxi_h713_av1_hw.c
+@@ -622,6 +622,7 @@
+ 	.dec_fmts = sunxi_h713_av1_dec_fmts,
+ 	.num_dec_fmts = ARRAY_SIZE(sunxi_h713_av1_dec_fmts),
+ 	.codec = HANTRO_AV1_DECODER,
++	.av1_mv_internal = 1,
+ 	.codec_ops = sunxi_h713_av1_codec_ops,
+ 	.init = sunxi_h713_av1_hw_init,
+ 	/* no .irqs: the line is requested above, disabled */

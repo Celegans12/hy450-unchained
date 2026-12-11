@@ -22,7 +22,7 @@ A/B, active slot `_a`. **All `_b` slots are empty (zero). Never switch to slot B
 Full table with sector offsets: `device-audit/partition-table.txt`.
 
 ## Connecting
-- ADB over Wi-Fi, already enabled in Developer options. IP **<projector-ip>:5555** (found via `adb mdns services`). The PC's key is authorised.
+- ADB over Wi-Fi, already enabled in Developer options. IP **<projector-ip>:5555** since 2026-12-11 (was .29; DHCP, find it via `adb mdns services`). The PC's key is authorised.
 - adb.exe: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\platform-tools\adb.exe` (not on PATH in older shells).
 - **Root shell today:** `/system/bin/wifi 0 <cmd>`, a vendor setuid su. It gives uid 0 but **without** DAC_OVERRIDE capabilities, so it can't open partition nodes or app data dirs. Raw disk is readable/writable anyway via world-rw `/dev/block/mmcblk0` at sector offsets.
 - PowerShell mangles quotes in `adb shell "..."`. Push a `.sh` file and run `sh /data/local/tmp/x.sh` instead.

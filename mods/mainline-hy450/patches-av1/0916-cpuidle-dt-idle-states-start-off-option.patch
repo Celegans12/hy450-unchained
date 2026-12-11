@@ -1,0 +1,37 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] cpuidle: dt_idle_states.start_off brings DT idle states up disabled
+
+A debugging aid that found the H713 CPU idle hang (2026-12-07): with
+dt_idle_states.start_off=1 every DT idle state is registered with
+CPUIDLE_FLAG_OFF, so a state whose firmware path is in doubt can be enabled
+per CPU from sysfs (cpuN/cpuidle/stateX/disable) after the boot instead of on
+every CPU during it. Default off: no change in behaviour.
+---
+--- a/drivers/cpuidle/dt_idle_states.c
++++ b/drivers/cpuidle/dt_idle_states.c
+@@ -17,6 +17,16 @@
+ 
+ #include "dt_idle_states.h"
+ 
++/*
++ * HY450 (2026-12-07): dt_idle_states.start_off=1 brings every DT idle state up
++ * disabled (CPUIDLE_FLAG_OFF), so a state whose firmware path is untested can be
++ * switched on per CPU from sysfs (cpuN/cpuidle/stateX/disable) after the boot
++ * instead of on every CPU during it.
++ */
++static bool start_off;
++module_param(start_off, bool, 0444);
++MODULE_PARM_DESC(start_off, "DT idle states start disabled (enable per CPU in sysfs)");
++
+ static int init_state_node(struct cpuidle_state *idle_state,
+ 			   const struct of_device_id *match_id,
+ 			   struct device_node *state_node)
+@@ -79,6 +89,8 @@
+ 	idle_state->flags = CPUIDLE_FLAG_RCU_IDLE;
+ 	if (of_property_read_bool(state_node, "local-timer-stop"))
+ 		idle_state->flags |= CPUIDLE_FLAG_TIMER_STOP;
++	if (start_off)
++		idle_state->flags |= CPUIDLE_FLAG_OFF;
+ 	/*
+ 	 * TODO:
+ 	 *	replace with kstrdup and pointer assignment when name

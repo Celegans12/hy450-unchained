@@ -1,0 +1,187 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] drm/h713-afbd: chroma gain for decoded video, padded decoder frames, V8 diagnostics
+
+Decoded video on the video plane (Android's composer, overlay planes) came out
+black and white: with a memory frame the firmware leaves the chroma gain byte
+PROC +0x508 [23:16] at 0x00, also after SetSaturation 60 over the RPC. Writing
+stock's resting value 0x4c by hand gave colour and the firmware kept it
+(HY450, 2026-12-07 21:52). On enable of a memory frame a zero gain byte is now
+set to 0x4c; a value set by the RPC is never overwritten.
+
+Also: accept decoder blocks padded to the macroblock height (1920x1088 for a
+1080 mode) when the source rectangle is exactly the mode, and publish the
+picture size in the VidDec record; one V8 log line per enable; sysfs
+video_regs (read) and chroma_gain (test knob) because the kernel has no
+/dev/mem or debugfs.
+---
+--- a/drivers/gpu/drm/tiny/sun50i-h713-afbd.c
++++ b/drivers/gpu/drm/tiny/sun50i-h713-afbd.c
+@@ -210,6 +210,14 @@
+  * the two measured words above, not yet measured itself.
+  */
+ #define H713_OSD_SWIZZLE_ABGR	0xe4
++/*
++ * HY450: the chroma gain byte (PROC +0x508 [23:16]) a stock device rests at,
++ * 0x4c = floor(60 * 1.28) = SetSaturation 60. With decoded video on the plane
++ * the firmware leaves it at 0x00, a grey picture, even after the RPC;
++ * written by hand it gives colour and stays (measured 2026-12-07).
++ */
++#define H713_VIDEO_GAIN_STOCK	0x4c
++
+ /* The video plane's zpos; a primary plane above it is the overlay. */
+ #define H713_VIDEO_ZPOS		1
+ #define H713_PRIMARY_ZPOS_MAX	2
+@@ -1457,7 +1465,8 @@
+ 	     fb->format->format != DRM_FORMAT_NV16) ||
+ 	    fb->modifier != DRM_FORMAT_MOD_LINEAR ||
+ 	    fb->width > mode->hdisplay ||
+-	    fb->height > mode->vdisplay ||
++	    fb->height > (ring ? mode->vdisplay :
++				 ALIGN(mode->vdisplay, H713_VIDEO_BLOCK)) ||
+ 	    fb->pitches[1] != fb->pitches[0] ||
+ 	    fb->pitches[0] % H713_VIDEO_BLOCK || fb->height % 2 ||
+ 	    fb->width < H713_VIDEO_BLOCK ||
+@@ -1510,10 +1519,18 @@
+ 		return 0;
+ 	}
+ 
+-	if (fb->width != mode->hdisplay || fb->height != mode->vdisplay ||
++	/*
++	 * HY450: a decoder block is allocated with its height rounded up to the
++	 * macroblock (1920x1088 for 1080p, zero-copy decode) and carries the
++	 * picture in its first mode-height rows; the chroma plane starts where
++	 * the buffer's own layout says (fb offsets[1]), after the padding rows.
++	 * The reader is programmed with the source rectangle, so such a frame
++	 * is accepted when that rectangle is exactly the mode.
++	 */
++	if (fb->width != mode->hdisplay || fb->height < mode->vdisplay ||
+ 	    fb->pitches[0] != fb->width ||
+ 	    new_state->src_w != fb->width << 16 ||
+-	    new_state->src_h != fb->height << 16)
++	    new_state->src_h != mode->vdisplay << 16)
+ 		return -EINVAL;
+ 
+ 	y = drm_fb_dma_get_gem_addr(fb, new_state, 0);
+@@ -1617,7 +1634,7 @@
+ 		 * shrink the fresh area again.
+ 		 */
+ 		published = h713_afbd_publish_video_info(h, fb->width,
+-							 fb->height,
++							 ring ? fb->height : hgt,
+ 							 fb->pitches[0], ring,
+ 							 h713_afbd_window(s->src_window),
+ 							 h713_afbd_window(s->dst_window),
+@@ -1692,6 +1709,19 @@
+ 	 * applies the control's value over the RPC when it re-arms the
+ 	 * capture after this enable (see h713_hdmirx_rearm()).
+ 	 */
++	if (!ring && !(readl(h->route_regs + 0x508) & GENMASK(23, 16))) {
++		u32 v = readl(h->route_regs + 0x508);
++
++		writel(v | (H713_VIDEO_GAIN_STOCK << 16), h->route_regs + 0x508);
++	}
++	if (!ring)
++		drm_info(&h->drm,
++			 "V8: video plane %p4cc fb %ux%u src %ux%u pitch %u/%u offs %u/%u y %08x c %08x (c-y %u) gain %08x published %d\n",
++			 &fb->format->format, fb->width, fb->height, w, hgt,
++			 fb->pitches[0], fb->pitches[1], fb->offsets[0],
++			 fb->offsets[1], y, c, c - y,
++			 readl(h->route_regs + 0x508), published);
++
+ 	writel(H713_VIDEO_CTRL_ACTIVE & ~H713_VIDEO_CTRL_FORMAT,
+ 	       h->regs + AFBD_VIDEO_CTRL);
+ 	writel(1, h->regs + AFBD_VIDEO_READY);
+@@ -2802,6 +2832,85 @@
+ 	return 0;
+ }
+ 
++/*
++ * HY450 V8 diagnostics (2026-12-07). The kernel has no /dev/mem and no
++ * debugfs, so the video plane's state is readable here:
++ *   video_regs   source 0's registers, the route block's chroma gain word
++ *                (PROC +0x508) and the VidDec record
++ *   chroma_gain  the gain byte [23:16] of PROC +0x508; writing it is a test
++ *                knob only (the firmware's SetSaturation owns the register)
++ */
++static ssize_t video_regs_show(struct device *dev,
++			       struct device_attribute *attr, char *buf)
++{
++	struct h713_afbd *h = dev_get_drvdata(dev);
++	static const u16 regs[] = {
++		AFBD_VIDEO_CTRL, AFBD_VIDEO_SIZE_M1, AFBD_VIDEO_BLOCK_M1,
++		AFBD_VIDEO_Y_STRIDE, AFBD_VIDEO_C_STRIDE, AFBD_VIDEO_CROP_Y,
++		AFBD_VIDEO_CROP_C, AFBD_VIDEO_GATE, AFBD_VIDEO_RING_MUX,
++		AFBD_VIDEO_Y0, AFBD_VIDEO_C0, AFBD_VIDEO_INFO0,
++	};
++	const u32 *rec = h->video_info;
++	int i, n = 0;
++
++	if (!h)
++		return -ENODEV;
++	n += sysfs_emit_at(buf, n, "active %d\n", h->video_active);
++	for (i = 0; i < ARRAY_SIZE(regs); i++)
++		n += sysfs_emit_at(buf, n, "afbd+%03x %08x\n", regs[i],
++				   readl(h->regs + regs[i]));
++	for (i = 0x500; i <= 0x50c; i += 4)
++		n += sysfs_emit_at(buf, n, "route+%03x %08x\n", i,
++				   readl(h->route_regs + i));
++	if (rec)
++		for (i = 0; i < H713_VIDEO_INFO_WORDS; i++)
++			n += sysfs_emit_at(buf, n, "rec[%d] %08x\n", i, rec[i]);
++	return n;
++}
++static DEVICE_ATTR_RO(video_regs);
++
++static ssize_t chroma_gain_show(struct device *dev,
++				struct device_attribute *attr, char *buf)
++{
++	struct h713_afbd *h = dev_get_drvdata(dev);
++
++	if (!h)
++		return -ENODEV;
++	return sysfs_emit(buf, "0x%02x\n",
++			  (readl(h->route_regs + 0x508) >> 16) & 0xff);
++}
++
++static ssize_t chroma_gain_store(struct device *dev,
++				 struct device_attribute *attr,
++				 const char *buf, size_t count)
++{
++	struct h713_afbd *h = dev_get_drvdata(dev);
++	u32 v, gain;
++	int ret;
++
++	if (!h)
++		return -ENODEV;
++	ret = kstrtou32(buf, 0, &gain);
++	if (ret)
++		return ret;
++	if (gain > 0xff)
++		return -EINVAL;
++	v = readl(h->route_regs + 0x508);
++	v = (v & ~GENMASK(23, 16)) | (gain << 16);
++	writel(v, h->route_regs + 0x508);
++	drm_info(&h->drm, "V8: chroma gain set to 0x%02x by hand (PROC +0x508 = %08x)\n",
++		 gain, readl(h->route_regs + 0x508));
++	return count;
++}
++static DEVICE_ATTR_RW(chroma_gain);
++
++static struct attribute *h713_afbd_attrs[] = {
++	&dev_attr_video_regs.attr,
++	&dev_attr_chroma_gain.attr,
++	NULL,
++};
++ATTRIBUTE_GROUPS(h713_afbd);
++
+ static void h713_afbd_remove(struct platform_device *pdev)
+ {
+ 	struct h713_afbd *h = platform_get_drvdata(pdev);
+@@ -2899,6 +3008,7 @@
+ 		.name		= "sun50i-h713-afbd",
+ 		.of_match_table	= h713_afbd_of_match,
+ 		.pm		= pm_sleep_ptr(&h713_afbd_pm_ops),
++		.dev_groups	= h713_afbd_groups,
+ 	},
+ };
+ module_platform_driver(h713_afbd_platform_driver);

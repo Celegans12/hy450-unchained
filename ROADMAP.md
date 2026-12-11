@@ -26,14 +26,21 @@ Rough order. Dates are when things happened, not promises.
 - [x] Closed-driver Android 17 product `aosp_hy450_tv_mali` builds (2026-12-03)
 - [x] Closed-driver (Mali) image boots and runs: Wi-Fi, BT, remote, sound, Google login, YouTube + Widevine L3, HDMI-in (2026-12-06/07)
 - [x] Hardware video decode via V4L2 request (cedrus: H.264/HEVC/VP8/VP9; AV1 core via hantro, fixed 2026-12-07)
-- [x] Freeze at stock CPU clocks traced to the vdd-cpu ramp delay (stock 25 µV/µs vs 2500); verification running
+- [x] Freeze at stock CPU clocks traced to the vdd-cpu ramp delay (stock 25 µV/µs vs 2500); stable at 1512 MHz since
 - [x] Same benchmarks on stock and ours (docs/own-os-performance.md)
-- [ ] Zero-copy video output and display overlay planes (to reach stock's video efficiency)
-- [ ] Install on the internal eMMC, boot like stock, keep FEL reachable
+- [x] Zero-copy video output and display overlay planes: YouTube decode at 9 % of a core (stock 12 %) (2026-12-08)
+- [x] CPU idle states (TF-A) and stock clocks 1512 MHz / GPU 696 MHz (2026-12-07)
+- [x] Installed on the internal eMMC: own SPL + U-Boot + TF-A, whole-disk GPT, verified full backup of stock first (2026-12-11)
+- [x] Stock power behaviour (standby on mains-on, power key and IR remote start it) and quiet boot (2026-12-11)
+- [x] Debloat and UI tuning: home screen without server rows, no Assistant/ad modules/camera service, background CPU limits (2026-12-11)
+- [x] Benchmarks of the installed system against stock (README)
 
 ## Next
 - [x] First boot over USB FEL into RAM (eMMC untouched); 2 GB DRAM, panel, HDMI-in, Wi-Fi, IR proven
-- [ ] Restore stock CPU/GPU clocks on mainline (1512 / 700 MHz) and soak-test them
+- [x] Restore stock CPU/GPU clocks on mainline (1512 / 696 MHz)
+- [ ] Next build with all of the 2026-12-11 tuning built in (in the sources)
+- [ ] Power-off entry in Settings; Play Store search sign-in error after its latest update
+- [ ] SELinux enforcing; our own release keys instead of AOSP test keys; deep standby with remote wake (crust on the ARISC); Bluetooth remote pairing
 - [ ] Debian first-boot kit; GPU benchmark stock vs Panfrost vs closed driver
 - [ ] Projector pieces for Android: keystone, picture settings, audio modes written (device tests pending); HDMI input, remote done
 - [ ] Publish the reconstructed vendor driver sources after a licence review

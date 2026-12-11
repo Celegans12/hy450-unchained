@@ -1,0 +1,16 @@
+same_h264_1080p.mp4 FAST c2.ffmpeg.h264.decoder mode=fast frames=300 secs=2.37 fps=126.7 late=0 max_late_ms=0
+  PACED cpu=13% of 4 cores, codec svc=14% of 1 core, frames=300 late=5 max_late_ms=97, temp=96 C
+h264_1080p30.mp4 FAST c2.ffmpeg.h264.decoder mode=fast frames=300 secs=2.61 fps=114.8 late=0 max_late_ms=0
+  PACED cpu=12% of 4 cores, codec svc=14% of 1 core, frames=300 late=15 max_late_ms=224, temp=96 C
+same_hevc_2160p.mp4 FAST c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=5.78 fps=51.9 late=0 max_late_ms=0
+  PACED cpu=17% of 4 cores, codec svc=20% of 1 core, frames=300 late=16 max_late_ms=248, temp=98 C
+vp9_1080p60.webm FAST c2.ffmpeg.vp9.decoder mode=fast frames=600 secs=3.29 fps=182.3 late=0 max_late_ms=0
+  PACED cpu=25% of 4 cores, codec svc=33% of 1 core, frames=600 late=17 max_late_ms=129, temp=98 C
+hevc_1080p30.mp4 FAST c2.ffmpeg.hevc.decoder mode=fast frames=300 secs=1.46 fps=205.6 late=0 max_late_ms=0
+  PACED cpu=14% of 4 cores, codec svc=15% of 1 core, frames=300 late=4 max_late_ms=116, temp=97 C
+vp8_1080p30.webm FAST c2.ffmpeg.vp8.decoder mode=fast frames=300 secs=2.94 fps=101.9 late=0 max_late_ms=0
+  PACED cpu=16% of 4 cores, codec svc=15% of 1 core, frames=300 late=8 max_late_ms=187, temp=97 C
+av1_1080p30.mp4 FAST c2.ffmpeg.av1.decoder mode=fast frames=300 secs=1.49 fps=201.5 late=0 max_late_ms=0
+  PACED cpu=16% of 4 cores, codec svc=16% of 1 core, frames=300 late=5 max_late_ms=124, temp=97 C
+mpeg2_1080p30.ts FAST c2.ffmpeg.mpeg2.decoder mode=fast frames=300 secs=2.31 fps=129.8 late=0 max_late_ms=0
+  PACED cpu=15% of 4 cores, codec svc=13% of 1 core, frames=300 late=4 max_late_ms=88, temp=97 C

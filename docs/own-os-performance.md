@@ -97,3 +97,54 @@ copy out of the decoder buffer (patch 0042 in build 2b) and the YV12 output that
 composition). Stock hands decoder buffers to the display directly. Zero-copy output into scan-out-capable buffers
 (NV12 in CMA, device composition) is the big next item. HEVC 10-bit: the hardware handles it on stock, so the hang
 is in our cedrus/v4l2 path or thermal; retest on 2b cool, alone, with the bootlog running.
+
+
+## Build 2d vs stock, video decode (2026-12-08) [C]
+Same clips and tool on both (codecbench fast, frames/s). Ours: build 2d (frames in flight, zero-copy, 1080p scale-down
+for >1080p, CPU 1512, CPU idle on), first boot. Details: video-decoding.md.
+
+| Clip | Stock | Build 1 | Build 2d |
+|---|---|---|---|
+| H.264 1080p (same clip) | 126 | - | **125.8** |
+| VP9 1080p60 | 173.8 | 68 (2c: 113) | **173.1** (182 in the live test) |
+| HEVC 1080p30 | 256 (other clip) | - | 202.6 |
+| HEVC 2160p (same clip) | 66.9 (outputs 1080p) | 24 | 45.9 (outputs 1080p) |
+| AV1 1080p30 | 124 | none | **192.9** |
+| VP8 1080p30 | 111.1 | - | 106.7 |
+| HEVC 4096x2160 (DCI) | - | configure failed | 42.5 |
+| H.264 4096x2160 (DCI) | - | configure failed | 22.0 (not real time) |
+| YouTube 1080p codec CPU | 12 % | 56 % | **9.3 %** |
+
+## Installed system vs stock (2026-12-11 17:31, eMMC, build 2e + the 2026-12-11 tuning) [C]
+Fresh reboot, next-build settings applied by hand (background cpusets, launcher offline), debloated (performance.md).
+Script `device-audit/perf-20261211/final_bench.sh`, output `final_bench.txt`. Stock values from the sections above.
+
+| Test | Stock | Ours | |
+|---|---|---|---|
+| Boot: boot_progress_enable_screen | **21.6 s** | 33.9 s | stock faster (to look at: zygote starts at 12.8 s) |
+| MemAvailable after boot | **1357 MB** (2 min, 1.5 GB zram, CMA 24 MB) | 981 MB (1.5 min, CMA 256 MB for display) | |
+| Idle CPU busy, home screen | 12.7 % | **2.8 %** | |
+| Idle temperature | **74.5 °C** | 77 °C | |
+| sha256 256 MB, 1 core | 1.23-1.25 s | **0.92-0.98 s** | +25-33 % |
+| 4 x sha256 256 MB | - | 1.88-1.89 s | |
+| eMMC read 256 MB | ~146 MB/s (HS400 figure) | 135-138 MB/s | |
+| YouTube cold (runs 2-3) | 1405 ms | **1037-1077 ms** (first after reboot 2069) | |
+| Play Store cold / warm | 1192 / 239 ms | **819-925 / 164-201 ms** | |
+| TV Settings cold / warm | (phone Settings 957-1112 warm) | 634-660 / 202-225 ms | different apps |
+| Return to home (hot) | - | 123-179 ms | |
+| TV Settings 30 DPAD, gfxinfo | (phone Settings, not comparable) | janky 8.0 %, p50 19, p90 40, p99 113 ms, GPU p50 8 ms | |
+| HDMI input latency | 408-423 ms | **276-281 ms** (direct path, hdmi-latency.md) | |
+| YouTube 1080p decoder CPU | 12 % | **9.3 %** (build 2d) | |
+
+Decoders (codecbench fast, fps; temperature after each run in brackets):
+| Clip | Stock | Ours |
+|---|---|---|
+| H.264 1080p (same clip) | 126 | 119.5 (86 °C) |
+| H.264 1080p30 / 1080p60 | 114.5 / 129.4 | 113.0 / 129.0 |
+| VP9 1080p60 | 173.8 | **185.0** (93 °C) |
+| HEVC 1080p30 | **256** | 212.3 |
+| HEVC 2160p (same clip, 1080p out) | **66.9** | 49.1 |
+| AV1 1080p30 | 124.2 | **220.3** |
+| VP8 1080p30 | **111.1** | 105.1 |
+| MPEG-4 1080p30 | **112.6** | 92.8 (95 °C) |
+Charts: hy450-open/assets/bench-video-decode.svg, bench-app-start.svg (README).

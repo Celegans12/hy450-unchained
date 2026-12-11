@@ -9,6 +9,13 @@
 
 DEVICE_PATH := device/magcubic/hy450
 
+# No camera: atv_system.mk adds cameraserver + CameraExtensionsProxy unless this is false. It must be set here,
+# in the product file's own body: the build imports inherited files sorted by path, so atv_system.mk
+# (device/google/...) is read before device.mk (device/magcubic/...) and never saw device.mk's value
+# (2026-12-11: cameraserver ran on build 2e although device.mk said false). false also sets
+# config.disable_cameraservice=true, so the camera API does not look for the service.
+PRODUCT_SUPPORTS_CAMERA := false
+
 $(call inherit-product, $(DEVICE_PATH)/device.mk)
 
 PRODUCT_AAPT_PREF_CONFIG := xhdpi

@@ -96,27 +96,11 @@ The trick comes from 4PDA post #18 in the HY450 thread (13 Feb 2025). The author
 4. Measure **39 mm from the far long edge** (the edge away from you).
 5. That point is near one of the rubber feet. Mark it.
 
-```
-            far long edge (away from you)
-   +------------------------------------------------------+
-   |                  |                                   |
-   |                39 mm                                 |
-   |                  |                                   |
-   |<---- 80-83 mm -->X  (o) rubber foot nearby           |
-   |                                                      |
-   |                                                      |
-   |                                                      |
-   |  (o)                                            (o)  |
-   |                                                      |
-   +------------------------------------------------------+
-            near long edge (toward you)        [power socket]
-   left short edge                                right short edge
+![The power supply / LED driver board of an HY450 with the case open: the blue multi-turn LED current trimmer with its brass screw sits just below the transformer](../assets/led-trimmer-psu-board.jpg)
 
-   Bottom of the case, projector upside down, viewed from above.
-   X = hole over the trimmer. Not to scale; foot positions approximate.
-```
+*The power supply / LED driver board with the case open. The circled part is the trimmer you are aiming for: the blue multi-turn type with a small brass screw, just below the large transformer. The hole from the steps above comes up right under it.*
 
-The measurements are from the left short edge and the far long edge, as described in post #18. Our diagram is not to scale, and we do not know the exact foot layout on every batch. Measure twice. If your unit looks different (different label, different feet), stop and compare with the photos in the 4PDA post first.
+The measurements are from the left short edge and the far long edge, as described in post #18. We do not know the exact foot layout on every batch. Measure twice. If your unit looks different (different label, different feet), stop and compare with the photos in the 4PDA post first.
 
 ### What is under the hole
 

@@ -1,0 +1,721 @@
+[ 5760.285348] get_txpwr_max:txpwr_max:18 
+
+[ 5760.729024] servicemanager: Caller(pid=23609,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5760.803693] cpu_comm: kernel handler registered for comp=0x3e7fbc46 MipsHalCallback_SignalChange
+[ 5760.817199] cpu_comm: kernel handler registered for comp=0x38d780e2 MipsHalCallback_HdmiHotPlugByPortHandler
+[ 5760.889374] servicemanager: Caller(pid=23609,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5760.909496] servicemanager: Caller(pid=23609,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5760.928787] servicemanager: Caller(pid=23609,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5763.305430] get_txpwr_max:txpwr_max:18 
+
+[ 5766.325601] get_txpwr_max:txpwr_max:18 
+
+[ 5768.321083] servicemanager: Caller(pid=23631,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5768.465008] servicemanager: Caller(pid=23631,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5768.485256] servicemanager: Caller(pid=23631,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5768.504172] servicemanager: Caller(pid=23631,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5768.701862] type=1400 audit(1796658060.020:4033): avc:  denied  { ioctl } for  comm="RenderThread" path="/dev/mali0" dev="tmpfs" ino=1094 ioctlcmd=0x8019 scontext=u:r:priv_app_36:s0:c512,c768 tcontext=u:object_r:device:s0 tclass=chr_file permissive=1 app=com.google.android.tvlauncher
+[ 5768.735967] type=1400 audit(1796658060.020:4034): avc:  denied  { write } for  comm="android.hardwar" name="scaling_min_freq" dev="sysfs" ino=23909 scontext=u:r:hal_power_default:s0 tcontext=u:object_r:sysfs_devices_system_cpu:s0 tclass=file permissive=1
+[ 5768.767407] type=1400 audit(1796658060.024:4035): avc:  denied  { map } for  comm="RenderThread" path="/dev/mali0" dev="tmpfs" ino=1094 scontext=u:r:priv_app_36:s0:c512,c768 tcontext=u:object_r:device:s0 tclass=chr_file permissive=1 app=com.google.android.tvlauncher
+[ 5768.798416] type=1400 audit(1796658060.024:4036): avc:  denied  { read write } for  comm="RenderThread" path="/dev/mali0" dev="tmpfs" ino=1094 scontext=u:r:priv_app_36:s0:c512,c768 tcontext=u:object_r:device:s0 tclass=chr_file permissive=1 app=com.google.android.tvlauncher
+[ 5769.345392] get_txpwr_max:txpwr_max:18 
+
+[ 5772.370253] get_txpwr_max:txpwr_max:18 
+
+[ 5775.390273] get_txpwr_max:txpwr_max:18 
+
+[ 5776.932563] servicemanager: Caller(pid=23661,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5777.116158] servicemanager: Caller(pid=23661,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5777.136389] servicemanager: Caller(pid=23661,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5777.154679] servicemanager: Caller(pid=23661,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5778.414235] get_txpwr_max:txpwr_max:18 
+
+[ 5781.434642] get_txpwr_max:txpwr_max:18 
+
+[ 5784.257769] servicemanager: Caller(pid=23683,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5784.445727] servicemanager: Caller(pid=23683,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5784.463990] get_txpwr_max:txpwr_max:18 
+
+[ 5784.466478] servicemanager: Caller(pid=23683,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5784.491501] servicemanager: Caller(pid=23683,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5787.481600] get_txpwr_max:txpwr_max:18 
+
+[ 5790.501515] get_txpwr_max:txpwr_max:18 
+
+[ 5793.374747] servicemanager: Caller(pid=23728,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5793.512531] servicemanager: Caller(pid=23728,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5793.530381] get_txpwr_max:txpwr_max:18 
+
+[ 5793.532538] servicemanager: Caller(pid=23728,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5793.556824] servicemanager: Caller(pid=23728,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5795.748886] type=1400 audit(1796658087.068:4037): avc:  denied  { read } for  comm="storaged" name="stat" dev="sysfs" ino=14105 scontext=u:r:storaged:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 5795.771132] type=1400 audit(1796658087.068:4038): avc:  denied  { open } for  comm="storaged" path="/sys/devices/platform/soc/4022000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/stat" dev="sysfs" ino=14105 scontext=u:r:storaged:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 5795.802524] type=1400 audit(1796658087.068:4039): avc:  denied  { getattr } for  comm="storaged" path="/sys/devices/platform/soc/4022000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/stat" dev="sysfs" ino=14105 scontext=u:r:storaged:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 5796.104383] audit: audit_lost=1925 audit_rate_limit=5 audit_backlog_limit=64
+[ 5796.104586] type=1400 audit(1796658087.424:4040): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5796.107153] audit: rate limit exceeded
+[ 5796.151125] type=1400 audit(1796658087.424:4041): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5796.180410] type=1400 audit(1796658087.424:4042): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5796.545317] get_txpwr_max:txpwr_max:18 
+
+[ 5799.565629] get_txpwr_max:txpwr_max:18 
+
+[ 5800.459141] servicemanager: Caller(pid=23752,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5800.599092] servicemanager: Caller(pid=23752,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5800.618440] servicemanager: Caller(pid=23752,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5800.636997] servicemanager: Caller(pid=23752,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5800.681219] type=1400 audit(1796658092.000:4055): avc:  denied  { read write } for  comm="binder:23752_2" path=2F6D656D66643A6772616C6C6F635F7368617265645F6D656D6F7279202864656C6574656429 dev="tmpfs" ino=4360 scontext=u:r:mediacodec:s0 tcontext=u:object_r:hal_graphics_allocator_default_tmpfs:s0 tclass=file permissive=1
+[ 5800.718835] Decoded path for audit(1796658092.000:4055): /memfd:gralloc_shared_memory (deleted)
+[ 5800.732714] type=1400 audit(1796658092.000:4056): avc:  denied  { map } for  comm="eg.h264.decoder" path=2F6D656D66643A6772616C6C6F635F7368617265645F6D656D6F7279202864656C6574656429 dev="tmpfs" ino=4360 scontext=u:r:mediacodec:s0 tcontext=u:object_r:hal_graphics_allocator_default_tmpfs:s0 tclass=file permissive=1
+[ 5800.767831] Decoded path for audit(1796658092.000:4056): /memfd:gralloc_shared_memory (deleted)
+[ 5802.585615] get_txpwr_max:txpwr_max:18 
+
+[ 5805.609279] get_txpwr_max:txpwr_max:18 
+
+[ 5808.629656] get_txpwr_max:txpwr_max:18 
+
+[ 5808.661703] servicemanager: Caller(pid=23782,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5808.744386] type=1400 audit(1796658100.064:4057): avc:  denied  { read } for  comm="eg.h264.decoder" name="uevent" dev="sysfs" ino=10384 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+[ 5808.768917] type=1400 audit(1796658100.064:4058): avc:  denied  { open } for  comm="eg.h264.decoder" path="/sys/devices/virtual/block/loop6/uevent" dev="sysfs" ino=10384 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+[ 5808.799816] type=1400 audit(1796658100.064:4059): avc:  denied  { getattr } for  comm="eg.h264.decoder" path="/sys/devices/virtual/block/loop6/uevent" dev="sysfs" ino=10384 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+[ 5808.838266] servicemanager: Caller(pid=23782,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5808.859393] servicemanager: Caller(pid=23782,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5808.879032] servicemanager: Caller(pid=23782,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5811.650287] get_txpwr_max:txpwr_max:18 
+
+[ 5814.673638] get_txpwr_max:txpwr_max:18 
+
+[ 5815.744667] servicemanager: Caller(pid=23803,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5815.921361] servicemanager: Caller(pid=23803,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5815.941458] servicemanager: Caller(pid=23803,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5815.960734] servicemanager: Caller(pid=23803,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5817.694157] get_txpwr_max:txpwr_max:18 
+
+[ 5820.717271] get_txpwr_max:txpwr_max:18 
+
+[ 5823.749550] get_txpwr_max:txpwr_max:18 
+
+[ 5824.963953] servicemanager: Caller(pid=23840,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5825.096819] servicemanager: Caller(pid=23840,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5825.116471] servicemanager: Caller(pid=23840,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5825.134942] servicemanager: Caller(pid=23840,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5826.781371] get_txpwr_max:txpwr_max:18 
+
+[ 5829.017125] servicemanager: Caller(pid=23861,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5829.156340] servicemanager: Caller(pid=23861,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5829.177583] servicemanager: Caller(pid=23861,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5829.198022] servicemanager: Caller(pid=23861,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5829.801325] get_txpwr_max:txpwr_max:18 
+
+[ 5832.825392] get_txpwr_max:txpwr_max:18 
+
+[ 5834.507732] servicemanager: Caller(pid=23883,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5834.659950] servicemanager: Caller(pid=23883,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5834.689443] servicemanager: Caller(pid=23883,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5834.708689] servicemanager: Caller(pid=23883,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5835.862729] get_txpwr_max:txpwr_max:18 
+
+[ 5838.658583] servicemanager: Caller(pid=23904,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5838.804086] servicemanager: Caller(pid=23904,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5838.824829] servicemanager: Caller(pid=23904,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5838.844011] servicemanager: Caller(pid=23904,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5838.897336] get_txpwr_max:txpwr_max:18 
+
+[ 5841.921188] get_txpwr_max:txpwr_max:18 
+
+[ 5843.920531] servicemanager: Caller(pid=23943,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5844.052099] servicemanager: Caller(pid=23943,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5844.071314] servicemanager: Caller(pid=23943,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5844.089708] servicemanager: Caller(pid=23943,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5844.945380] get_txpwr_max:txpwr_max:18 
+
+[ 5847.969235] get_txpwr_max:txpwr_max:18 
+
+[ 5850.989484] get_txpwr_max:txpwr_max:18 
+
+[ 5851.078766] servicemanager: Caller(pid=24033,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5851.207410] servicemanager: Caller(pid=24033,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5851.226336] servicemanager: Caller(pid=24033,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5851.244201] servicemanager: Caller(pid=24033,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5854.010221] get_txpwr_max:txpwr_max:18 
+
+[ 5856.544194] audit: audit_lost=1937 audit_rate_limit=5 audit_backlog_limit=64
+[ 5856.544342] type=1400 audit(1796658147.864:4060): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5856.546422] audit: rate limit exceeded
+[ 5856.588195] type=1400 audit(1796658147.864:4061): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5856.615425] type=1400 audit(1796658147.864:4062): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5856.642366] type=1400 audit(1796658147.864:4063): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5856.670285] type=1400 audit(1796658147.864:4064): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5857.031901] get_txpwr_max:txpwr_max:18 
+
+[ 5859.289774] servicemanager: Caller(pid=24066,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5859.448194] servicemanager: Caller(pid=24066,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5859.473709] servicemanager: Caller(pid=24066,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5859.497205] servicemanager: Caller(pid=24066,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5860.053205] get_txpwr_max:txpwr_max:18 
+
+[ 5863.078565] get_txpwr_max:txpwr_max:18 
+
+[ 5866.097251] get_txpwr_max:txpwr_max:18 
+
+[ 5866.303181] servicemanager: Caller(pid=24087,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5866.457131] servicemanager: Caller(pid=24087,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5866.476473] servicemanager: Caller(pid=24087,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5866.495627] servicemanager: Caller(pid=24087,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5869.116240] get_txpwr_max:txpwr_max:18 
+
+[ 5872.137951] get_txpwr_max:txpwr_max:18 
+
+[ 5874.868918] servicemanager: Caller(pid=24128,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5874.949345] type=1400 audit(1796658166.268:4072): avc:  denied  { search } for  comm="eg.hevc.decoder" name="loop6" dev="sysfs" ino=10383 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=dir permissive=1
+[ 5874.958286] audit: audit_lost=1944 audit_rate_limit=5 audit_backlog_limit=64
+[ 5874.972885] type=1400 audit(1796658166.268:4073): avc:  denied  { search } for  comm="eg.hevc.decoder" name="loop6" dev="sysfs" ino=10383 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=dir permissive=1
+[ 5874.975737] audit: rate limit exceeded
+[ 5874.977934] type=1400 audit(1796658166.268:4074): avc:  denied  { search } for  comm="eg.hevc.decoder" name="loop6" dev="sysfs" ino=10383 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=dir permissive=1
+[ 5875.027726] servicemanager: Caller(pid=24128,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5875.035936] type=1400 audit(1796658166.276:4075): avc:  denied  { search } for  comm="eg.hevc.decoder" name="zram0" dev="sysfs" ino=11476 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_zram:s0 tclass=dir permissive=1
+[ 5875.040278] servicemanager: Caller(pid=24128,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5875.041053] type=1400 audit(1796658166.276:4076): avc:  denied  { read } for  comm="eg.hevc.decoder" name="uevent" dev="sysfs" ino=11477 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_zram_uevent:s0 tclass=file permissive=1
+[ 5875.044142] servicemanager: Caller(pid=24128,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5875.162195] get_txpwr_max:txpwr_max:18 
+
+[ 5878.189924] get_txpwr_max:txpwr_max:18 
+
+[ 5881.208403] get_txpwr_max:txpwr_max:18 
+
+[ 5884.225283] get_txpwr_max:txpwr_max:18 
+
+[ 5887.256006] get_txpwr_max:txpwr_max:18 
+
+[ 5888.700374] type=1400 audit(1796658180.020:4087): avc:  denied  { write } for  comm="android.hardwar" name="scaling_min_freq" dev="sysfs" ino=23909 scontext=u:r:hal_power_default:s0 tcontext=u:object_r:sysfs_devices_system_cpu:s0 tclass=file permissive=1
+[ 5890.276128] get_txpwr_max:txpwr_max:18 
+
+[ 5893.297105] get_txpwr_max:txpwr_max:18 
+
+[ 5896.316977] get_txpwr_max:txpwr_max:18 
+
+[ 5897.779264] init: Untracked process (pid: 24181 name: (crash_dump64) ppid: 1 pgrp: 24181 state: Z) exited with status 0
+[ 5897.794214] init: Untracked process (pid: 24181 name: (crash_dump64) ppid: 1 pgrp: 24181 state: Z) did not have an associated service entry and will not be reaped
+[ 5897.815932] init: Untracked process (pid: 24182 name: (crash_dump64) ppid: 1 pgrp: 24181 state: Z) exited with status 1
+[ 5897.831154] init: Untracked process (pid: 24182 name: (crash_dump64) ppid: 1 pgrp: 24181 state: Z) did not have an associated service entry and will not be reaped
+[ 5898.370230] servicemanager: Caller(pid=24183,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5898.427632] type=1400 audit(1796658189.744:4088): avc:  denied  { read write } for  comm=4E444B204D65646961436F6465635F path=2F6D656D66643A4D6573736167655175657565202864656C6574656429 dev="tmpfs" ino=996 scontext=u:r:mediacodec:s0 tcontext=u:object_r:appdomain_tmpfs:s0 tclass=file permissive=1
+[ 5898.461570] Decoded path for audit(1796658189.744:4088): /memfd:MessageQueue (deleted)
+[ 5898.473383] type=1400 audit(1796658189.748:4089): avc:  denied  { map } for  comm="android.hardwar" path=2F6D656D66643A4D6573736167655175657565202864656C6574656429 dev="tmpfs" ino=996 scontext=u:r:mediacodec:s0 tcontext=u:object_r:appdomain_tmpfs:s0 tclass=file permissive=1
+[ 5898.504320] Decoded path for audit(1796658189.748:4089): /memfd:MessageQueue (deleted)
+[ 5898.510984] servicemanager: Caller(pid=24183,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5898.535825] servicemanager: Caller(pid=24183,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5898.554372] servicemanager: Caller(pid=24183,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5899.349631] get_txpwr_max:txpwr_max:18 
+
+[ 5902.369292] get_txpwr_max:txpwr_max:18 
+
+[ 5905.388319] get_txpwr_max:txpwr_max:18 
+
+[ 5908.416118] get_txpwr_max:txpwr_max:18 
+
+[ 5911.437154] get_txpwr_max:txpwr_max:18 
+
+[ 5914.456602] get_txpwr_max:txpwr_max:18 
+
+[ 5916.946520] audit: audit_lost=1954 audit_rate_limit=5 audit_backlog_limit=64
+[ 5916.946579] type=1400 audit(1796658208.264:4090): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5916.949334] audit: rate limit exceeded
+[ 5916.993737] type=1400 audit(1796658208.264:4091): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5917.021953] type=1400 audit(1796658208.264:4092): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5917.049826] type=1400 audit(1796658208.264:4093): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5917.078309] type=1400 audit(1796658208.264:4094): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5917.106273] type=1400 audit(1796658208.264:4095): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5917.138510] type=1400 audit(1796658208.264:4096): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5917.490925] get_txpwr_max:txpwr_max:18 
+
+[ 5920.521063] get_txpwr_max:txpwr_max:18 
+
+[ 5923.551988] get_txpwr_max:txpwr_max:18 
+
+[ 5926.373523] servicemanager: Caller(pid=24253,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5926.452882] type=1400 audit(1796658217.772:4102): avc:  denied  { read } for  comm="eg.hevc.decoder" name="block" dev="sysfs" ino=8 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=1
+[ 5926.476041] type=1400 audit(1796658217.772:4103): avc:  denied  { read open } for  comm="eg.hevc.decoder" path="/sys/dev/block" dev="sysfs" ino=8 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=1
+[ 5926.569302] get_txpwr_max:txpwr_max:18 
+
+[ 5926.596614] servicemanager: Caller(pid=24253,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5926.620604] servicemanager: Caller(pid=24253,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5926.641152] servicemanager: Caller(pid=24253,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5929.595865] get_txpwr_max:txpwr_max:18 
+
+[ 5932.625787] get_txpwr_max:txpwr_max:18 
+
+[ 5935.647303] get_txpwr_max:txpwr_max:18 
+
+[ 5938.674318] get_txpwr_max:txpwr_max:18 
+
+[ 5941.698119] get_txpwr_max:txpwr_max:18 
+
+[ 5944.729351] get_txpwr_max:txpwr_max:18 
+
+[ 5947.756965] get_txpwr_max:txpwr_max:18 
+
+[ 5950.172707] servicemanager: Caller(pid=24303,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5950.392331] servicemanager: Caller(pid=24303,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5950.414499] servicemanager: Caller(pid=24303,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5950.434944] servicemanager: Caller(pid=24303,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5950.790132] get_txpwr_max:txpwr_max:18 
+
+[ 5953.813745] get_txpwr_max:txpwr_max:18 
+
+[ 5956.837219] get_txpwr_max:txpwr_max:18 
+
+[ 5959.858222] get_txpwr_max:txpwr_max:18 
+
+[ 5962.884843] get_txpwr_max:txpwr_max:18 
+
+[ 5965.911346] get_txpwr_max:txpwr_max:18 
+
+[ 5968.936107] get_txpwr_max:txpwr_max:18 
+
+[ 5971.969492] get_txpwr_max:txpwr_max:18 
+
+[ 5975.000350] get_txpwr_max:txpwr_max:18 
+
+[ 5975.750722] type=1400 audit(1796658267.068:4104): avc:  denied  { read } for  comm="storaged" name="stat" dev="sysfs" ino=14105 scontext=u:r:storaged:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 5975.772913] type=1400 audit(1796658267.068:4105): avc:  denied  { open } for  comm="storaged" path="/sys/devices/platform/soc/4022000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/stat" dev="sysfs" ino=14105 scontext=u:r:storaged:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 5975.806920] type=1400 audit(1796658267.068:4106): avc:  denied  { getattr } for  comm="storaged" path="/sys/devices/platform/soc/4022000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/stat" dev="sysfs" ino=14105 scontext=u:r:storaged:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 5977.543723] audit: audit_lost=1959 audit_rate_limit=5 audit_backlog_limit=64
+[ 5977.543895] type=1400 audit(1796658268.860:4107): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5977.546347] audit: rate limit exceeded
+[ 5977.589147] type=1400 audit(1796658268.860:4108): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5977.617004] type=1400 audit(1796658268.860:4109): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5977.644526] type=1400 audit(1796658268.864:4110): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5977.672763] type=1400 audit(1796658268.864:4111): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 5978.018259] get_txpwr_max:txpwr_max:18 
+
+[ 5978.451374] servicemanager: Caller(pid=24375,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5978.620543] servicemanager: Caller(pid=24375,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5978.640643] servicemanager: Caller(pid=24375,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5978.659798] servicemanager: Caller(pid=24375,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5981.042270] get_txpwr_max:txpwr_max:18 
+
+[ 5984.067624] get_txpwr_max:txpwr_max:18 
+
+[ 5985.705718] servicemanager: Caller(pid=24405,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5985.833093] servicemanager: Caller(pid=24405,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5985.853235] servicemanager: Caller(pid=24405,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5985.872060] servicemanager: Caller(pid=24405,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5987.086432] get_txpwr_max:txpwr_max:18 
+
+[ 5990.107270] get_txpwr_max:txpwr_max:18 
+
+[ 5993.133711] get_txpwr_max:txpwr_max:18 
+
+[ 5994.263811] servicemanager: Caller(pid=24428,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 5994.483397] servicemanager: Caller(pid=24428,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5994.506041] servicemanager: Caller(pid=24428,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 5994.524458] servicemanager: Caller(pid=24428,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 5996.153384] get_txpwr_max:txpwr_max:18 
+
+[ 5999.173278] get_txpwr_max:txpwr_max:18 
+
+[ 6001.480769] servicemanager: Caller(pid=24457,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6001.700571] servicemanager: Caller(pid=24457,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6001.726464] servicemanager: Caller(pid=24457,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6001.746066] servicemanager: Caller(pid=24457,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6002.196390] get_txpwr_max:txpwr_max:18 
+
+[ 6005.217112] get_txpwr_max:txpwr_max:18 
+
+[ 6008.237278] get_txpwr_max:txpwr_max:18 
+
+[ 6010.247642] servicemanager: Caller(pid=24490,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6010.427488] servicemanager: Caller(pid=24490,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6010.449007] servicemanager: Caller(pid=24490,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6010.469412] servicemanager: Caller(pid=24490,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6011.257527] get_txpwr_max:txpwr_max:18 
+
+[ 6014.273193] get_txpwr_max:txpwr_max:18 
+
+[ 6017.293252] get_txpwr_max:txpwr_max:18 
+
+[ 6017.712125] servicemanager: Caller(pid=24525,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6017.841840] servicemanager: Caller(pid=24525,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6017.861316] servicemanager: Caller(pid=24525,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6017.879738] servicemanager: Caller(pid=24525,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6020.311048] get_txpwr_max:txpwr_max:18 
+
+[ 6023.330527] get_txpwr_max:txpwr_max:18 
+
+[ 6026.290467] servicemanager: Caller(pid=24547,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6026.350180] get_txpwr_max:txpwr_max:18 
+
+[ 6026.472933] servicemanager: Caller(pid=24547,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6026.493642] servicemanager: Caller(pid=24547,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6026.512391] servicemanager: Caller(pid=24547,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6029.370189] get_txpwr_max:txpwr_max:18 
+
+[ 6032.404409] get_txpwr_max:txpwr_max:18 
+
+[ 6033.733892] servicemanager: Caller(pid=24577,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6033.914535] servicemanager: Caller(pid=24577,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6033.933912] servicemanager: Caller(pid=24577,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6033.955394] servicemanager: Caller(pid=24577,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6035.461153] get_txpwr_max:txpwr_max:18 
+
+[ 6038.087903] audit: audit_lost=1966 audit_rate_limit=5 audit_backlog_limit=64
+[ 6038.088141] type=1400 audit(1796658329.408:4119): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6038.090394] audit: rate limit exceeded
+[ 6038.095765] type=1400 audit(1796658329.408:4120): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6038.159290] type=1400 audit(1796658329.408:4121): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6038.186439] type=1400 audit(1796658329.408:4122): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6038.214411] type=1400 audit(1796658329.408:4123): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6038.496660] get_txpwr_max:txpwr_max:18 
+
+[ 6041.517372] get_txpwr_max:txpwr_max:18 
+
+[ 6042.830138] servicemanager: Caller(pid=24611,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6042.975237] servicemanager: Caller(pid=24611,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6042.994098] servicemanager: Caller(pid=24611,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6043.011750] servicemanager: Caller(pid=24611,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6044.539626] get_txpwr_max:txpwr_max:18 
+
+[ 6046.793882] servicemanager: Caller(pid=24632,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6046.919165] servicemanager: Caller(pid=24632,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6046.938864] servicemanager: Caller(pid=24632,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6046.957075] servicemanager: Caller(pid=24632,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6047.565372] get_txpwr_max:txpwr_max:18 
+
+[ 6050.589595] get_txpwr_max:txpwr_max:18 
+
+[ 6051.553105] servicemanager: Caller(pid=24654,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6051.705864] servicemanager: Caller(pid=24654,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6051.726031] servicemanager: Caller(pid=24654,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6051.744696] servicemanager: Caller(pid=24654,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6053.613247] get_txpwr_max:txpwr_max:18 
+
+[ 6055.591246] servicemanager: Caller(pid=24675,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6055.743737] servicemanager: Caller(pid=24675,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6055.763612] servicemanager: Caller(pid=24675,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6055.781867] servicemanager: Caller(pid=24675,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6056.638194] get_txpwr_max:txpwr_max:18 
+
+[ 6059.659230] get_txpwr_max:txpwr_max:18 
+
+[ 6060.445512] servicemanager: Caller(pid=24705,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6060.649915] servicemanager: Caller(pid=24705,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6060.668669] servicemanager: Caller(pid=24705,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6060.686616] servicemanager: Caller(pid=24705,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6062.684012] get_txpwr_max:txpwr_max:18 
+
+[ 6065.714949] get_txpwr_max:txpwr_max:18 
+
+[ 6068.160847] servicemanager: Caller(pid=24735,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6068.239831] type=1400 audit(1796658359.556:4131): avc:  denied  { read } for  comm="peg.av1.decoder" name="uevent" dev="sysfs" ino=14338 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 6068.262906] type=1400 audit(1796658359.556:4132): avc:  denied  { open } for  comm="peg.av1.decoder" path="/sys/devices/platform/soc/4022000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0p7/uevent" dev="sysfs" ino=14338 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 6068.295663] type=1400 audit(1796658359.556:4133): avc:  denied  { getattr } for  comm="peg.av1.decoder" path="/sys/devices/platform/soc/4022000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0p7/uevent" dev="sysfs" ino=14338 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 6068.296659] audit: audit_lost=1973 audit_rate_limit=5 audit_backlog_limit=64
+[ 6068.301042] type=1400 audit(1796658359.616:4134): avc:  denied  { read write } for  comm="peg.av1.decoder" name="media0" dev="tmpfs" ino=1091 scontext=u:r:mediacodec:s0 tcontext=u:object_r:device:s0 tclass=chr_file permissive=1
+[ 6068.303406] audit: rate limit exceeded
+[ 6068.306128] type=1400 audit(1796658359.616:4135): avc:  denied  { open } for  comm="peg.av1.decoder" path="/dev/media0" dev="tmpfs" ino=1091 scontext=u:r:mediacodec:s0 tcontext=u:object_r:device:s0 tclass=chr_file permissive=1
+[ 6068.311851] servicemanager: Caller(pid=24735,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6068.411736] servicemanager: Caller(pid=24735,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6068.429868] servicemanager: Caller(pid=24735,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6068.737621] get_txpwr_max:txpwr_max:18 
+
+[ 6071.764564] get_txpwr_max:txpwr_max:18 
+
+[ 6074.798323] get_txpwr_max:txpwr_max:18 
+
+[ 6077.826811] get_txpwr_max:txpwr_max:18 
+
+[ 6079.175103] servicemanager: Caller(pid=24775,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6079.264032] type=1400 audit(1796658370.580:4140): avc:  denied  { read } for  comm="eg.h264.decoder" name="uevent" dev="sysfs" ino=10384 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+[ 6079.287979] type=1400 audit(1796658370.580:4141): avc:  denied  { open } for  comm="eg.h264.decoder" path="/sys/devices/virtual/block/loop6/uevent" dev="sysfs" ino=10384 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+[ 6079.316130] servicemanager: Caller(pid=24775,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6079.317629] type=1400 audit(1796658370.580:4142): avc:  denied  { getattr } for  comm="eg.h264.decoder" path="/sys/devices/virtual/block/loop6/uevent" dev="sysfs" ino=10384 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+[ 6079.321824] servicemanager: Caller(pid=24775,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6079.381270] servicemanager: Caller(pid=24775,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6079.421892] type=1400 audit(1796658370.740:4143): avc:  denied  { read write } for  comm="binder:24775_2" path=2F6D656D66643A6772616C6C6F635F7368617265645F6D656D6F7279202864656C6574656429 dev="tmpfs" ino=7209 scontext=u:r:mediacodec:s0 tcontext=u:object_r:hal_graphics_allocator_default_tmpfs:s0 tclass=file permissive=1
+[ 6079.458256] Decoded path for audit(1796658370.740:4143): /memfd:gralloc_shared_memory (deleted)
+[ 6079.471494] type=1400 audit(1796658370.740:4144): avc:  denied  { map } for  comm="eg.h264.decoder" path=2F6D656D66643A6772616C6C6F635F7368617265645F6D656D6F7279202864656C6574656429 dev="tmpfs" ino=7209 scontext=u:r:mediacodec:s0 tcontext=u:object_r:hal_graphics_allocator_default_tmpfs:s0 tclass=file permissive=1
+[ 6079.506086] Decoded path for audit(1796658370.740:4144): /memfd:gralloc_shared_memory (deleted)
+[ 6080.850795] get_txpwr_max:txpwr_max:18 
+
+[ 6082.556869] servicemanager: Caller(pid=24811,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6082.696723] servicemanager: Caller(pid=24811,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6082.716413] servicemanager: Caller(pid=24811,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6082.735582] servicemanager: Caller(pid=24811,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6083.876610] get_txpwr_max:txpwr_max:18 
+
+[ 6086.902499] get_txpwr_max:txpwr_max:18 
+
+[ 6089.930035] get_txpwr_max:txpwr_max:18 
+
+[ 6092.961757] get_txpwr_max:txpwr_max:18 
+
+[ 6093.540865] servicemanager: Caller(pid=24851,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6093.671314] servicemanager: Caller(pid=24851,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6093.690537] servicemanager: Caller(pid=24851,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6093.709279] servicemanager: Caller(pid=24851,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6095.981296] get_txpwr_max:txpwr_max:18 
+
+[ 6096.220526] servicemanager: Caller(pid=24873,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6096.356529] servicemanager: Caller(pid=24873,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6096.375578] servicemanager: Caller(pid=24873,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6096.393832] servicemanager: Caller(pid=24873,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6098.507391] type=1400 audit(1796658389.824:4145): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6098.507398] audit: audit_lost=1977 audit_rate_limit=5 audit_backlog_limit=64
+[ 6098.507784] type=1400 audit(1796658389.824:4146): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6098.514367] audit: rate limit exceeded
+[ 6098.583898] type=1400 audit(1796658389.824:4147): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6098.611944] type=1400 audit(1796658389.824:4148): avc:  denied  { getattr } for  comm="HwBinder:21439_" path="/data/vendor/mediadrm/IDM1013/L3/cert8P1VD2ax87qEt0BMRtF84Q==.bin" dev="sda5" ino=2446 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=file permissive=1
+[ 6098.645562] type=1400 audit(1796658389.824:4149): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6098.998657] get_txpwr_max:txpwr_max:18 
+
+[ 6102.029927] get_txpwr_max:txpwr_max:18 
+
+[ 6105.056361] get_txpwr_max:txpwr_max:18 
+
+[ 6107.221024] servicemanager: Caller(pid=24916,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6107.304919] type=1400 audit(1796658398.624:4160): avc:  denied  { search } for  comm="peg.vp8.decoder" name="zram0" dev="sysfs" ino=11476 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_zram:s0 tclass=dir permissive=1
+[ 6107.304950] audit: audit_lost=1987 audit_rate_limit=5 audit_backlog_limit=64
+[ 6107.309097] type=1400 audit(1796658398.624:4161): avc:  denied  { read } for  comm="peg.vp8.decoder" name="uevent" dev="sysfs" ino=11477 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_zram_uevent:s0 tclass=file permissive=1
+[ 6107.311048] audit: rate limit exceeded
+[ 6107.359820] servicemanager: Caller(pid=24916,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6107.366927] type=1400 audit(1796658398.624:4162): avc:  denied  { open } for  comm="peg.vp8.decoder" path="/sys/devices/virtual/block/zram0/uevent" dev="sysfs" ino=11477 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_zram_uevent:s0 tclass=file permissive=1
+[ 6107.372778] servicemanager: Caller(pid=24916,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6107.376107] type=1400 audit(1796658398.624:4163): avc:  denied  { getattr } for  comm="peg.vp8.decoder" path="/sys/devices/virtual/block/zram0/uevent" dev="sysfs" ino=11477 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_zram_uevent:s0 tclass=file permissive=1
+[ 6107.379791] servicemanager: Caller(pid=24916,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6107.385166] type=1400 audit(1796658398.624:4164): avc:  denied  { search } for  comm="peg.vp8.decoder" name="zram0" dev="sysfs" ino=11476 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_zram:s0 tclass=dir permissive=1
+[ 6108.083468] get_txpwr_max:txpwr_max:18 
+
+[ 6111.109633] get_txpwr_max:txpwr_max:18 
+
+[ 6111.725995] servicemanager: Caller(pid=24946,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6111.854789] type=1400 audit(1796658403.172:4169): avc:  denied  { read } for  comm="peg.vp8.decoder" name="uevent" dev="sysfs" ino=13732 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_uhid:s0 tclass=file permissive=1
+[ 6111.862919] servicemanager: Caller(pid=24946,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6111.878893] type=1400 audit(1796658403.172:4170): avc:  denied  { open } for  comm="peg.vp8.decoder" path="/sys/devices/virtual/misc/uhid/uevent" dev="sysfs" ino=13732 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_uhid:s0 tclass=file permissive=1
+[ 6111.884903] servicemanager: Caller(pid=24946,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6111.888990] type=1400 audit(1796658403.172:4171): avc:  denied  { getattr } for  comm="peg.vp8.decoder" path="/sys/devices/virtual/misc/uhid/uevent" dev="sysfs" ino=13732 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_uhid:s0 tclass=file permissive=1
+[ 6111.893045] servicemanager: Caller(pid=24946,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6114.131961] get_txpwr_max:txpwr_max:18 
+
+[ 6117.163742] get_txpwr_max:txpwr_max:18 
+
+[ 6120.194162] get_txpwr_max:txpwr_max:18 
+
+[ 6122.700337] servicemanager: Caller(pid=24986,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6122.848095] servicemanager: Caller(pid=24986,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6122.867982] servicemanager: Caller(pid=24986,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6122.886579] servicemanager: Caller(pid=24986,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6123.225736] get_txpwr_max:txpwr_max:18 
+
+[ 6126.253234] get_txpwr_max:txpwr_max:18 
+
+[ 6126.554532] servicemanager: Caller(pid=25016,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6126.687381] servicemanager: Caller(pid=25016,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6126.707106] servicemanager: Caller(pid=25016,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6126.726054] servicemanager: Caller(pid=25016,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6129.274008] get_txpwr_max:txpwr_max:18 
+
+[ 6132.299094] get_txpwr_max:txpwr_max:18 
+
+[ 6135.329580] get_txpwr_max:txpwr_max:18 
+
+[ 6137.495373] servicemanager: Caller(pid=25056,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6137.575779] type=1400 audit(1796658428.892:4172): avc:  denied  { search } for  comm="eg.hevc.decoder" name="loop6" dev="sysfs" ino=10383 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=dir permissive=1
+[ 6137.599871] type=1400 audit(1796658428.896:4173): avc:  denied  { search } for  comm="eg.hevc.decoder" name="loop6" dev="sysfs" ino=10383 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=dir permissive=1
+[ 6137.623867] type=1400 audit(1796658428.896:4174): avc:  denied  { search } for  comm="eg.hevc.decoder" name="loop6" dev="sysfs" ino=10383 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=dir permissive=1
+[ 6137.632162] servicemanager: Caller(pid=25056,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6137.667043] servicemanager: Caller(pid=25056,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6137.685631] servicemanager: Caller(pid=25056,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6138.364343] get_txpwr_max:txpwr_max:18 
+
+[ 6141.416762] get_txpwr_max:txpwr_max:18 
+
+[ 6144.466251] get_txpwr_max:txpwr_max:18 
+
+[ 6144.674483] servicemanager: Caller(pid=25091,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6144.810844] servicemanager: Caller(pid=25091,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6144.830822] servicemanager: Caller(pid=25091,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6144.849567] servicemanager: Caller(pid=25091,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6147.487007] get_txpwr_max:txpwr_max:18 
+
+[ 6150.525873] get_txpwr_max:txpwr_max:18 
+
+[ 6153.560420] get_txpwr_max:txpwr_max:18 
+
+[ 6155.712755] servicemanager: Caller(pid=25142,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6155.889843] servicemanager: Caller(pid=25142,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6155.910360] servicemanager: Caller(pid=25142,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6155.929242] servicemanager: Caller(pid=25142,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6156.585554] get_txpwr_max:txpwr_max:18 
+
+[ 6158.892634] type=1400 audit(1796658450.212:4175): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6158.899797] audit: audit_lost=1991 audit_rate_limit=5 audit_backlog_limit=64
+[ 6158.901607] type=1400 audit(1796658450.212:4176): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6158.903754] audit: rate limit exceeded
+[ 6158.909407] type=1400 audit(1796658450.212:4177): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6158.909534] type=1400 audit(1796658450.212:4178): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6158.909627] type=1400 audit(1796658450.212:4179): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6158.909776] type=1400 audit(1796658450.212:4180): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6159.079565] type=1400 audit(1796658450.212:4181): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6159.108221] type=1400 audit(1796658450.212:4182): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6159.138458] type=1400 audit(1796658450.212:4183): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6159.616331] get_txpwr_max:txpwr_max:18 
+
+[ 6162.641706] get_txpwr_max:txpwr_max:18 
+
+[ 6163.356766] servicemanager: Caller(pid=25175,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6163.539719] servicemanager: Caller(pid=25175,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6163.560261] servicemanager: Caller(pid=25175,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6163.581271] servicemanager: Caller(pid=25175,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6165.668190] get_txpwr_max:txpwr_max:18 
+
+[ 6168.693900] get_txpwr_max:txpwr_max:18 
+
+[ 6171.729292] get_txpwr_max:txpwr_max:18 
+
+[ 6174.347761] servicemanager: Caller(pid=25216,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6174.405393] type=1400 audit(1796658465.724:4187): avc:  denied  { read write } for  comm=4E444B204D65646961436F6465635F path=2F6D656D66643A4D6573736167655175657565202864656C6574656429 dev="tmpfs" ino=6305 scontext=u:r:mediacodec:s0 tcontext=u:object_r:appdomain_tmpfs:s0 tclass=file permissive=1
+[ 6174.439301] Decoded path for audit(1796658465.724:4187): /memfd:MessageQueue (deleted)
+[ 6174.453798] audit: audit_lost=1994 audit_rate_limit=5 audit_backlog_limit=64
+[ 6174.455186] type=1400 audit(1796658465.724:4188): avc:  denied  { map } for  comm="binder:23514_6" path=2F6D656D66643A4D6573736167655175657565202864656C6574656429 dev="tmpfs" ino=6305 scontext=u:r:mediacodec:s0 tcontext=u:object_r:appdomain_tmpfs:s0 tclass=file permissive=1
+[ 6174.456616] audit: rate limit exceeded
+[ 6174.502778] Decoded path for audit(1796658465.724:4188): /memfd:MessageQueue (deleted)
+[ 6174.514660] type=1400 audit(1796658465.772:4189): avc:  denied  { read open } for  comm="eg.h264.decoder" path="/sys/dev/block" dev="sysfs" ino=8 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=1
+[ 6174.538987] type=1400 audit(1796658465.772:4190): avc:  denied  { read } for  comm="eg.h264.decoder" name="uevent" dev="sysfs" ino=14338 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 6174.547778] servicemanager: Caller(pid=25216,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6174.562381] type=1400 audit(1796658465.772:4191): avc:  denied  { open } for  comm="eg.h264.decoder" path="/sys/devices/platform/soc/4022000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0p7/uevent" dev="sysfs" ino=14338 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 6174.567782] servicemanager: Caller(pid=25216,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6174.630983] servicemanager: Caller(pid=25216,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6174.757608] get_txpwr_max:txpwr_max:18 
+
+[ 6177.781262] get_txpwr_max:txpwr_max:18 
+
+[ 6178.659380] servicemanager: Caller(pid=25249,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6178.837862] servicemanager: Caller(pid=25249,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6178.857337] servicemanager: Caller(pid=25249,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6178.875953] servicemanager: Caller(pid=25249,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6180.806798] get_txpwr_max:txpwr_max:18 
+
+[ 6183.834143] get_txpwr_max:txpwr_max:18 
+
+[ 6186.865352] get_txpwr_max:txpwr_max:18 
+
+[ 6188.699388] type=1400 audit(1796658480.016:4196): avc:  denied  { write } for  comm="android.hardwar" name="scaling_min_freq" dev="sysfs" ino=23909 scontext=u:r:hal_power_default:s0 tcontext=u:object_r:sysfs_devices_system_cpu:s0 tclass=file permissive=1
+[ 6188.734485] type=1400 audit(1796658480.016:4197): avc:  denied  { ioctl } for  comm="RenderThread" path="/dev/mali0" dev="tmpfs" ino=1094 ioctlcmd=0x8019 scontext=u:r:priv_app_36:s0:c512,c768 tcontext=u:object_r:device:s0 tclass=chr_file permissive=1 app=com.google.android.tvlauncher
+[ 6188.767440] type=1400 audit(1796658480.028:4198): avc:  denied  { map } for  comm="RenderThread" path="/dev/mali0" dev="tmpfs" ino=1094 scontext=u:r:priv_app_36:s0:c512,c768 tcontext=u:object_r:device:s0 tclass=chr_file permissive=1 app=com.google.android.tvlauncher
+[ 6188.798552] type=1400 audit(1796658480.028:4199): avc:  denied  { read write } for  comm="RenderThread" path="/dev/mali0" dev="tmpfs" ino=1094 scontext=u:r:priv_app_36:s0:c512,c768 tcontext=u:object_r:device:s0 tclass=chr_file permissive=1 app=com.google.android.tvlauncher
+[ 6189.608007] servicemanager: Caller(pid=25290,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6189.681501] audit: audit_lost=1998 audit_rate_limit=5 audit_backlog_limit=64
+[ 6189.681694] type=1400 audit(1796658481.000:4200): avc:  denied  { read } for  comm="eg.hevc.decoder" name="uevent" dev="sysfs" ino=10384 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+[ 6189.685005] audit: rate limit exceeded
+[ 6189.725323] type=1400 audit(1796658481.044:4202): avc:  denied  { getattr } for  comm="eg.hevc.decoder" path="/sys/devices/virtual/block/loop6/uevent" dev="sysfs" ino=10384 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=file permissive=1
+[ 6189.806298] servicemanager: Caller(pid=25290,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6189.828169] servicemanager: Caller(pid=25290,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6189.847568] servicemanager: Caller(pid=25290,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6189.885613] get_txpwr_max:txpwr_max:18 
+
+[ 6189.892408] type=1400 audit(1796658481.212:4203): avc:  denied  { read write } for  comm="binder:25290_2" path=2F6D656D66643A6772616C6C6F635F7368617265645F6D656D6F7279202864656C6574656429 dev="tmpfs" ino=5362 scontext=u:r:mediacodec:s0 tcontext=u:object_r:hal_graphics_allocator_default_tmpfs:s0 tclass=file permissive=1
+[ 6189.933775] Decoded path for audit(1796658481.212:4203): /memfd:gralloc_shared_memory (deleted)
+[ 6189.947286] type=1400 audit(1796658481.212:4204): avc:  denied  { map } for  comm="eg.hevc.decoder" path=2F6D656D66643A6772616C6C6F635F7368617265645F6D656D6F7279202864656C6574656429 dev="tmpfs" ino=5362 scontext=u:r:mediacodec:s0 tcontext=u:object_r:hal_graphics_allocator_default_tmpfs:s0 tclass=file permissive=1
+[ 6189.984469] Decoded path for audit(1796658481.212:4204): /memfd:gralloc_shared_memory (deleted)
+[ 6192.918157] get_txpwr_max:txpwr_max:18 
+
+[ 6194.245128] servicemanager: Caller(pid=25320,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6194.397582] servicemanager: Caller(pid=25320,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6194.418282] servicemanager: Caller(pid=25320,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6194.437708] servicemanager: Caller(pid=25320,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6195.942440] get_txpwr_max:txpwr_max:18 
+
+[ 6198.970322] get_txpwr_max:txpwr_max:18 
+
+[ 6201.999730] get_txpwr_max:txpwr_max:18 
+
+[ 6205.030882] get_txpwr_max:txpwr_max:18 
+
+[ 6205.216844] servicemanager: Caller(pid=25360,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6205.446690] servicemanager: Caller(pid=25360,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6205.467962] servicemanager: Caller(pid=25360,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6205.489004] servicemanager: Caller(pid=25360,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6208.050232] get_txpwr_max:txpwr_max:18 
+
+[ 6211.079066] get_txpwr_max:txpwr_max:18 
+
+[ 6212.412849] servicemanager: Caller(pid=25396,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6212.534528] type=1400 audit(1796658503.852:4205): avc:  denied  { search } for  comm="peg.vp8.decoder" name="uhid" dev="sysfs" ino=13731 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_uhid:s0 tclass=dir permissive=1
+[ 6212.558637] type=1400 audit(1796658503.852:4206): avc:  denied  { search } for  comm="peg.vp8.decoder" name="uhid" dev="sysfs" ino=13731 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_uhid:s0 tclass=dir permissive=1
+[ 6212.582503] type=1400 audit(1796658503.852:4207): avc:  denied  { search } for  comm="peg.vp8.decoder" name="uhid" dev="sysfs" ino=13731 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_uhid:s0 tclass=dir permissive=1
+[ 6212.634511] servicemanager: Caller(pid=25396,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6212.659097] servicemanager: Caller(pid=25396,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6212.679836] servicemanager: Caller(pid=25396,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6214.108518] get_txpwr_max:txpwr_max:18 
+
+[ 6215.753568] type=1400 audit(1796658507.072:4208): avc:  denied  { read } for  comm="storaged" name="stat" dev="sysfs" ino=14105 scontext=u:r:storaged:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 6215.780617] type=1400 audit(1796658507.072:4209): avc:  denied  { open } for  comm="storaged" path="/sys/devices/platform/soc/4022000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/stat" dev="sysfs" ino=14105 scontext=u:r:storaged:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 6215.813574] type=1400 audit(1796658507.072:4210): avc:  denied  { getattr } for  comm="storaged" path="/sys/devices/platform/soc/4022000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/stat" dev="sysfs" ino=14105 scontext=u:r:storaged:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+[ 6217.129119] get_txpwr_max:txpwr_max:18 
+
+[ 6219.318905] audit: audit_lost=1999 audit_rate_limit=5 audit_backlog_limit=64
+[ 6219.319088] type=1400 audit(1796658510.636:4211): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6219.322920] audit: rate limit exceeded
+[ 6219.331676] type=1400 audit(1796658510.636:4212): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6219.397856] type=1400 audit(1796658510.636:4213): avc:  denied  { search } for  comm="HwBinder:21439_" name="L3" dev="sda5" ino=2277 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6219.426967] type=1400 audit(1796658510.636:4214): avc:  denied  { getattr } for  comm="HwBinder:21439_" path="/data/vendor/mediadrm/IDM1013/L3/cert8P1VD2ax87qEt0BMRtF84Q==.bin" dev="sda5" ino=2446 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=file permissive=1
+[ 6219.461083] type=1400 audit(1796658510.636:4215): avc:  denied  { search } for  comm="HwBinder:21439_" name="mediadrm" dev="sda5" ino=317 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6219.489980] type=1400 audit(1796658510.636:4216): avc:  denied  { search } for  comm="HwBinder:21439_" name="IDM1013" dev="sda5" ino=2276 scontext=u:r:hy450_widevine:s0 tcontext=u:object_r:mediadrm_vendor_data_file:s0 tclass=dir permissive=1
+[ 6220.154986] get_txpwr_max:txpwr_max:18 
+
+[ 6223.182303] get_txpwr_max:txpwr_max:18 
+
+[ 6223.387192] servicemanager: Caller(pid=25451,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6223.460622] type=1400 audit(1796658514.780:4226): avc:  denied  { search } for  comm="peg.vp9.decoder" name="loop6" dev="sysfs" ino=10383 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=dir permissive=1
+[ 6223.470611] audit: audit_lost=2008 audit_rate_limit=5 audit_backlog_limit=64
+[ 6223.485113] type=1400 audit(1796658514.780:4227): avc:  denied  { search } for  comm="peg.vp9.decoder" name="loop6" dev="sysfs" ino=10383 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=dir permissive=1
+[ 6223.487828] audit: rate limit exceeded
+[ 6223.491217] type=1400 audit(1796658514.780:4228): avc:  denied  { search } for  comm="peg.vp9.decoder" name="loop6" dev="sysfs" ino=10383 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_loop:s0 tclass=dir permissive=1
+[ 6223.550750] type=1400 audit(1796658514.784:4229): avc:  denied  { search } for  comm="peg.vp9.decoder" name="zram0" dev="sysfs" ino=11476 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_zram:s0 tclass=dir permissive=1
+[ 6223.575026] type=1400 audit(1796658514.784:4230): avc:  denied  { read } for  comm="peg.vp9.decoder" name="uevent" dev="sysfs" ino=11477 scontext=u:r:mediacodec:s0 tcontext=u:object_r:sysfs_zram_uevent:s0 tclass=file permissive=1
+[ 6223.592758] servicemanager: Caller(pid=25451,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6223.620697] servicemanager: Caller(pid=25451,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6223.639359] servicemanager: Caller(pid=25451,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6226.201963] get_txpwr_max:txpwr_max:18 
+
+[ 6229.182385] servicemanager: Caller(pid=25482,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6229.225440] get_txpwr_max:txpwr_max:18 
+
+[ 6229.367960] servicemanager: Caller(pid=25482,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6229.389505] servicemanager: Caller(pid=25482,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6229.410197] servicemanager: Caller(pid=25482,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6232.246724] get_txpwr_max:txpwr_max:18 
+
+[ 6235.273521] get_txpwr_max:txpwr_max:18 
+
+[ 6238.297745] get_txpwr_max:txpwr_max:18 
+
+[ 6240.139623] servicemanager: Caller(pid=25525,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6240.376545] servicemanager: Caller(pid=25525,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6240.401150] servicemanager: Caller(pid=25525,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6240.420687] servicemanager: Caller(pid=25525,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6241.326209] get_txpwr_max:txpwr_max:18 
+
+[ 6244.359302] get_txpwr_max:txpwr_max:18 
+
+[ 6247.382311] get_txpwr_max:txpwr_max:18 
+
+[ 6248.700875] type=1400 audit(1796658540.020:4238): avc:  denied  { write } for  comm="android.hardwar" name="scaling_min_freq" dev="sysfs" ino=23909 scontext=u:r:hal_power_default:s0 tcontext=u:object_r:sysfs_devices_system_cpu:s0 tclass=file permissive=1
+[ 6250.412757] get_txpwr_max:txpwr_max:18 
+
+[ 6253.436424] get_txpwr_max:txpwr_max:18 
+
+[ 6253.461420] servicemanager: Caller(pid=25572,uid=0,sid=u:r:su:s0) Found android.hardware.media.c2.IComponentStore/ffmpeg in device VINTF manifest.
+[ 6253.682081] servicemanager: Caller(pid=25572,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6253.707432] servicemanager: Caller(pid=25572,uid=0,sid=u:r:su:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+[ 6253.729522] servicemanager: Caller(pid=25572,uid=0,sid=u:r:su:s0) Found mapper/arm in device VINTF manifest.
+[ 6256.454499] get_txpwr_max:txpwr_max:18 
+
+[ 6259.490207] get_txpwr_max:txpwr_max:18 
+
+[ 6262.517354] get_txpwr_max:txpwr_max:18 
+
+[ 6265.542485] get_txpwr_max:txpwr_max:18 
+
+[ 6266.427572] logd: logdr: UID=0 GID=0 PID=25613 n tail=0 logMask=bf pid=0 start=0ns deadline=0ns
