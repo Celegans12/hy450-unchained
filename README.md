@@ -23,7 +23,7 @@ Ours now boots its own bootloader, Linux 6.18 and Android TV 17 from its own fla
 > These projectors die of brown burn spots in the picture: the polariser film in front of the LCD slowly cooks
 > from heat *and* light. The menu's brightness setting **does not lower the LED current** (we measured: it drives a
 > backlight control that isn't wired to the LED). The fix is a small hole in the bottom of the case and the trimmer
-> on the LED driver board, about 20 turns down. Where and how, with links to photos of the exact spot:
+> on the LED driver board, about 20 turns down. Where and how, with photos of the exact spot:
 > **[guide/brightness-and-screen-burn.md](guide/brightness-and-screen-burn.md)**.
 
 ---

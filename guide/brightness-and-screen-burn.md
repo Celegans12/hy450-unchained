@@ -96,11 +96,24 @@ The trick comes from 4PDA post #18 in the HY450 thread (13 Feb 2025). The author
 4. Measure **39 mm from the far long edge** (the edge away from you).
 5. That point is near one of the rubber feet. Mark it.
 
-**Photos of the exact spot, with the measurements:** [4PDA, HY450 thread, post #18 by Axxa (18.02.2025)](https://4pda.to/forum/index.php?showtopic=1102310&view=findpost&p=135353105). Six photos, attached to the post (open the spoiler "Прикрепленные изображения" there, or directly):
-[1](https://4pda.to/forum/dl/post/32575426/fb0607ca-a92c-4c3f-a4fe-785c8e31b1d3.jpg) · [2](https://4pda.to/forum/dl/post/32575427/fd63901e-7831-41f7-868d-2025639ba5eb.jpg) · [3](https://4pda.to/forum/dl/post/32575428/b2e8fdaf-da45-4f3e-80f7-b8c3f5636329.jpg) · [4](https://4pda.to/forum/dl/post/32575429/d1c11f66-e08d-40a2-848c-ce15cca8516d.jpg) · [5](https://4pda.to/forum/dl/post/32575431/48c4c00b-b4cd-4565-bd26-3404ee53eb7c.jpg) · [6](https://4pda.to/forum/dl/post/32575432/af77d35a-1e13-4071-9b7a-9a05ed7ae4fa.jpg).
-They are the poster's photos (originally from a Telegram channel), so we link to them instead of copying them here. 4PDA may ask you to log in to open the full-size attachments.
+<p align="center">
+<img src="../assets/4pda18-2-measure-2.jpg" alt="Underside of an HY450, upside down, socket side toward the camera: a set square and a ruler mark the hole position about 80 mm from the left short edge and 39 mm from the far long edge" width="640">
+</p>
+<p align="center">
+<img src="../assets/4pda18-1-measure-1.jpg" alt="Close-up of the rulers on the underside at the marked hole position" height="320">
+<img src="../assets/4pda18-4-hole.jpg" alt="The finished hole in the bottom of the case" height="320">
+<img src="../assets/4pda18-5-through-hole-trimmer.jpg" alt="View through the hole: the blue multi-turn trimmer next to the LED+ marking on the driver board" height="320">
+</p>
+<p align="center">
+<img src="../assets/4pda18-3-underside.jpg" alt="Underside of the projector with the rubber feet and the power socket on the right" width="640">
+</p>
 
-The measurements are from the left short edge and the far long edge, as described in post #18. We do not know the exact foot layout on every batch. Measure twice. If your unit looks different (different label, different feet), stop and compare with the photos in the 4PDA post first.
+*Top: measuring the spot. Middle: the rulers close up, the finished hole, and the view through it onto the blue
+trimmer beside the "LED+" marking. Bottom: the underside, power socket on the right.*
+*Photos: **Axxa**, 4PDA HY450 thread, [post #18](https://4pda.to/forum/index.php?showtopic=1102310&view=findpost&p=135353105)
+(18.02.2025), used with permission.*
+
+The measurements are from the left short edge and the far long edge, as described in post #18. We do not know the exact foot layout on every batch. Measure twice. If your unit looks different (different label, different feet), stop and compare with the photos above first.
 
 ### What is under the hole
 
