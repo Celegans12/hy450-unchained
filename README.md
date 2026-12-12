@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/banner.jpg" alt="Illustration: a projector breaking free of its chains" width="100%">
+
 # HY450 Unchained
 
 **A cheap projector, a teardown of its firmware, and our own Android 17 running on it.**
