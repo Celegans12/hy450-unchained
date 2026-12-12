@@ -34,6 +34,8 @@ log_to() {
 	$B mknod /hy450/bootdev b $mj $mn && $B mkdir -p /hy450/mnt /hy450/mnt0
 	if $B mount -t ext4 /hy450/bootdev /hy450/mnt0 2>/tmp-mnt; then
 		$B mkdir -p /hy450/mnt0/hy450-log
+		# CRNG seed (2026-12-12): without it first-stage init spun ~0.7 s waiting for "crng init done"
+		/hy450/hy450seed /hy450/mnt0/hy450-log/crng-seed
 		$B dmesg > /hy450/mnt0/hy450-log/preinit-dmesg.txt
 		$B sync; $B umount /hy450/mnt0 && say "preinit snapshot written to hy450_boot:/hy450-log/"
 	else

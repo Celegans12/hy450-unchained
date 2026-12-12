@@ -27,4 +27,4 @@ $A pull /data/local/tmp/prof_trace.txt $O/ >/dev/null
 $A pull /data/local/tmp/prof_result.txt $O/ >/dev/null
 $A pull /data/local/tmp/prof_irqs.txt $O/ >/dev/null
 cat $O/prof_result.txt $O/prof_irqs.txt
-python3 <project>/re/newos/200_decode_profile.py $O/prof_trace.txt | tee $O/summary.txt
+python <project>/re/newos/200_decode_profile.py $O/prof_trace.txt | tee $O/summary.txt

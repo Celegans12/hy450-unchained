@@ -1,0 +1,377 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] drm/h713-afbd: AFBC frames of the video engine on the video plane
+
+video-0 now also takes DRM_FORMAT_YUV420_8BIT with the Arm AFBC
+16x16 | SPARSE | SPLIT modifier (format_mod_supported: that modifier only
+for that format, linear for NV12/NV16): the H713 video engine's own frames
+(cedrus V4L2_PIX_FMT_SUNXI_AFBC8), full screen, unscaled, with the source
+rectangle at y = 0 or y = afbc_crop_top (4, the engine's top crop).
+
+Programmed as the stock display driver does for a compressed frame (decd.ko
+dec_reg_video_channel_attr_config): VIDEO_CTRL 0x83000103 (bit 31
+compressed, format byte 1, bit 4 clear), SIZE_M1/BLOCK_M1 from the frame's
+rows (h + crop_top), strides and crops 0, Y = the frame base, C = 0. The
+VideoInfo record says compress = 1 (word 23) and color_format = 2 (word
+16), as the stock HWC's setCompressEnable/setPictureInfo; how it describes
+the 4 top rows is a knob (afbc_rec 0..2, default 0 = window top 4). A switch
+between linear and AFBC while the plane is up goes through a full disable
+and enable. For a new AFBC record the driver waits for the firmware's
+compressed bit in VIDEO_CTRL instead of the chroma-stride marker (the
+firmware programs no strides for a compressed record).
+---
+--- a/drivers/gpu/drm/tiny/sun50i-h713-afbd.c
++++ b/drivers/gpu/drm/tiny/sun50i-h713-afbd.c
+@@ -176,6 +176,17 @@
+ 
+ #define H713_VIDEO_CTRL_ACTIVE	0x03000013
+ /*
++ * Source 0 reading an Arm AFBC frame of the video engine (stock decd.ko
++ * dec_reg_video_channel_attr_config, compressed case): bit 31 = compressed,
++ * format byte 1, bit 4 (linear) clear; no strides, no crops. The display
++ * firmware does the same from the VideoInfo record (compress word 23 = 1,
++ * color_format word 16 = 2; NRWinNode_AfbdConfigure).
++ */
++#define H713_VIDEO_CTRL_AFBC	0x83000103
++#define H713_AFBC_MODIFIER	DRM_FORMAT_MOD_ARM_AFBC(AFBC_FORMAT_MOD_BLOCK_SIZE_16x16 | \
++						AFBC_FORMAT_MOD_SPARSE | \
++						AFBC_FORMAT_MOD_SPLIT)
++/*
+  * Format selector, written by the firmware's NRWinNode_AfbdConfigure() from
+  * the VideoInfo record's color_format word. Stock runs code 0 -- the NV12
+  * reader -- and so does this driver for both of its formats; see the NV16
+@@ -408,6 +419,7 @@
+ 	u32 video_c_stride_idle;
+ 	u32 selector_rgb;
+ 	bool video_active;
++	bool video_afbc;	/* source 0 reads an AFBC frame (H713_VIDEO_CTRL_AFBC) */
+ 	/*
+ 	 * The plane block of the RGB channel, for its byte order. Optional: a
+ 	 * device tree without the "osd" window still probes, and an ARGB
+@@ -528,14 +540,46 @@
+  * and the capture node from it (ConvertFrameInfo2SignalInfo), so anything the
+  * firmware was not measured against is left at zero.
+  */
++/*
++ * AFBC frames of the video engine carry the picture HY450 afbc_crop_top rows
++ * down (the engine's header top_crop is 4); what the record says about that
++ * is the open question of this plane, so it is a knob:
++ *   afbc_rec = 0: picture size in the record, window (0, crop_top, w, h)
++ *   afbc_rec = 1: frame size (h + crop_top) in the record, window the frame
++ *   afbc_rec = 2: frame size in the record, window (0, crop_top, w, h)
++ * Read at every enable of an AFBC frame.
++ */
++static unsigned int afbc_crop_top = 4;
++module_param(afbc_crop_top, uint, 0644);
++MODULE_PARM_DESC(afbc_crop_top, "Rows above the picture in an AFBC video frame (video engine: 4)");
++static unsigned int afbc_rec;
++module_param(afbc_rec, uint, 0644);
++MODULE_PARM_DESC(afbc_rec, "TEST: how the VideoInfo record describes an AFBC frame's top rows (0..2, see source)");
++
++static const u64 h713_afbd_video_modifiers[] = {
++	DRM_FORMAT_MOD_LINEAR,
++	H713_AFBC_MODIFIER,
++	DRM_FORMAT_MOD_INVALID,
++};
++
++static bool h713_afbd_video_format_mod_supported(struct drm_plane *plane,
++						 u32 format, u64 modifier)
++{
++	if (format == DRM_FORMAT_YUV420_8BIT)
++		return modifier == H713_AFBC_MODIFIER;
++	return modifier == DRM_FORMAT_MOD_LINEAR;
++}
++
+ static void h713_afbd_build_video_info(u32 *rec, unsigned int w,
+ 				       unsigned int h, unsigned int stride,
+ 				       unsigned int win_w, unsigned int win_h,
+ 				       unsigned int panel_w, unsigned int panel_h,
+ 				       const struct h713_window *src_win,
+ 				       const struct h713_window *dst_win,
+-				       enum h713_aspect aspect)
++				       enum h713_aspect aspect, bool afbc)
+ {
++	unsigned int top = afbc ? afbc_crop_top : 0;
++
+ 	memset(rec, 0, H713_VIDEO_INFO_WORDS * sizeof(*rec));
+ 
+ 	rec[0] = H713_VIDEO_INFO_MAGIC;
+@@ -554,6 +598,23 @@
+ 	rec[16] = 0;			/* color_format: keep 0, see 11.3 */
+ 	rec[17] = 1;			/* BT.709 */
+ 	rec[22] = stride;
++	if (afbc) {
++		/* stock HWC: setCompressEnable(1), setPictureInfo(.., compressed) */
++		rec[16] = 2;
++		rec[23] = 1;
++		switch (afbc_rec) {
++		case 1:
++			rec[3] = rec[5] = rec[7] = h + top;
++			break;
++		case 2:
++			rec[3] = rec[5] = h + top;
++			rec[6] = top;
++			break;
++		default:
++			rec[6] = top;
++			break;
++		}
++	}
+ 	rec[24] = 0;			/* SDR */
+ 	rec[25] = 0;			/* no HDR metadata buffers */
+ 	rec[26] = 0;
+@@ -738,7 +799,7 @@
+ 					 bool ring,
+ 					 const struct h713_window *src_win,
+ 					 const struct h713_window *dst_win,
+-					 enum h713_aspect aspect)
++					 enum h713_aspect aspect, bool afbc)
+ {
+ 	u32 rec[H713_VIDEO_INFO_WORDS];
+ 	u32 ptr = lower_32_bits(h->video_info_dma);
+@@ -751,7 +812,7 @@
+ 				   ring ? h->mode.vdisplay : hgt,
+ 				   h->mode.hdisplay, h->mode.vdisplay,
+ 				   ring ? src_win : NULL, ring ? dst_win : NULL,
+-				   aspect);
++				   aspect, afbc);
+ 	differs = memcmp(h->video_info, rec, sizeof(rec)) != 0;
+ 	write_record = differs;
+ 	if (differs && h->video_info_published)
+@@ -1461,6 +1522,7 @@
+ 	h713_afbd_osd_swizzle(h, h->osd_swizzle_idle);
+ 	h->osd_on = false;
+ 	h->video_active = false;
++	h->video_afbc = false;
+ }
+ 
+ /*
+@@ -1551,6 +1613,31 @@
+ 
+ 	mode = &crtc_state->mode;
+ 	fb = new_state->fb;
++
++	/*
++	 * HY450: an AFBC frame of the video engine (YUV420 8-bit, 16x16,
++	 * sparse, split), full screen and unscaled. The frame holds
++	 * afbc_crop_top rows above the picture: the source rectangle is the
++	 * picture, at y = 0 or at y = afbc_crop_top (an Android crop).
++	 */
++	if (new_state->visible && fb->modifier == H713_AFBC_MODIFIER) {
++		if (ring || fb->format->format != DRM_FORMAT_YUV420_8BIT ||
++		    fb->width != mode->hdisplay ||
++		    fb->height < mode->vdisplay + afbc_crop_top ||
++		    new_state->src_x || new_state->src_w != fb->width << 16 ||
++		    new_state->src_h != mode->vdisplay << 16 ||
++		    (new_state->src_y && new_state->src_y != afbc_crop_top << 16) ||
++		    new_state->crtc_x || new_state->crtc_y ||
++		    new_state->crtc_w != mode->hdisplay ||
++		    new_state->crtc_h != mode->vdisplay ||
++		    s->src_window || s->dst_window)
++			return -EINVAL;
++		y = drm_fb_dma_get_gem_addr(fb, new_state, 0);
++		if (!y || upper_32_bits(y))
++			return -ERANGE;
++		return 0;
++	}
++
+ 	if (!new_state->visible ||
+ 	    (fb->format->format != DRM_FORMAT_NV12 &&
+ 	     fb->format->format != DRM_FORMAT_NV16) ||
+@@ -1632,6 +1719,14 @@
+ 	return 0;
+ }
+ 
++/* The frame's base: AFBC headers carry the body offsets, nothing is offset by the source rectangle. */
++static u32 h713_afbd_afbc_base(struct drm_framebuffer *fb)
++{
++	struct drm_gem_dma_object *obj = drm_fb_dma_get_gem_obj(fb, 0);
++
++	return lower_32_bits(obj->dma_addr + fb->offsets[0]);
++}
++
+ static void h713_afbd_video_atomic_update(struct drm_plane *plane,
+ 					  struct drm_atomic_state *state)
+ {
+@@ -1641,7 +1736,7 @@
+ 	struct drm_framebuffer *fb;
+ 	unsigned int w, hgt, c_stride;
+ 	unsigned long flags;
+-	bool ring, nv16;
++	bool ring, nv16, afbc;
+ 	bool published = false;
+ 	u32 y, c;
+ 
+@@ -1663,6 +1758,7 @@
+ 	hgt = drm_rect_height(&new_state->src) >> 16;
+ 	nv16 = fb->format->format == DRM_FORMAT_NV16;
+ 	ring = s->hdmi_ring;
++	afbc = fb->modifier == H713_AFBC_MODIFIER;
+ 
+ 	/*
+ 	 * A page flip on a plane that is already up without the ring (the
+@@ -1682,12 +1778,18 @@
+ 			drm_atomic_get_old_plane_state(state, plane);
+ 
+ 		if (old_state && old_state->fb &&
++		    old_state->fb->modifier == fb->modifier &&
+ 		    old_state->fb->format->format == fb->format->format &&
+ 		    old_state->fb->width == fb->width &&
+ 		    old_state->fb->height == fb->height &&
+ 		    old_state->fb->pitches[0] == fb->pitches[0]) {
+-			y = lower_32_bits(drm_fb_dma_get_gem_addr(fb, new_state, 0));
+-			c = lower_32_bits(drm_fb_dma_get_gem_addr(fb, new_state, 1));
++			if (afbc) {
++				y = h713_afbd_afbc_base(fb);
++				c = 0;
++			} else {
++				y = lower_32_bits(drm_fb_dma_get_gem_addr(fb, new_state, 0));
++				c = lower_32_bits(drm_fb_dma_get_gem_addr(fb, new_state, 1));
++			}
+ 			spin_lock_irqsave(&h->ring_lock, flags);
+ 			h713_afbd_queue_pair(h, y, c);
+ 			spin_unlock_irqrestore(&h->ring_lock, flags);
+@@ -1695,6 +1797,14 @@
+ 		}
+ 	}
+ 
++	/*
++	 * Linear <-> AFBC while the plane is up: the record changes (a signal
++	 * event for the firmware), so go through a full disable and enable.
++	 * Streams switch at most once per stream start.
++	 */
++	if (h->video_active && !ring && afbc != h->video_afbc)
++		h713_afbd_video_stop(h);
++
+ 	/* The hardware mux is exclusive: quiesce RGB before source 0. */
+ 	if (!h->video_active) {
+ 		writel((h->rgb_ctrl_active | BIT(31)) & ~BIT(0),
+@@ -1716,6 +1826,8 @@
+ 		 * lines below in every case, so it never reaches the panel.
+ 		 */
+ 		writel(0, h->regs + AFBD_VIDEO_C_STRIDE);
++		if (afbc)
++			writel(h->video_ctrl_idle & ~BIT(31), h->regs + AFBD_VIDEO_CTRL);
+ 		/*
+ 		 * The record keeps the RING's geometry, not the crop: the
+ 		 * firmware rebuilds its capture chain from it
+@@ -1726,11 +1838,22 @@
+ 		 */
+ 		published = h713_afbd_publish_video_info(h, fb->width,
+ 							 ring ? fb->height : hgt,
+-							 fb->pitches[0], ring,
++							 afbc ? fb->width : fb->pitches[0],
++							 ring,
+ 							 h713_afbd_window(s->src_window),
+ 							 h713_afbd_window(s->dst_window),
+-							 s->aspect);
+-		if (published && h713_afbd_wait_wce(h))
++							 s->aspect, afbc);
++		if (published && afbc) {
++			u32 ctrl;
++
++			if (readl_poll_timeout(h->regs + AFBD_VIDEO_CTRL, ctrl,
++					       ctrl & BIT(31), 100,
++					       H713_WCE_TIMEOUT_US))
++				drm_warn(&h->drm, "AFBC: firmware did not switch source 0 to compressed within %u ms (CTRL %08x)\n",
++					 H713_WCE_TIMEOUT_US / 1000, ctrl);
++			else
++				drm_info(&h->drm, "AFBC: firmware switched source 0 to compressed (CTRL %08x)\n", ctrl);
++		} else if (published && h713_afbd_wait_wce(h))
+ 			drm_err(&h->drm,
+ 				"firmware did not reprogram the chroma stride within %u ms of the descriptor; source 0 is programmed anyway, so this enable may come up with %s\n",
+ 				H713_WCE_TIMEOUT_US / 1000,
+@@ -1738,6 +1861,20 @@
+ 				       "the window chain still laid out for the previous record");
+ 	}
+ 
++	if (afbc) {
++		/* decd: SIZE_M1 = (h - 1, w - 1), BLOCK_M1 = ((h - 1) >> 4, (w - 1) >> 4), the frame's rows */
++		unsigned int fh = hgt + afbc_crop_top;
++
++		writel(((fh - 1) << 16) | (w - 1), h->regs + AFBD_VIDEO_SIZE_M1);
++		writel((((fh - 1) >> 4) << 16) | ((w - 1) >> 4),
++		       h->regs + AFBD_VIDEO_BLOCK_M1);
++		writel(0, h->regs + AFBD_VIDEO_Y_STRIDE);
++		writel(0, h->regs + AFBD_VIDEO_C_STRIDE);
++		writel(0, h->regs + AFBD_VIDEO_CROP_Y);
++		writel(0, h->regs + AFBD_VIDEO_CROP_C);
++		goto programmed;
++	}
++
+ 	writel(h713_video_size_m1(w, hgt), h->regs + AFBD_VIDEO_SIZE_M1);
+ 	writel(h713_video_block_m1(w, hgt), h->regs + AFBD_VIDEO_BLOCK_M1);
+ 	writel(fb->pitches[0], h->regs + AFBD_VIDEO_Y_STRIDE);
+@@ -1761,6 +1898,7 @@
+ 	writel((hgt << 16) | w, h->regs + AFBD_VIDEO_CROP_Y);
+ 	writel(((hgt / 2) << 16) | w, h->regs + AFBD_VIDEO_CROP_C);
+ 
++programmed:
+ 	writel(1, h->regs + AFBD_VIDEO_GATE);
+ 	writel(0, h->regs + AFBD_VIDEO_FIELD);
+ 	writel(0x00000122, h->regs + AFBD_VIDEO_RING_MUX);
+@@ -1771,7 +1909,11 @@
+ 
+ 	spin_lock_irqsave(&h->ring_lock, flags);
+ 	h->ring_follow = false;
+-	if (!ring || !h713_afbd_read_ring(h, &y, &c)) {
++	if (afbc) {
++		y = h713_afbd_afbc_base(fb);
++		c = 0;
++		h->ring_y = 0;
++	} else if (!ring || !h713_afbd_read_ring(h, &y, &c)) {
+ 		/*
+ 		 * The live display service consumes a complete four-entry
+ 		 * queue. A repeated frame is the proven static representation
+@@ -1813,7 +1955,11 @@
+ 
+ 		writel(v | (H713_VIDEO_GAIN_STOCK << 16), h->route_regs + 0x508);
+ 	}
+-	if (!ring)
++	if (!ring && afbc)
++		drm_info(&h->drm, "V8: video plane AFBC fb %ux%u src y %u h %u base %08x crop_top %u rec %u published %d\n",
++			 fb->width, fb->height, new_state->src_y >> 16, hgt, y,
++			 afbc_crop_top, afbc_rec, published);
++	else if (!ring)
+ 		drm_info(&h->drm,
+ 			 "V8: video plane %p4cc fb %ux%u src %ux%u pitch %u/%u offs %u/%u y %08x c %08x (c-y %u) gain %08x published %d\n",
+ 			 &fb->format->format, fb->width, fb->height, w, hgt,
+@@ -1821,10 +1967,12 @@
+ 			 fb->offsets[1], y, c, c - y,
+ 			 readl(h->route_regs + 0x508), published);
+ 
+-	writel(H713_VIDEO_CTRL_ACTIVE & ~H713_VIDEO_CTRL_FORMAT,
++	writel(afbc ? H713_VIDEO_CTRL_AFBC :
++		      H713_VIDEO_CTRL_ACTIVE & ~H713_VIDEO_CTRL_FORMAT,
+ 	       h->regs + AFBD_VIDEO_CTRL);
+ 	writel(1, h->regs + AFBD_VIDEO_READY);
+ 	h713_afbd_wait_ready(h, AFBD_VIDEO_READY, "video enable");
++	h->video_afbc = afbc;
+ 	h713_afbd_mix_video(h, true);
+ 	writel(H713_VIDEO_SELECTOR, h->lvds_regs + 0x06c);
+ 
+@@ -1983,6 +2131,7 @@
+ 	.atomic_destroy_state = h713_afbd_video_destroy_state,
+ 	.atomic_set_property = h713_afbd_video_set_property,
+ 	.atomic_get_property = h713_afbd_video_get_property,
++	.format_mod_supported = h713_afbd_video_format_mod_supported,
+ };
+ 
+ /*
+@@ -2481,6 +2630,7 @@
+ static const u32 h713_afbd_video_formats[] = {
+ 	DRM_FORMAT_NV12,
+ 	DRM_FORMAT_NV16,
++	DRM_FORMAT_YUV420_8BIT,	/* AFBC frames of the video engine only */
+ };
+ 
+ /*
+@@ -2879,7 +3029,8 @@
+ 				       &h713_afbd_video_funcs,
+ 				       h713_afbd_video_formats,
+ 				       ARRAY_SIZE(h713_afbd_video_formats),
+-				       NULL, DRM_PLANE_TYPE_OVERLAY,
++				       h713_afbd_video_modifiers,
++				       DRM_PLANE_TYPE_OVERLAY,
+ 				       "video-0");
+ 	if (ret)
+ 		return ret;

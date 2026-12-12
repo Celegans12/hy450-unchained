@@ -350,3 +350,7 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/bootlog/hy450-bootlog.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hy450-bootlog.rc \
     $(DEVICE_PATH)/bootlog/hy450_bootlog.sh:$(TARGET_COPY_OUT_VENDOR)/bin/hy450_bootlog.sh
 endif
+
+# Boot prefetch (2026-12-12, init.hy450.rc): record once, replay the boot's reads early on every later boot
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.prefetch_boot.enabled=true

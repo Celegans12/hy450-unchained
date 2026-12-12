@@ -8,6 +8,18 @@ Measured 2026-12-11 on stock (July 2025 firmware), HDMI from the PC. Labels: *[C
   first camera frame past the brightness midpoint minus the window update, 30 flashes per run.
 - The absolute number (~410 ms) includes the PC's output frame and the ZV-1's own webcam delay (large), so only
   differences between runs mean something. Run-to-run spread of the same setting: up to ~15 ms.
+- **To do (user, 2026-12-12): measure the camera chain itself and correct the published numbers.** The repo README
+  presents 276-281 ms (ours) / 408-423 ms (stock) as "HDMI input latency", but they include the ZV-1's USB-webcam
+  delay and the PC side. Calibration run: same script, flash window on the PC's own monitor (display 1, a fast
+  monitor), camera pointed at that monitor -> baseline B = PC output + monitor + camera chain. Projector HDMI latency
+  ~= measured - B (+ the monitor's own few ms). The ZV-1's settings are fixed (user 2026-12-12), so one
+  baseline series is enough. Then fix README/wiki tables (keep the stock vs
+  ours difference, which is valid as measured: ~130 ms).
+- **Camera baseline measured 2026-12-12 02:34 [C]** (device-audit/hdmi-latency-camera-baseline-monitor-20261212-
+  023430.txt): flash window on the PC monitor (single display), ZV-1 on the monitor: 30/30, camera 26.0 fps, **mean
+  262.9 ms**, median 256.9, stdev 23.2. Projector-only HDMI latency (measured mean minus baseline; the baseline still
+  contains the PC monitor's own few ms, so these are upper-bound-ish): **ours (direct path) ~13-18 ms (276.3/281.4
+  - 262.9), stock ~152-161 ms (415-423 - 262.9)**: ours ~1 frame at 60 Hz, stock ~9-10 frames.
 - Runners: `tools/hdmi_latency_series.ps1` (stock picture modes via tvserver's debug hook,
   `re/newos/stock_pqmode.sh`), `tools/hdmi_latency_lowlat.ps1` (firmware low-latency mode via `tools/lowlat`).
 - Raw results: device-audit/hdmi-latency-*.txt.

@@ -60,8 +60,8 @@ Ours now boots its own bootloader, Linux 6.18 and Android TV 17 from its own fla
 | Whole flash writable by any app | yes (`0666`) | no |
 | SELinux | permissive | still permissive (enforcing is next); debug build, root over adb for us |
 | GPU driver | Mali r20p0 (2019, known exploited bugs) | Mali g15p0 userspace + Arm kbase g29p1 on 6.18 (or Panfrost) |
-| Video decoding | Allwinner OMX, hardware | V4L2 request on the same hardware, zero-copy to the display, **AV1 faster than stock** |
-| HDMI input latency | 408-423 ms | **276-281 ms** |
+| Video decoding | Allwinner OMX, hardware | V4L2 request on the same hardware, zero-copy to the display (compressed AFBC frames for HEVC), **faster than stock on every codec** (next build, tested live) |
+| HDMI input latency (projector only) | ~150-160 ms | **~15-20 ms** (about one frame) |
 | Power key / remote | standby on mains-on, key or remote starts it | the same, in our own bootloader |
 | Idle CPU on the home screen | 12.7 % | **2.8 %** |
 | Boot to the home screen | **faster** (21.6 s) | 33.9 s (on the list) |
@@ -73,7 +73,7 @@ on 2026-12-11 installed on the eMMC. Raw numbers and method:
 [`docs/own-os-performance.md`](docs/own-os-performance.md).
 
 <p align="center">
-<img src="assets/bench-video-decode.svg" alt="Bar chart: hardware video decoding in frames per second, stock vs ours. H.264 1080p same clip 126 vs 119.5; H.264 1080p30 114.5 vs 113; H.264 1080p60 129.4 vs 129; VP9 1080p60 173.8 vs 185; HEVC 1080p30 256 vs 212.3; HEVC 4K 66.9 vs 49.1; AV1 1080p30 124.2 vs 220.3; VP8 111.1 vs 105.1; MPEG-4 112.6 vs 92.8." width="760">
+<img src="assets/bench-video-decode.svg" alt="Bar chart: hardware video decoding in frames per second, stock vs ours (next build, patches tested live). H.264 1080p same clip 126 vs 168.1; H.264 1080p30 114.5 vs 144.6; VP9 1080p60 173.8 vs 193; HEVC 1080p30 256 vs 272; HEVC 4K 66.9 vs 68.5; AV1 1080p30 124.2 vs 218.7; VP8 111.1 vs 143.9; MPEG-4 112.6 vs 150.9." width="760">
 </p>
 
 <p align="center">
@@ -89,11 +89,22 @@ on 2026-12-11 installed on the eMMC. Raw numbers and method:
 | Play Store cold / warm start | 1192 / 239 ms | 819-925 / 164-201 ms | ours |
 | Back to the home screen | - | 123-179 ms | |
 | YouTube 1080p: decoder CPU | 12 % of a core | 9.3 % | ours |
-| HDMI input to picture | 408-423 ms | 276-281 ms | ours |
+| HDMI input to picture (projector only, camera delay subtracted) | ~150-160 ms | ~15-20 ms | ours |
 | eMMC read | ~146 MB/s | 135-138 MB/s | about equal |
 | Boot (screen enabled) | 21.6 s | 33.9 s | stock |
 | Free memory after boot | 1357 MB | 981 MB | stock (we reserve 256 MB for the display, and run Google services) |
-| Decoding HEVC / HEVC 4K / VP8 / MPEG-4 | 256 / 66.9 / 111 / 113 fps | 212 / 49 / 105 / 93 fps | stock, all still far above real time |
+| Decoding H.264 / HEVC / HEVC 4K / VP8 / VP9 / AV1 / MPEG-4 | 126 / 256 / 66.9 / 111 / 174 / 124 / 113 fps | 168 / 272 / 68.5 / 144 / 193 / 219 / 151 fps | ours (next build, patches tested live) |
+
+**HDMI latency, how it is measured:** a PC flashes a window black/white on the projector's HDMI input and a camera
+watches the wall. The camera and the PC add their own delay, so we measured that chain alone too (same camera, same
+settings, filming the PC monitor: 263 ms) and subtracted it: stock 415-423 ms measured -> ~150-160 ms, ours 276-281 ms
+-> ~15-20 ms. The baseline still contains the PC monitor's own few milliseconds, so ours may be a little higher.
+
+**Video decoding:** the "ours" numbers come from kernel and codec patches measured live on the installed system
+(clock 600 MHz instead of 432 except while AV1 plays, tiled/AFBC reference frames, hardware MPEG-4 Part 2/H.263, AFBC
+frames straight to the display for HEVC); they go into the next build. HEVC 1080p is the median of the AFBC runs
+(261-280 fps), checked bit-exact and on the panel. MPEG-4 differs from the software decoder only by IDCT rounding
+(61-72 dB, as the MPEG-4 Part 2 standard allows).
 
 Where stock is still ahead, it's on our list. Where we're ahead, it's mostly 64-bit code, a modern kernel, and a lot
 less running in the background.

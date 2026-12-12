@@ -1,0 +1,90 @@
+HY450 (2026-12-12): MPEG-4 Part 2 and baseline H.263 on the H713 video engine in ffmpeg_codec2.
+
+ffmpeg_hwaccel_init() now also sets up the v4l2request device for AV_CODEC_ID_MPEG4 and AV_CODEC_ID_H263
+(c2.ffmpeg.mpeg4.decoder, c2.ffmpeg.h263.decoder) when:
+- persist.vendor.ffmpeg_codec2.v4l2.request=true (as for every cedrus codec) and
+  persist.vendor.ffmpeg_codec2.v4l2.mpeg4 (default true; false = software, read per decoder open, for hash
+  comparisons),
+- a V4L2 m2m device lists V4L2_PIX_FMT_HY450_MPEG4_VOP on its OUTPUT queue (probed once; an older cedrus
+  module keeps MPEG-4 in software with frame threads), and
+- for MPEG-4, av_v4l2request_mpeg4_probe() does not refuse the stream from its VOL (csd): a refused stream
+  keeps the decoder's frame threads instead of falling back to one thread inside the hwaccel.
+Features not yet verified bit-exact are opt-in, read per decoder open and passed in hwaccel_flags:
+persist.vendor.ffmpeg_codec2.v4l2.mpeg4.qpel / .gmc (default true, checked 2026-12-12: 65-68 dB vs software) / .interlaced (default false: chroma error).
+
+Needs ffmpeg 0055 and kernel 0924. Apply after 0049. Built in AOSP (libffmpeg_utils and the service,
+2026-12-12); not yet run on the device.
+diff --git a/ffmpeg_utils/ffmpeg_hwaccel.c b/ffmpeg_utils/ffmpeg_hwaccel.c
+--- a/ffmpeg_utils/ffmpeg_hwaccel.c
++++ b/ffmpeg_utils/ffmpeg_hwaccel.c
+@@ -12,7 +12,10 @@
+ #include <linux/videodev2.h>
+ 
+ #include "ffmpeg_hwaccel.h"
++#include "libavutil/hwcontext_v4l2request.h"
+ #include "libavutil/opt.h"
++#include "libavcodec/v4l2_request_mpeg4.h"
++#include "libavcodec/hy450-mpeg4-ctrls.h"
+ 
+ // HY450: does any V4L2 memory-to-memory device take this coded format on its OUTPUT queue? Used for AV1,
+ // which only the H713's AV1 core (hantro) decodes; cedrus answers no. Opens /dev/video0..63 directly (no
+@@ -55,6 +58,47 @@
+     ALOGI("V4L2 AV1 decoder %s", av1_hw_present ? "present" : "absent");
+ }
+ 
++// HY450: MPEG-4 Part 2 / H.263 on the video engine needs a cedrus with the HY450-private MPEG-4 format
++// (kernel patch 0924); an older module keeps these codecs in software with frame threads.
++static pthread_once_t mpeg4_hw_once = PTHREAD_ONCE_INIT;
++static int mpeg4_hw_present;
++
++static void mpeg4_hw_probe(void) {
++    mpeg4_hw_present = v4l2_m2m_has_output_format(V4L2_PIX_FMT_HY450_MPEG4_VOP);
++    ALOGI("V4L2 MPEG-4 Part 2 decoder (HY450 cedrus) %s", mpeg4_hw_present ? "present" : "absent");
++}
++
++// HY450: MPEG-4 Part 2 and baseline H.263 through the v4l2request hwaccel when
++// persist.vendor.ffmpeg_codec2.v4l2.mpeg4 (default true, read per decoder open; false = software, e.g. for
++// hash comparisons) and the engine is there. Features not yet verified bit-exact are opt-in:
++// persist.vendor.ffmpeg_codec2.v4l2.mpeg4.qpel / .gmc (default true) / .interlaced (default false), passed to the hwaccel
++// in hwaccel_flags. A stream the engine would refuse (judged from the VOL in the extradata) is left in
++// software here, so it keeps its frame threads; one whose VOL only comes in-band is refused by the
++// hwaccel at its first picture and decodes in software with one thread.
++static int mpeg4_use_hw(AVCodecContext *avctx) {
++    if (!property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.mpeg4", 1))
++        return 0;
++    pthread_once(&mpeg4_hw_once, mpeg4_hw_probe);
++    if (!mpeg4_hw_present)
++        return 0;
++
++    avctx->hwaccel_flags &= ~(AV_V4L2REQUEST_HWACCEL_FLAG_MPEG4_QPEL |
++                              AV_V4L2REQUEST_HWACCEL_FLAG_MPEG4_GMC |
++                              AV_V4L2REQUEST_HWACCEL_FLAG_MPEG4_INTERLACED);
++    if (property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.mpeg4.qpel", 1))
++        avctx->hwaccel_flags |= AV_V4L2REQUEST_HWACCEL_FLAG_MPEG4_QPEL;
++    if (property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.mpeg4.gmc", 1))
++        avctx->hwaccel_flags |= AV_V4L2REQUEST_HWACCEL_FLAG_MPEG4_GMC;
++    if (property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.mpeg4.interlaced", 0))
++        avctx->hwaccel_flags |= AV_V4L2REQUEST_HWACCEL_FLAG_MPEG4_INTERLACED;
++
++    if (avctx->codec_id == AV_CODEC_ID_MPEG4 && !av_v4l2request_mpeg4_probe(avctx)) {
++        ALOGI("MPEG-4 stream: software (the video engine does not take it)");
++        return 0;
++    }
++    return 1;
++}
++
+ const AVCodec *ffmpeg_hwaccel_find_decoder(AVCodecContext *avctx) {
+     if (avctx->codec_id == AV_CODEC_ID_AV1 &&
+         property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.request", 0) &&
+@@ -107,6 +151,11 @@
+         if (!request && !property_get_bool("persist.vendor.ffmpeg_codec2.v4l2.h265", 0))
+             return 0;
+         break;
++    case AV_CODEC_ID_MPEG4:
++    case AV_CODEC_ID_H263:
++        if (!request || !mpeg4_use_hw(avctx))
++            return 0;
++        break;
+     default:
+         return 0;
+     }

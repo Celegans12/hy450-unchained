@@ -62,7 +62,7 @@ Sources: the July factory image (DT decompiled with dtc), the July `vmlinux` wit
   - Also lost: fan-error/over-temp overlays and the `com.htc.manualfocus` dialog.
   - Fix in Guard: point power_package/class at a Guard activity.
 - **Screen-off screensaver [C, July framework, 2026-12-02]:** when a dream starts and `persist.screenoff.enable=1`, PowerManagerService calls `PrjScreen.set_led_power(3, 0)` = `fan2power=0` (lamp + fan off, `htc.screensave.running=1`). Any key: PhoneWindowManager wakes the dream and 800 ms later `set_led_power(3, 1)`. ShutdownThread also calls `set_led_power(3, 0)`. The fan driver pauses its tach watchdog while the line is off (flag data+500), so this is safe. `persist.dozing.enable=1` instead sets fan mode 4. Guard 2.0's power menu reuses this path ("Lamp off").
-- **/Reserve0/prj_mode** is written by `PrjScreen.set_brightness_level` (brightness/fan "device mode"), not projection orientation [C]. This conflicts with display/REPORT.md.
+- **/Reserve0/prj_mode** is written by `PrjScreen.set_brightness_level` (brightness/fan "device mode"), not projection orientation [C]. This conflicts with display/REPORT.md. Projection orientation is the firmware mirror word + UI CTRL bit, see [projection.md](projection.md).
 - **Factory keys [C]:** 300 = HYK_TEST menu; 299 = FACTORY_RESET when that menu is on top. Developer mode = About → Device model ×5.
 - **HDMI [C]:** no auto-switch exists. Hotplug = `android.intent.action.TIF_HOTPLUG_CHANGE` (device_id, state). Boot source = `persist.sys.default_source`.
 

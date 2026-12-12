@@ -144,3 +144,13 @@
 - **Memory:** 2 GB, about 1.3 GB available right after boot.
 - **IoC check:** clean. Only Magisk, Guard and our WebView overlay are third-party (installer null). Three hosts not yet blocked (fixed in v1.3). `persist.appupdate.enable=1` is a leftover StoreOS flag (StoreOS is uninstalled); v1.3 now resets it.
 - **Screensaver thermal run (2026-12-02, device-audit/ss-monitor-20261202.txt):** screensaver (lamp + fan off) with the 672 MHz cap. CPU 66.5 → 73.0 °C and GPU zone 64.3 → 69.9 °C in 3 min; the rise slows (about +4 °C in the 2nd minute, +1 °C in the 3rd); CPU load 1.1 → 0.2, GPU suspended almost all the time. The cap held for the whole run (cur = max = 672 MHz). Heat now comes from the board itself (passive cooling only), not CPU work.
+- **Extra SoC cooler: free PWM pins and fan connections (research 2026-12-12, stock DT dt_h713may.dts + our DT) [C DT / I routing]:**
+  PWM-capable pins in stock's pin table: PH17 (pwm0), PH18 (pwm1), PB4 (pwm2), PB5 (pwm3), PA12 (pwm4); s_pwm on the
+  R-domain too. Used: **PB5** = lamp + main blower switch (panel_bl_en, fan-power); **PH17** = main blower tach (stock
+  pwm-fan names PWM0 but the 3-wire blower has no PWM input). **PB4** = panel_pwm_ch 2, 25 kHz backlight PWM that dims
+  nothing (lamp not dimmable) -> most likely routed to the LED/PSU connector and unused: the best candidate for a
+  cooler's PWM line. **PH18 and PA12** appear only in the pin table, no device uses them -> unknown whether routed at
+  all (maybe test pads). No second fan header: stock's fan1 node has no GPIOs (two-fan models); FAN = 12 V blower,
+  MOTO = focus motor (PH4-PH7, limiter PH14). Power for a 5 V cooler (e.g. Raspberry Pi 5 Active Cooler): the USB-A
+  port's 5 V (usb1-vbus, GPIO-switched regulator, software can turn it off). Finding where PB4/PH18/PA12 surface
+  needs a toggle test (drive the pin as a slow square wave from Linux, user probes connector pins/pads).

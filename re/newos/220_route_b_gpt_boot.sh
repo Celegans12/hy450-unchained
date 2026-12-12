@@ -72,6 +72,10 @@ for p in bootloader_b Reserve0_b; do mkdir -p $O/$p; mount -o ro,loop $R/backup-
 mkdir -p $O/mnt/mips; cp $O/bootloader_b/mips/* $O/mnt/mips/; cp $O/bootloader_b/bootlogo.bmp $O/bootloader_b/fastbootlogo.bmp $O/mnt/
 cp $O/Reserve0_b/panel_config.ini $O/Reserve0_b/pq_colortemp.ini $O/mnt/
 (cd $O/bootloader_b && sha256sum mips/* bootlogo.bmp fastbootlogo.bmp) > $O/vendor.sums
+# Boot logo (2026-12-11, user): the androidtv wordmark instead of Magcubic's, placed where the one-frame boot
+# animation (device/magcubic/hy450/bootanimation) draws it, so one logo stays from power-on to the home screen.
+LOGO=$R/mods/android-hy450/device/magcubic/hy450/bootanimation/bootlogo.bmp
+[ -f $LOGO ] && cp $LOGO $O/mnt/bootlogo.bmp && echo "bootlogo.bmp: androidtv ($(sha256sum < $LOGO | cut -c1-8))"
 (cd $O/Reserve0_b && sha256sum panel_config.ini pq_colortemp.ini) >> $O/vendor.sums
 umount $O/bootloader_b $O/Reserve0_b
 CMDLINE=$(sed 's/ loglevel=3 quiet drm_client_lib.active=$//' $CW/cmdline-emmc)

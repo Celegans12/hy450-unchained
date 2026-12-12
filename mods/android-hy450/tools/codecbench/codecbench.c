@@ -2,6 +2,7 @@
 // AImageReader surface = the gralloc path of real playback, without the display) and report the decoder used,
 // frames, fps, and in paced mode how many frames came out later than their presentation time.
 //   codecbench FILE [fast|paced] [seconds]      (2026-12-07, HY450 format survey)
+//   CODECBENCH_PRIVATE=1 (env, fast/paced): PRIVATE-format GPU+composer consumer (no CPU usage), as on screen.
 //   CODECBENCH_DUMP=N:/path.yuv (env, any mode; 2026-12-08): write output frame N's visible picture as raw
 //     I420 (prints "DUMP WxH path") for a visual check, e.g. ffmpeg -f rawvideo -pix_fmt yuv420p -s WxH.
 //   codecbench FILE check [seconds] [seek]      (2026-12-07, V2 zero-copy): hash every output frame's visible
@@ -146,7 +147,13 @@ int main(int argc, char **argv) {
         AMediaFormat_setInt32(fmt, AMEDIAFORMAT_KEY_MAX_INPUT_SIZE, 4 * 1024 * 1024);
 
     AImageReader *reader;
-    if (AImageReader_newWithUsage(w, h, AIMAGE_FORMAT_YUV_420_888,
+    // CODECBENCH_PRIVATE=1 (2026-12-12, AFBC): a GPU consumer like SurfaceFlinger's (PRIVATE format, no CPU
+    // usage), so the decoder may hand out buffers the CPU cannot read (AFBC); not with check (hashes need CPU).
+    const char *priv = getenv("CODECBENCH_PRIVATE");
+    int private_mode = priv && atoi(priv) && !check_mode;
+    if (AImageReader_newWithUsage(w, h, private_mode ? AIMAGE_FORMAT_PRIVATE : AIMAGE_FORMAT_YUV_420_888,
+                                  private_mode ? (AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE |
+                                                  AHARDWAREBUFFER_USAGE_COMPOSER_OVERLAY) :
                                   check_mode ? AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN : AHARDWAREBUFFER_USAGE_CPU_READ_RARELY,
                                   6, &reader) != AMEDIA_OK) {
         fprintf(stderr, "image reader failed\n"); return 1;

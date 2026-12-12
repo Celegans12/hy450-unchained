@@ -47,9 +47,19 @@ endif
 PRODUCT_VENDOR_PROPERTIES += \
     bluetooth.device.class_of_device=34,4,36
 
-# Boot animation
+# Boot animation: one still frame, the androidtv wordmark (last frame of the ATV animation, user 2026-12-11),
+# drawn centred at 1 fps; U-Boot shows the same picture (bootanimation/bootlogo.bmp, installed by 220).
+# The ATV animation (360 PNG frames at 60 fps) cost bootanimation + SurfaceFlinger 11.5 s of CPU in
+# the first 34 s of boot (perfetto boot trace 2026-12-11, performance.md "Closing the gaps to stock").
 PRODUCT_COPY_FILES += \
-    device/google/atv/products/bootanimations/bootanimation.zip:$(TARGET_COPY_OUT_SYSTEM)/media/bootanimation.zip
+    device/magcubic/hy450/bootanimation/bootanimation.zip:$(TARGET_COPY_OUT_SYSTEM)/media/bootanimation.zip
+
+# Zygote preload list without telephony/SMS, phone numbers, instant-app hashing, RTP and CamcorderProfile (2026-12-12,
+# boot trace: GsmAlphabet alone 387 ms of the 2.5 s PreloadClasses; 1487 of 18807 classes dropped). Must win over
+# base_system.mk's copy of the same file (first PRODUCT_COPY_FILES entry wins): check with
+# get_build_var PRODUCT_COPY_FILES | tr ' ' '\n' | grep preloaded-classes
+PRODUCT_COPY_FILES += \
+    device/magcubic/hy450/preload/preloaded-classes:$(TARGET_COPY_OUT_SYSTEM)/etc/preloaded-classes
 
 # Keylayout (generic ATV layout; the IR remote arrives as a kernel rc keymap)
 PRODUCT_PACKAGES += \

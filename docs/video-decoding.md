@@ -51,7 +51,7 @@ Known limits / open items:
 | AV1 10-bit | HW | off | dav1d software (slow) | Low |
 | VP8 | HW | Cedrus HW | same | Low (old WebM, WebRTC) |
 | MPEG-2 | HW, 1080p | Cedrus HW (c2.ffmpeg.mpeg2) | same | Low-medium (DVD rips, DVB recordings, mostly interlaced) |
-| MPEG-4 ASP / Xvid / DivX / H.263 | HW, 1080p | software (c2.ffmpeg.mpeg4/h263) | same | Low (old AVI); software is fine up to 720p, 1080p probably OK on 4 cores |
+| MPEG-4 ASP / Xvid / DivX / H.263 | HW, 1080p | software (c2.ffmpeg.mpeg4/h263); **VE path built 2026-12-12, not yet run** (kernel 0924 + 0055/0056, see "MPEG-4 Part 2 in the VE") | same | Low (old AVI); software is fine up to 720p, 1080p probably OK on 4 cores |
 | VC-1 / WMV / MS-MPEG4 | HW | no Codec2 component (players like VLC/Kodi use their own software decoders) | same | Low |
 | AVS, RealVideo, VP6, FLV1, MJPEG | HW | none / software | same | Negligible |
 | Deinterlacing | OMX opens `/dev/deinterlace`, which this board's DT does not have ("open deinterlace failed, we not to use deinterlace"); `deint_clk` belongs to the TV display pipeline (HDMI-in) | none | none | Low: only MPEG-2/H.264 interlaced TV material; VLC/Kodi deinterlace in software |
@@ -215,5 +215,87 @@ Static side: stock vendor (libOmxVdec, libvdecoder, libawh264/h265, sunxi-ve.ko)
    by the reorder delay (+3-7 %).
 2. ~~Decode >1080p streams straight to 1080p~~ done (0048/0049, above): correct, but ~5 % slower in the engine,
    not the source of stock's 4K speed.
-3. AFBC frames (large job, see above; needs the afbd driver too).
+3. AFBC frames (large job, see above; needs the afbd driver too). Research done 2026-12-12, see next section.
 4. FUNC_CTRL bit 10: A/B with the test module's `avc_ctrl_bit10`.
+
+### AFBC research (2026-12-12, offline; test module built, not run)
+Decompiles in `re/afbc/decomp/` (stock libVE/libawh265/libawh264/libfbm, decd.ko, hwcomposer.ares.so, MIPS
+display.bin).
+- **VE [C]:** libVE FUN_0001680c with the AFBC flag on IC 0x33110: `VE_MODE |= BIT(4)|BIT(12)|BIT(29)`,
+  clear bits 26/27 (bit 29 cleared when off). H.265 (flag on for >= 1920 wide or >= 1088 high): primary
+  format code 5 in VE+0xec, VE+0xc4/0xc8 = 0, frame-info luma slot = AFBC buffer base, chroma slot unused
+  (polyphase mode: one shared out_w*out_h/4 buffer). **8-bit unscaled H.265 has no secondary output: the AFBC
+  primary is also the reference, so AFBC cuts writes and MC reads.** AFBC primary + linear secondary is used
+  by stock for scaled/10-bit. H.264 AFBC goes through the scale/rotate output next to the normal
+  reconstruction [I]: display-only, not planned.
+- **Layout [C]:** Arm AFBC YUV420 8-bit, 16x16, split, sparse (= DRM_FORMAT_YUV420_8BIT +
+  AFBC 16x16|SPARSE|SPLIT); (h + 4) rows (top_crop 4); size = blocks x 400 + 0x420 (1080p 3,265,056 B).
+- **Display [C]:** the AFBD video source reads AFBC: VideoInfo word 23 = compress (stock HWC
+  setCompressEnable), word 16 = 2; the firmware's NRWinNode_AfbdConfigure then sets AFBD+0x010 bit 31 with
+  format 1 and no strides; decd.ko does the same (0x83 in the top byte, bit 4 clear, chroma address 0). Bit 31
+  of 0x010 is "compressed" (why 0x83000013 broke the linear HDMI path). Open: the 4-row offset.
+- **Estimate [I]:** stock at 432 MHz 256 vs ours 216 -> with t = c/f + m, AFBC cuts the memory part ~22 %;
+  ours with AFBC at 600 MHz ~280 fps (range ~255-285).
+- **Early test:** `re/afbc/make_afbc_test.sh` -> `~/build/h713/vefreq-test/cedrus-afbc` (0923 + `force_sd`,
+  `afbc_ref` switches; `afbc_ref=2` logs header bytes), copy `re/afbc/module/sunxi-cedrus-afbc.ko`
+  (sha256 e0136ace). AFBC reconstruction + linear secondary output; hashes must equal the 0923 references.
+  Steps after it: cedrus AFBC capture format, afbd format/modifier, gralloc capability + Mali AFBC-YUV read
+  check (gate), FFmpeg/Codec2 mapping, drm_hwcomposer modifiers.
+
+## MPEG-4 Part 2 / H.263 in the VE (2026-12-12, built, not yet run on the device)
+Goal: beat stock's 113 fps on mpeg4_1080p30 (ours: 94 fps in software, 5 frame threads ~35 % busy).
+- **Sources [C]:** Allwinner's own CedarX MPEG-4 decoder is open (github allwinner-zh/media-codec,
+  `sunxi-cedarx/SOURCE/plugin/vdecoder/mpeg4`, 2015, LGPL-2.1; clone `~/build/h713/mpeg4-ref/media-codec`) and
+  matches the H713 firmware's libawmpeg4normal.so register for register (Ghidra decompiles in
+  `~/build/h713/mpeg4-re/out/<lib>/decomp.c`: Mp4SetVopInfo, Mp4SetVbvInfo, Mp4SetPacketInfo,
+  Mp4MallocDecodeBuffer). No chip-specific branch applies to our VE (only 0x1619/0x1663 get fdc_qac_in_dram).
+  libvdpau-sunxi mpeg4.c and Florent Revest's 2016 RFC (lkml 1608.3/01039) are the same minimal subset (no
+  resync markers, no matrices). No upstream or mailing-list cedrus MPEG-4 work beyond that RFC.
+- **How the engine works [C source/decompile]:** MPEG engine (VE_MODE 0), VOP header at +0x104, FSIZE/PICSIZE,
+  side buffers MBH (+0x138, 2 KiB per MB row; B-VOPs read the co-located P vectors), DC/AC (+0x13c, 64 B per MB
+  column), not-coded flags (+0x144, 16 B per MB row, written by P-VOPs). It decodes **one video packet per
+  trigger** (start type 0xd, MB count in bits 8-22, bit 31 = packet boundary) and parses no packet/GOB headers:
+  the vendor parses each one on the CPU between interrupts. Data partitioning and RVLC: not in hardware (vendor
+  refuses them). GMC: affine warp registers +0x160..0x17c + GMC vectors in MV5/MV6, up to 3 points.
+  Quarter-sample chroma rounding has three 2-bit modes in VE_CTRL picked per encoder (Xvid vs DivX version).
+  The vendor writes the picture through the rotate path (CTRL bit 8, rotate addresses = reconstruction);
+  cedrus' MPEG-2 way (reconstruction + MC_NO_WRITEBACK) is used, `mpeg4_rot_out=1` switches for an A/B.
+- **Design:** HY450-private uAPI `hy450-mpeg4-ctrls.h` (identical copies in the kernel driver dir and
+  libavcodec): OUTPUT 'HM4V' = one VOP per request, picture control (u8 array), packets control (dynamic u32
+  array: bit offset, first MB, MB count, quant). FFmpeg finds resync markers / GOB start codes; cedrus chains the
+  packets from its interrupt handler (`irq_continue`), so a VOP is one job. Unverified features are opt-in:
+  `persist.vendor.ffmpeg_codec2.v4l2.mpeg4.qpel/.gmc/.interlaced` (default false);
+  `persist.vendor.ffmpeg_codec2.v4l2.mpeg4=false` = software (hash comparisons). A stream the VE refuses
+  (judged from the VOL in csd) keeps FFmpeg's frame threads.
+- **Artifacts:** kernel 0924 (series, after 0923; built module `~/build/h713/mpeg4-work/cedrus-mpeg4/`,
+  vermagic 6.18.38 = running tree ecfeb92b); Android 0055 (ffmpeg) + 0056 (ffmpeg_codec2), not yet in the 161
+  REPO map; built files + device scripts + test clips + procedure: `mods/android-hy450/mpeg4-hw/` (TEST.md).
+- **Not verified:** everything on hardware. Packed DivX (no sample clip), qpel/GMC/interlaced exactness.
+
+### AFBC direct display path (2026-12-12, live-tested) [C]
+Work dir `re/afbc/direct/` (edit scripts 02/04, build 03/05/11, device scripts swap.sh, afbd-swap.sh,
+afbc-live.sh, afbc-test.sh, vis.sh, onscreen.sh; GPU test `gputest/afbcgpu.c`; dump analyser).
+- **Kernel 0940 (cedrus):** CAPTURE format `V4L2_PIX_FMT_SUNXI_AFBC8` ('SXA8', `hy450-afbc.h`) for 8-bit HEVC with
+  no crop or scaling: the capture buffer is the engine's AFBC primary output and reference (luma slot = buffer,
+  chroma slot = shared aux buffer). Test switches: `afbc_check=1` (1:1 linear shadow + per-frame FNV hash in
+  dmesg), `afbc_dump=N` (+ sysfs `afbc_dump_afbc` / `afbc_dump_nv12`), `afbc_cap=0` hides the format.
+- **Kernel 0941 (afbd):** video-0 takes `YUV420_8BIT` + AFBC 16x16|SPARSE|SPLIT; CTRL 0x83000103, Y = base,
+  C = 0, strides/crops 0, record words 16 = 2 / 23 = 1, src y 0 or 4. The afbd module can be swapped live
+  (stop framework + composer, rmmod hdmirx/afbd, insmod, start; Wi-Fi drops ~1 min).
+- **Android 0058 (ffmpeg) / 0059 (ffmpeg_codec2):** `persist.vendor.ffmpeg_codec2.afbc=true` -> HEVC zero-copy
+  into gralloc **forced format 0x0409810c** (YUV420_8BIT_I + AFBC + SPLIT + SPARSE), blocks (ALIGN(h+4,16)+16)
+  rows, frames cropped at top 4. No gralloc, Mali or drm_hwcomposer change was needed.
+- **Layout facts:** body offsets start at 0x20000 (header array 0x1fe00 aligned up) with a fixed 384-byte stride
+  (sparse); the top 4 bits of header word 0 are not offset bits (vary per block). Picture = rows 4..1083.
+- **Gate passed:** the Mali-G31 (g15p0 blob) samples the AFBC frame through EGLImage with the same RGB as the
+  linear frame (max difference 0); one row-shift off gives 23 dB, so the 4-row crop is exact.
+- **Bit-exact:** kernel check hashes of every AFBC frame = linear path (hevc_1080p30 300/300, seek 382/382).
+- **Speed (codecbench fast, GPU consumer, 77-88 C, interleaved):** AFBC 261-280 fps (median ~272) vs linear
+  187-231 (median ~226); stock 256. Scaled 4K/1440p, 10-bit, H.264 unchanged (stay NV12).
+- **Paced:** codecbench paced: codec service 14.6 vs 15.6 % of a core, late 2 vs 2; on screen (AOSP `codec -T`,
+  video plane): codec 14-25 / 17-23 %, SurfaceFlinger 16-20 / 17-19 %, composer 6-7 % both (CPU-neutral; the gain
+  is engine time and memory traffic).
+- **On screen:** the video layer is DEVICE on video-0 as AFBC (src crop y = 4); SurfaceFlinger screenshot correct.
+  The firmware did not answer record republications in this session (1 s timeout for linear and AFBC alike).
+  **Panel check passed (user, 2026-12-12 02:29-02:31, vis.sh twice): AFBC and linear identical - colours, no artefacts, timestamp box at the same height (4-row crop right with afbc_rec=0).**
+

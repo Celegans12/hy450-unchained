@@ -1,0 +1,325 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] drm/h713-afbd: projection mode (horizontal mirror, vertical flip)
+
+Rear, ceiling and rear-ceiling mounting need the whole picture mirrored. The
+stock firmware does it in two places, both reproduced here:
+
+ - the display firmware's THal_Vp_Wce_SetMirrorMode(mode) RPC, one word, bit 0
+   horizontal, bit 1 vertical (display.bin WCE: H for (mode & ~2) == 1, V for
+   mode - 2 < 2); stock libtvpq PanelControl::doSetLvdsMirrorMode sends it with
+   the menu's 0,1,2,3 mapped to 0,1,3,2;
+ - the RGB channel's vertical flip in the AFBD reader: stock ge2d_dev.ko
+   tgd_put_plane_info sets bit 3 of CTRL 0x05600140 (bits 3:2 cleared first)
+   when g_vmirror_enable is set (ioctl 0x4640 from doSetLvdsOSDVMirror, true
+   for modes 2 and 3), without changing the buffer address.
+
+sysfs "projection" (front | rear | ceiling | ceiling-rear, or 0..3) sets both;
+the firmware call runs on a work item with retries while the firmware is not
+ready and again after a firmware restart (cpu_comm firmware notifier).
+"projection_osd_bits" is a test knob for CTRL bits 3:2 ("auto" = stock rule).
+The probe's handoff check ignores bits 3:2 so a module reload after a flip
+still probes. Nothing is kept by the driver: Android writes the mode at boot.
+---
+--- a/drivers/gpu/drm/tiny/Kconfig
++++ b/drivers/gpu/drm/tiny/Kconfig
+@@ -102,6 +102,7 @@
+ 	tristate "DRM support for the Allwinner H713 AFBD scanout engine"
+ 	depends on DRM && (ARCH_SUNXI || COMPILE_TEST)
+ 	depends on OF
++	depends on HY310_CPU_COMM || !HY310_CPU_COMM
+ 	select DRM_CLIENT_SELECTION
+ 	select DRM_GEM_DMA_HELPER
+ 	select DRM_KMS_HELPER
+--- a/drivers/gpu/drm/tiny/sun50i-h713-afbd.c
++++ b/drivers/gpu/drm/tiny/sun50i-h713-afbd.c
+@@ -69,6 +69,8 @@
+ #include <linux/suspend.h>
+ 
+ #include <linux/soc/sunxi/h713-afbd.h>
++#include <linux/soc/sunxi/h713-cpu-comm.h>
++#include <linux/workqueue.h>
+ 
+ #include <drm/clients/drm_client_setup.h>
+ #include <drm/drm_atomic.h>
+@@ -172,6 +174,30 @@
+ #define AFBD_SRC		0x178	/* source physical address */
+ 
+ #define AFBD_IRQ_VSYNC		BIT(0)
++
++/*
++ * Projection mode: mirror the whole picture for rear, ceiling and rear-ceiling
++ * mounting, as stock does it (wiki/projection.md, 2026-12-12). Two parts, both
++ * taken from the vendor's code:
++ *
++ *  - the display firmware's THal_Vp_Wce_SetMirrorMode(mode), one word, bit 0
++ *    horizontal, bit 1 vertical (display.bin: the WCE takes H for mode & ~2
++ *    == 1 and V for mode - 2 < 2). It mirrors the panel output horizontally
++ *    and reads the video bottom-up; stock libtvpq PanelControl::
++ *    doSetLvdsMirrorMode sends it with the user's mode mapped 0,1,2,3 ->
++ *    0,1,3,2 (front, rear, ceiling, ceiling-rear);
++ *  - for the RGB channel (Android's interface) the vertical flip is the AFBD
++ *    reader's own: stock ge2d_dev.ko tgd_put_plane_info clears CTRL bits 3:2
++ *    of 0x05600140 and sets bit 3 when g_vmirror_enable (ioctl 0x4640 on
++ *    /dev/ge2d from doSetLvdsOSDVMirror, true for modes 2 and 3). The base
++ *    address is not changed for it. Bit 2's meaning is not known; stock only
++ *    ever clears it.
++ */
++#define H713_CTRL_OSD_MIRROR	GENMASK(3, 2)
++#define H713_CTRL_OSD_VFLIP	BIT(3)
++#define H713_MIRROR_H		BIT(0)
++#define H713_MIRROR_V		BIT(1)
++#define H713_PROJ_RETRIES	30
+ #define AFBD_STATUS_DONE	BIT(1)
+ 
+ #define H713_VIDEO_CTRL_ACTIVE	0x03000013
+@@ -424,6 +450,21 @@
+ 	void __iomem *gamma_regs;
+ 	u32 gamma_stat_frame;
+ 	u32 gamma_words[H713_GAMMA_DWORDS];
++	/*
++	 * Projection mode (sysfs "projection"): proj_mirror is the firmware's
++	 * mirror word (H713_MIRROR_*), proj_osd_bits the RGB channel's CTRL
++	 * bits 3:2 as a 2-bit field or -1 for "derived from the mirror word".
++	 * proj_set: somebody asked, so a firmware restart re-applies it.
++	 */
++	struct mutex proj_lock;
++	u32 proj_mirror;
++	int proj_osd_bits;
++	bool proj_set;
++	u32 proj_id;
++	int proj_fw_ret;
++	unsigned int proj_tries;
++	struct delayed_work proj_work;
++	struct notifier_block proj_fw_nb;
+ };
+ 
+ /*
+@@ -1290,7 +1331,9 @@
+ 	if (pending)
+ 		writel(pending, h->regs + AFBD_STATUS);
+ 
+-	writel(readl(h->regs + AFBD_CTRL) | 1u, h->regs + AFBD_CTRL);
++	writel((readl(h->regs + AFBD_CTRL) & ~H713_CTRL_OSD_MIRROR) |
++	       (h->rgb_ctrl_active & H713_CTRL_OSD_MIRROR) | 1u,
++	       h->regs + AFBD_CTRL);
+ 	writel(1, h->regs + AFBD_READY);
+ }
+ 
+@@ -2614,6 +2657,81 @@
+ 	return 0;
+ }
+ 
++/* The RGB channel's CTRL bits 3:2 for the current projection mode. */
++static u32 h713_afbd_proj_ctrl_bits(const struct h713_afbd *h)
++{
++	if (h->proj_osd_bits >= 0)
++		return FIELD_PREP(H713_CTRL_OSD_MIRROR, h->proj_osd_bits);
++	return h->proj_mirror & H713_MIRROR_V ? H713_CTRL_OSD_VFLIP : 0;
++}
++
++/*
++ * The RGB channel's flip. Every other CTRL write of this driver starts from
++ * rgb_ctrl_active (or keeps the live bits, h713_afbd_set_source()), so the
++ * bits go there first; the live word is changed and latched only while the
++ * channel is armed - a parked channel takes them with its next enable.
++ * Not serialised against a commit that is being programmed right now: the
++ * worst case is one commit with the old bits, and the next one has the new
++ * ones; h713_afbd_proj_work() checks once more after the firmware call.
++ */
++static void h713_afbd_proj_osd(struct h713_afbd *h)
++{
++	u32 bits = h713_afbd_proj_ctrl_bits(h), v;
++
++	h->rgb_ctrl_active = (h->rgb_ctrl_active & ~H713_CTRL_OSD_MIRROR) | bits;
++	v = readl(h->regs + AFBD_CTRL);
++	if ((v & H713_CTRL_OSD_MIRROR) == bits)
++		return;
++	writel((v & ~H713_CTRL_OSD_MIRROR) | bits, h->regs + AFBD_CTRL);
++	if (v & BIT(0))
++		writel(1, h->regs + AFBD_READY);
++}
++
++/*
++ * The firmware's half, off the sysfs writer and the notifier: the call can
++ * wait up to CPU_COMM_CALL_TIMEOUT_MS, and right after a (re)start the
++ * firmware answers -EAGAIN until its application is up.
++ */
++static void h713_afbd_proj_work(struct work_struct *work)
++{
++	struct h713_afbd *h = container_of(to_delayed_work(work),
++					   struct h713_afbd, proj_work);
++	u32 arg, res = 0;
++	int ret;
++
++	mutex_lock(&h->proj_lock);
++	arg = h->proj_mirror;
++	ret = cpu_comm_call(h->proj_id, &arg, 1, &res, 1, 0);
++	if (ret == -EAGAIN || ret == -EBUSY || ret == -ENODEV ||
++	    ret == -ETIMEDOUT) {
++		h->proj_fw_ret = ret;
++		if (++h->proj_tries <= H713_PROJ_RETRIES)
++			schedule_delayed_work(&h->proj_work, HZ);
++		else
++			drm_warn(&h->drm, "projection: firmware mirror %u not taken (%d), gave up\n",
++				 arg, ret);
++	} else {
++		h->proj_fw_ret = ret < 0 ? ret : (int)res;
++		h->proj_tries = 0;
++		drm_info(&h->drm, "projection: firmware mirror %u (call %d, result %u)\n",
++			 arg, ret, res);
++	}
++	h713_afbd_proj_osd(h);
++	mutex_unlock(&h->proj_lock);
++}
++
++/* A restarted firmware starts from the panel config's MirrorMode (0). */
++static int h713_afbd_proj_fw_event(struct notifier_block *nb,
++				   unsigned long event, void *data)
++{
++	struct h713_afbd *h = container_of(nb, struct h713_afbd, proj_fw_nb);
++
++	if (event == CPU_COMM_FIRMWARE_STARTED && READ_ONCE(h->proj_set))
++		mod_delayed_work(system_wq, &h->proj_work,
++				 msecs_to_jiffies(1500));
++	return NOTIFY_DONE;
++}
++
+ static int h713_afbd_probe(struct platform_device *pdev)
+ {
+ 	struct device *dev = &pdev->dev;
+@@ -2782,7 +2900,7 @@
+ 					     "VideoInfo DMA address is above 4 GiB\n");
+ 	}
+ 
+-	h->rgb_ctrl_active = readl(h->regs + AFBD_CTRL);
++	h->rgb_ctrl_active = readl(h->regs + AFBD_CTRL) & ~H713_CTRL_OSD_MIRROR;
+ 	h->video_ctrl_idle = readl(h->regs + AFBD_VIDEO_CTRL);
+ 	/*
+ 	 * Remembered, not validated: it is the value the disable path puts
+@@ -2930,6 +3048,14 @@
+ 
+ 	drm_client_setup(drm, NULL);
+ 
++	mutex_init(&h->proj_lock);
++	h->proj_osd_bits = -1;
++	h->proj_id = cpu_comm_name2id("THal_Vp_Wce_SetMirrorMode",
++				      CPU_COMM_CPU_MIPS);
++	INIT_DELAYED_WORK(&h->proj_work, h713_afbd_proj_work);
++	h->proj_fw_nb.notifier_call = h713_afbd_proj_fw_event;
++	cpu_comm_register_firmware_notifier(&h->proj_fw_nb);
++
+ 	/*
+ 	 * Last, and deliberately so: from here a capture driver can register a
+ 	 * flip notifier and unmask the vsync interrupt, so everything it can
+@@ -3016,9 +3142,101 @@
+ }
+ static DEVICE_ATTR_RW(chroma_gain);
+ 
++/*
++ * Projection mode (2026-12-12, wiki/projection.md):
++ *   projection   front | rear | ceiling | ceiling-rear, or the mirror word
++ *                0..3 (bit 0 horizontal, bit 1 vertical). front = 0,
++ *                rear = 1, ceiling = 3 (turned by 180 degrees),
++ *                ceiling-rear = 2. Reads "<name> mirror=<n> fw=<result>
++ *                ctrl=<CTRL>". Not kept: Android writes it at every boot.
++ *   projection_osd_bits  test knob: "auto" (bit 3 = vertical, stock) or
++ *                0..3 forced into the RGB channel's CTRL bits 3:2.
++ */
++static const char * const h713_proj_names[] = {
++	[0] = "front", [H713_MIRROR_H] = "rear",
++	[H713_MIRROR_H | H713_MIRROR_V] = "ceiling",
++	[H713_MIRROR_V] = "ceiling-rear",
++};
++
++static ssize_t projection_show(struct device *dev,
++			       struct device_attribute *attr, char *buf)
++{
++	struct h713_afbd *h = dev_get_drvdata(dev);
++
++	if (!h)
++		return -ENODEV;
++	return sysfs_emit(buf, "%s mirror=%u fw=%d ctrl=%08x\n",
++			  h713_proj_names[h->proj_mirror & 3], h->proj_mirror,
++			  h->proj_fw_ret, readl(h->regs + AFBD_CTRL));
++}
++
++static ssize_t projection_store(struct device *dev,
++				struct device_attribute *attr,
++				const char *buf, size_t count)
++{
++	struct h713_afbd *h = dev_get_drvdata(dev);
++	int i = sysfs_match_string(h713_proj_names, buf);
++	u32 v;
++
++	if (!h)
++		return -ENODEV;
++	if (i < 0) {
++		if (kstrtou32(buf, 0, &v) || v > 3)
++			return -EINVAL;
++		i = v;
++	}
++	mutex_lock(&h->proj_lock);
++	h->proj_mirror = i;
++	WRITE_ONCE(h->proj_set, true);
++	h->proj_tries = 0;
++	h->proj_fw_ret = 0;
++	h713_afbd_proj_osd(h);
++	mutex_unlock(&h->proj_lock);
++	mod_delayed_work(system_wq, &h->proj_work, 0);
++	return count;
++}
++static DEVICE_ATTR_RW(projection);
++
++static ssize_t projection_osd_bits_show(struct device *dev,
++					struct device_attribute *attr, char *buf)
++{
++	struct h713_afbd *h = dev_get_drvdata(dev);
++
++	if (!h)
++		return -ENODEV;
++	if (h->proj_osd_bits < 0)
++		return sysfs_emit(buf, "auto (%u)\n",
++				  (u32)FIELD_GET(H713_CTRL_OSD_MIRROR,
++						 h713_afbd_proj_ctrl_bits(h)));
++	return sysfs_emit(buf, "%d\n", h->proj_osd_bits);
++}
++
++static ssize_t projection_osd_bits_store(struct device *dev,
++					 struct device_attribute *attr,
++					 const char *buf, size_t count)
++{
++	struct h713_afbd *h = dev_get_drvdata(dev);
++	int v;
++
++	if (!h)
++		return -ENODEV;
++	if (sysfs_streq(buf, "auto"))
++		v = -1;
++	else if (kstrtoint(buf, 0, &v) || v < 0 || v > 3)
++		return -EINVAL;
++	mutex_lock(&h->proj_lock);
++	h->proj_osd_bits = v;
++	h713_afbd_proj_osd(h);
++	mutex_unlock(&h->proj_lock);
++	return count;
++}
++static DEVICE_ATTR_RW(projection_osd_bits);
++
+ static struct attribute *h713_afbd_attrs[] = {
+ 	&dev_attr_video_regs.attr,
+ 	&dev_attr_chroma_gain.attr,
++	&dev_attr_projection.attr,
++	&dev_attr_projection_osd_bits.attr,
+ 	NULL,
+ };
+ ATTRIBUTE_GROUPS(h713_afbd);
+@@ -3037,6 +3255,9 @@
+ 	h713_afbd_flip_dev = NULL;
+ 	spin_unlock_irqrestore(&h713_afbd_flip_lock, flags);
+ 
++	cpu_comm_unregister_firmware_notifier(&h->proj_fw_nb);
++	cancel_delayed_work_sync(&h->proj_work);
++
+ 	drm_dev_unplug(&h->drm);
+ 	h713_afbd_video_stop(h);
+ 	drm_atomic_helper_shutdown(&h->drm);

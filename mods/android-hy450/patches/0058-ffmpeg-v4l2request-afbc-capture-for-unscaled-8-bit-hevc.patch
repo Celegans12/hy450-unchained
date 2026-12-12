@@ -1,0 +1,169 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] ffmpeg: v4l2request: decode unscaled 8-bit HEVC into the H713 engine's AFBC frames
+
+HY450 (2026-12-12). With AVV4L2RequestDeviceContext.ext_afbc set (and the
+external-buffer callbacks), an unscaled 8-bit picture is decoded as the
+video engine's own Arm AFBC frame when the driver offers
+V4L2_PIX_FMT_SUNXI_AFBC8 (cedrus, kernel patch 0940): S_FMT(SXA8),
+ext_probe_format() with that fourcc returns the caller's buffer size, the
+CAPTURE queue imports the caller's dma-bufs. Frames carry a DRM descriptor
+DRM_FORMAT_YUV420_8BIT + ARM AFBC 16x16|SPARSE|SPLIT, one plane; the
+picture is HY450_AFBC_TOP_CROP (4) rows down in the frame. Any refusal (no
+format, scaled stream, too small buffers, no DMABUF slot) restores NV12 and
+the linear path runs as before. Repository: external/ffmpeg.
+---
+
+--- a/libavutil/hwcontext_v4l2request.c
++++ b/libavutil/hwcontext_v4l2request.c
+@@ -35,6 +35,13 @@
+ #include "hwcontext_v4l2request_internal.h"
+ #include "mem.h"
+ 
++/*
++ * HY450: DRM modifier of the H713 video engine's AFBC frame (Arm AFBC 16x16, sparse, split block as the
++ * Allwinner VE writes it for H.265; mainline DE3 reads the H6 engine's frames with the same set).
++ */
++#define HY450_AFBC_DRM_MODIFIER DRM_FORMAT_MOD_ARM_AFBC(AFBC_FORMAT_MOD_BLOCK_SIZE_16x16 | \
++                                                        AFBC_FORMAT_MOD_SPARSE | AFBC_FORMAT_MOD_SPLIT)
++
+ typedef struct V4L2RequestVideoDecoder {
+     dev_t media_dev;
+     dev_t video_dev;
+@@ -111,6 +118,14 @@
+         .bit_depth = 10,
+     },
+ #endif
++    // HY450: the H713 video engine's AFBC frame; only chosen on request (AVV4L2RequestDeviceContext.ext_afbc)
++    {
++        .pixelformat = V4L2_PIX_FMT_SUNXI_AFBC8,
++        .sw_format = AV_PIX_FMT_YUV420P,
++        .drm_format = DRM_FORMAT_YUV420_8BIT,
++        .format_modifier = HY450_AFBC_DRM_MODIFIER,
++        .bit_depth = 8,
++    },
+ #if defined(V4L2_PIX_FMT_NV12_COL128) && defined(V4L2_PIX_FMT_NV12_10_COL128)
+     { V4L2_PIX_FMT_NV12_COL128, AV_PIX_FMT_YUV420P, DRM_FORMAT_NV12, DRM_FORMAT_MOD_BROADCOM_SAND128, 8 },
+ #if defined(DRM_FORMAT_P030)
+@@ -1238,6 +1253,78 @@
+     return ret;
+ }
+ 
++/*
++ * HY450 AFBC (2026-12-12): decode an unscaled 8-bit picture as the engine's AFBC frame into the caller's
++ * buffers. Returns 1 when the CAPTURE queue is set up for it, 0 when it stays as it was (NV12).
++ */
++static int v4l2request_ext_init_afbc(AVHWFramesContext *hwfc)
++{
++    AVV4L2RequestFramesContext *fctx = hwfc->hwctx;
++    AVV4L2RequestFramesContextInternal *fctxi = fctx->internal;
++    AVV4L2RequestDeviceContext *dctx = hwfc->device_ctx->hwctx;
++    struct v4l2_format nv12 = fctxi->capture.format;
++    struct v4l2_format out = fctxi->output.format;
++    struct v4l2_format format = { .type = nv12.type };
++    uint32_t pitch = 0, chroma_offset = 0, size = 0;
++    int ret;
++
++    if (!dctx->ext_afbc || V4L2_TYPE_IS_MULTIPLANAR(nv12.type) || V4L2_TYPE_IS_MULTIPLANAR(out.type) ||
++        nv12.fmt.pix.pixelformat != V4L2_PIX_FMT_NV12 || (fctx->bit_depth && fctx->bit_depth != 8))
++        return 0;
++    // Unscaled only: the AFBC buffer is the engine's reconstruction (a scale-down keeps NV12)
++    if (nv12.fmt.pix.width != out.fmt.pix.width || nv12.fmt.pix.height < out.fmt.pix.height)
++        return 0;
++
++    format.fmt.pix.pixelformat = V4L2_PIX_FMT_SUNXI_AFBC8;
++    format.fmt.pix.width = out.fmt.pix.width;
++    format.fmt.pix.height = out.fmt.pix.height;
++    if (ioctl(fctxi->video_fd, VIDIOC_S_FMT, &format) < 0 ||
++        format.fmt.pix.pixelformat != V4L2_PIX_FMT_SUNXI_AFBC8) {
++        av_log(hwfc, AV_LOG_VERBOSE, "No AFBC CAPTURE format for this stream\n");
++        goto revert;
++    }
++
++    ret = dctx->ext_probe_format(dctx->ext_opaque, V4L2_PIX_FMT_SUNXI_AFBC8, format.fmt.pix.width,
++                                 format.fmt.pix.height, &pitch, &chroma_offset, &size);
++    if (ret < 0 || size < format.fmt.pix.sizeimage) {
++        av_log(hwfc, AV_LOG_INFO, "AFBC buffers refused for %ux%u (%u < %u bytes): NV12\n",
++               format.fmt.pix.width, format.fmt.pix.height, size, format.fmt.pix.sizeimage);
++        goto revert;
++    }
++
++    fctxi->capture.format = format;
++    fctxi->capture.memory = V4L2_MEMORY_DMABUF;
++    fctxi->external = 1;
++    fctxi->ext_async = dctx->ext_async;
++    ret = v4l2request_ext_create_slot(hwfc);
++    if (ret < 0) {
++        fctxi->external = 0;
++        fctxi->ext_async = 0;
++        fctxi->capture.memory = V4L2_MEMORY_MMAP;
++        fctxi->nb_ext_slots = 0;
++        av_log(hwfc, AV_LOG_WARNING, "DMABUF AFBC CAPTURE refused: NV12\n");
++        goto revert;
++    }
++
++    hwfc->width = format.fmt.pix.width;
++    hwfc->height = format.fmt.pix.height;
++    hwfc->sw_format = AV_PIX_FMT_YUV420P;
++    fctx->bit_depth = 8;
++    av_log(hwfc, AV_LOG_INFO, "Decoding into external buffers (DMABUF): %ux%u AFBC, %u bytes%s\n",
++           format.fmt.pix.width, format.fmt.pix.height, format.fmt.pix.sizeimage,
++           fctxi->ext_async ? ", frames in flight" : "");
++    return 1;
++
++revert:
++    nv12.fmt.pix.bytesperline = 0;
++    nv12.fmt.pix.sizeimage = 0;
++    if (ioctl(fctxi->video_fd, VIDIOC_S_FMT, &nv12) < 0)
++        av_log(hwfc, AV_LOG_WARNING, "Failed to restore the NV12 CAPTURE format: %s (%d)\n",
++               strerror(errno), errno);
++    ioctl(fctxi->video_fd, VIDIOC_G_FMT, &fctxi->capture.format);
++    return 0;
++}
++
+ // Switch the CAPTURE queue to the caller's buffers when it wants that and the driver takes their layout.
+ static void v4l2request_ext_init(AVHWFramesContext *hwfc)
+ {
+@@ -1258,6 +1345,10 @@
+         return;
+     }
+ 
++    if (v4l2request_ext_init_afbc(hwfc))
++        return;
++    format = fctxi->capture.format;
++
+     pixelformat = mplane ? format.fmt.pix_mp.pixelformat : format.fmt.pix.pixelformat;
+     width = mplane ? format.fmt.pix_mp.width : format.fmt.pix.width;
+     height = mplane ? format.fmt.pix_mp.height : format.fmt.pix.height;
+
+--- a/libavutil/hwcontext_v4l2request.h
++++ b/libavutil/hwcontext_v4l2request.h
+@@ -106,9 +106,29 @@
+      */
+     uint32_t max_width;
+     uint32_t max_height;
++
++    /**
++     * HY450 AFBC (2026-12-12): when set together with the external-buffer callbacks, an unscaled 8-bit
++     * picture is decoded as the video engine's own Arm AFBC frame (V4L2_PIX_FMT_SUNXI_AFBC8, cedrus H.265
++     * on the H713) if the driver offers it: ext_probe_format() is then called with that pixelformat and
++     * returns only the buffer size (pitch and chroma offset 0). The engine writes the picture four rows
++     * down (HY450_AFBC_TOP_CROP), so a frame's visible picture is rows 4..4+height of the buffer. A refused
++     * probe falls back to the linear NV12 path.
++     */
++    int ext_afbc;
+ } AVV4L2RequestDeviceContext;
+ 
+ /**
++ * HY450: the H713 video engine's AFBC capture format (kernel drivers/staging/media/sunxi/cedrus/hy450-afbc.h):
++ * Arm AFBC YUV420 8-bit, 16x16 superblocks, sparse, one plane, picture HY450_AFBC_TOP_CROP rows down,
++ * size DIV_ROUND_UP(w, 16) * DIV_ROUND_UP(h + 4, 16) * 400 + 0x420.
++ */
++#ifndef V4L2_PIX_FMT_SUNXI_AFBC8
++#define V4L2_PIX_FMT_SUNXI_AFBC8 v4l2_fourcc('S', 'X', 'A', '8')
++#endif
++#define HY450_AFBC_TOP_CROP 4
++
++/**
+  * HY450 frames in flight: wait until the hardware has finished decoding the frame (a no-op for frames
+  * that were already waited for, frames in decoder buffers, and frames of a decoder session that has
+  * ended). Call it on the thread that drives the decoder. Returns 0, or a negative AVERROR when decoding

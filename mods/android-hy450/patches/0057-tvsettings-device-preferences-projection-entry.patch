@@ -1,0 +1,18 @@
+# HY450 (2026-12-12): Device Preferences -> Projection (HY450Keystone ProjectionActivity, wiki/projection.md). Repo: packages/apps/TvSettings
+--- a/Settings/res/xml/device.xml
++++ b/Settings/res/xml/device.xml
+@@ -49,6 +49,14 @@
+         android:icon="@drawable/ic_display_sound"
+         android:key="sound_effects"
+         android:title="@string/device_display_sound"/>
++    <!-- HY450: projection mode (front/rear/ceiling) and keystone, in HY450Keystone (wiki/projection.md) -->
++    <Preference
++        android:icon="@drawable/ic_feature_video"
++        android:key="hy450_projection"
++        android:title="Projection"
++        android:summary="Mounting (front, rear, ceiling) and keystone">
++        <intent android:action="org.hy450.keystone.PROJECTION"/>
++    </Preference>
+     <Preference
+         android:fragment="com.android.tv.settings.device.StorageSummaryFragment"
+         android:icon="@drawable/ic_storage"

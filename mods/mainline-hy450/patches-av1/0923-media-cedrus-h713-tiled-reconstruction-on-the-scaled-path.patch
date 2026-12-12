@@ -1,0 +1,47 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] media: cedrus: h713: tiled reconstruction on the scaled path
+
+When the engine scales (a stream above the panel size decoded straight to
+1080p), the picture it predicts from is a private full-size reconstruction
+next to the capture buffer. Nothing but the engine reads it, so it does
+not have to be linear NV12: the engine's own 32x32 tiled NV12 suits its
+motion-compensation reads much better.
+
+Measured on the HY450 (2026-12-11, VE at 600 MHz, codecbench fast fps,
+two A/B rounds): HEVC 2160p -> 1080p 52.8 -> 64.5 (stock: 66.9), H.264
+2160p -> 1080p 29 -> 33. Output hash of hevc_2160p30 unchanged
+(89ec95246b213d19). 10-bit keeps linear references.
+
+Tried and left out: the same split at 1:1 for 1080p streams (tiled private
+reconstruction + linear secondary output) was bit-exact but slower,
+H.265 1080p 235 -> 212 frames/s, H.264 162 -> 151.
+---
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_video.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_video.c
+@@ -439,15 +439,23 @@
+ }
+ 
+ /*
+- * The reconstruction is always the full coded size in linear NV12, whatever
+- * the capture queue has been scaled to.
++ * The reconstruction is always the full coded size, whatever the capture
++ * queue has been scaled to. It is only ever read back by the engine itself
++ * (motion compensation), never by userspace, so an 8-bit one uses the
++ * engine's 32x32 tiled NV12: measured on the H713 at 600 MHz (2026-12-11),
++ * HEVC 2160p scaled to 1080p went from 52.8 to 64.5 frames/s and H.264 2160p
++ * from 29 to 33, output bit-exact, against linear NV12 references. 10-bit
++ * stays linear (the 2-bit plane layout is only known for that). A 1:1
++ * secondary output to get tiled references at 1080p as well was bit-exact
++ * but slower (H.265 235 -> 212): the extra picture write costs more.
+  */
+ void cedrus_update_recon_format(struct cedrus_ctx *ctx)
+ {
+ 	ctx->recon_fmt = ctx->dst_fmt;
+ 	ctx->recon_fmt.width = ctx->src_fmt.width;
+ 	ctx->recon_fmt.height = ctx->src_fmt.height;
+-	ctx->recon_fmt.pixelformat = V4L2_PIX_FMT_NV12;
++	ctx->recon_fmt.pixelformat = ctx->bit_depth <= 8 ?
++				     V4L2_PIX_FMT_NV12_32L32 : V4L2_PIX_FMT_NV12;
+ 	ctx->recon_fmt.bytesperline = 0;
+ 	ctx->recon_fmt.sizeimage = 0;
+ 	cedrus_prepare_format(&ctx->recon_fmt);

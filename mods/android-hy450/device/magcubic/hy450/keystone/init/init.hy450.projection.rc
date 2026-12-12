@@ -1,0 +1,15 @@
+# Projection mode (wiki/projection.md, 2026-12-12). HY450Keystone's Projection screen sets
+# persist.sys.hy450.projection; the display driver (kernel patch 0930) mirrors the panel output in the display
+# firmware and flips the UI channel. Unset = front (nothing written). Runs at boot when the persistent
+# properties load and on every change. One trigger per value: no property expansion in the vendor_init context.
+on property:persist.sys.hy450.projection=front
+    write /sys/devices/platform/soc/5600000.display/projection front
+
+on property:persist.sys.hy450.projection=rear
+    write /sys/devices/platform/soc/5600000.display/projection rear
+
+on property:persist.sys.hy450.projection=ceiling
+    write /sys/devices/platform/soc/5600000.display/projection ceiling
+
+on property:persist.sys.hy450.projection=ceiling-rear
+    write /sys/devices/platform/soc/5600000.display/projection ceiling-rear

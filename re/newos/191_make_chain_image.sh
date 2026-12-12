@@ -35,6 +35,11 @@ install -m 0755 <project>/mods/mainline-hy450/usbhost/preinit $W/rd/hy450/preini
 install -m 0755 $B/android-fel/tools/hy450log $W/rd/hy450/hy450log
 # the NDK build carries its debug info (9 MB): strip the copy (fastboot boot takes at most 32 MiB in all)
 $HOME/aosp17/prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-strip $W/rd/hy450/hy450log
+# CRNG seed helper (2026-12-12, mods/mainline-hy450/usbhost/hy450seed.c): static, no libc
+$HOME/aosp17/prebuilts/clang/host/linux-x86/clang-r596125/bin/clang --target=aarch64-linux-gnu -O2 -static -nostdlib \
+	-ffreestanding -fno-stack-protector -fno-builtin -fuse-ld=lld -Wl,-e,_start -s \
+	-o $W/rd/hy450/hy450seed <project>/mods/mainline-hy450/usbhost/hy450seed.c
+chmod 0755 $W/rd/hy450/hy450seed
 sed -i 's/\r$//' $W/rd/hy450/preinit
 for m in hy310-cpu-comm sun50i-h713-mips sun50i-h713-afbd; do cp $(find $MR -name "$m.ko" | head -1) $W/rd/hy450/; done
 (cd $W/rd && find . | LC_ALL=C sort | cpio -o -H newc --owner=0:0 --quiet | gzip -9n) > $W/ramdisk.img

@@ -1,0 +1,208 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] media: h713: video engine at 600 MHz, capped at 432 MHz only while an AV1 stream is open
+
+The H713 AV1 core runs from the video engine's module clock and stalls above
+432 MHz. Until now cedrus ran the whole engine at 432 MHz whenever the AV1
+node was enabled, and the AV1 driver refused to probe above that, so H.264,
+HEVC, VP8 and VP9 all lost the H6 variant's 600 MHz.
+
+Now cedrus always asks for its variant rate (600 MHz) and the AV1 driver
+caps the clock through its own handle (clk_set_max_rate) from the first
+stream's open, before the core is powered and reset, to the last stream's
+close. The common clock framework keeps the clamped value as the new
+request, so lifting the cap alone would leave the engine at 432 MHz; the
+rate read before the cap is asked for again. The rate is read back after
+capping and a stream does not start on a clock above 432 MHz.
+
+Measured on the HY450 (2026-12-11, codecbench fast fps, 432 -> 600 MHz,
+module swap at runtime): same-clip H.264 1080p 123 -> 164, H.264 1080p30
+115 -> 143, VP8 105 -> 142, VP9 1080p60 191 -> 202, HEVC 1080p 216 -> 236,
+AV1 unchanged (218, cap on 432 / off 600 logged around each stream). Frame
+hashes of all ten check clips (H.264, HEVC 1080p/4K-scaled, VP8, VP9,
+MPEG-2, AV1, two resolution-change clips) identical to the 432 MHz ones.
+A cedrus job running at the switch sees the PLL relock; its watchdog covers
+a frame that goes wrong there.
+---
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
+@@ -567,26 +567,16 @@
+ 
+ /*
+  * The H713's AV1 decoder, a separate core, runs from this same module clock
+- * and stalls into its own timeout above 432 MHz. While its node is enabled
+- * the H713 VE runs there; with the AV1 decoder off nothing holds it, and it
+- * keeps the H6's 600 MHz (at 432 MHz H.264 2160p decodes at 26 frames/s).
++ * and stalls into its own timeout above 432 MHz. It caps the clock itself
++ * (clk_set_max_rate on its own handle) only while it has a stream open, so
++ * the engine keeps the H6's 600 MHz otherwise: measured 2026-12-11 on the
++ * HY450, 432 -> 600 MHz took H.264 1080p from ~115 to ~143 frames/s and
++ * VP8 from ~105 to ~143. The common clock framework brings the rate back to
++ * the 600 MHz asked for here when the cap goes.
+  */
+-#define CEDRUS_H713_AV1_MAX_RATE	432000000
+-
+ static unsigned long cedrus_mod_rate(const struct cedrus_variant *variant)
+ {
+-	struct device_node *np;
+-	bool av1;
+-
+-	if (!of_machine_is_compatible("allwinner,sun50i-h713"))
+-		return variant->mod_rate;
+-
+-	np = of_find_compatible_node(NULL, NULL, "allwinner,sun50i-h713-av1");
+-	av1 = np && of_device_is_available(np);
+-	of_node_put(np);
+-
+-	return av1 ? min_t(unsigned long, variant->mod_rate,
+-			   CEDRUS_H713_AV1_MAX_RATE) : variant->mod_rate;
++	return variant->mod_rate;
+ }
+ 
+ /*
+--- a/drivers/media/platform/verisilicon/sunxi_h713_av1_hw.c
++++ b/drivers/media/platform/verisilicon/sunxi_h713_av1_hw.c
+@@ -23,7 +23,13 @@
+  * bus clock and reset released, all of which belong to cedrus. A runtime-PM
+  * device link to the VE (named by the allwinner,video-engine phandle) keeps
+  * them up whenever this device is active. Above 432 MHz the core stalls
+- * into its own timeout, so the VE clock must be at or below that.
++ * into its own timeout, so while a stream is open this driver caps the VE
++ * module clock at 432 MHz through its own handle (clk_set_max_rate) and
++ * lifts the cap when the last stream closes; the VE itself runs at 600 MHz
++ * the rest of the time. The cap goes on before the core is powered and
++ * reset for a stream, and off after its last frame, so the core never
++ * decodes above 432 MHz. A cedrus job that is running at the switch sees
++ * the PLL relock; its watchdog covers a frame that goes wrong there.
+  *
+  * Three hardware rules, each learnt from a wedged or stalled SoC:
+  *  - the reset must be released with the core's bus and MBUS clocks running
+@@ -84,8 +90,10 @@
+ struct sunxi_h713_av1_hw {
+ 	int irq;
+ 	unsigned long armed;	/* H713_AV1_IRQ_ARMED, H713_AV1_FRAME_IN_FLIGHT */
+-	struct mutex lock;	/* streams */
++	struct mutex lock;	/* streams, ve_mod's cap */
+ 	unsigned int streams;	/* contexts holding the core powered */
++	struct clk *ve_mod;	/* the VE module clock, our own handle for the cap */
++	unsigned long ve_rate;	/* its rate before the cap, asked for again after */
+ };
+ 
+ static void h713_av1_irq_arm(struct hantro_dev *vpu)
+@@ -189,6 +197,41 @@
+ 	reset_control_deassert(vpu->resets);
+ }
+ 
++/*
++ * Cap the VE module clock at what the core runs at (on), or lift the cap
++ * (off). Called with hw->lock held, on the first stream's open and the last
++ * one's close. The rate is read back: a stream never starts on a clock the
++ * core stalls at. The framework clamps the requested rate into the range and
++ * keeps the clamped value as the new request, so lifting the cap alone would
++ * leave the engine at 432 MHz: the rate from before the cap is asked for
++ * again (measured 2026-12-11).
++ */
++static int h713_av1_ve_cap(struct hantro_dev *vpu, bool on)
++{
++	struct sunxi_h713_av1_hw *hw = vpu->variant_priv;
++	unsigned long rate;
++	int ret;
++
++	if (on)
++		hw->ve_rate = clk_get_rate(hw->ve_mod);
++	ret = clk_set_max_rate(hw->ve_mod, on ? H713_AV1_MAX_VE_RATE : ULONG_MAX);
++	if (!ret && !on && hw->ve_rate)
++		ret = clk_set_rate(hw->ve_mod, hw->ve_rate);
++	rate = clk_get_rate(hw->ve_mod);
++	if (!ret && on && rate > H713_AV1_MAX_VE_RATE)
++		ret = -ERANGE;
++	if (ret) {
++		dev_err(vpu->dev, "VE clock cap %s: %d (now %lu Hz)\n",
++			on ? "on" : "off", ret, rate);
++		if (on)
++			clk_set_max_rate(hw->ve_mod, ULONG_MAX);
++		return ret;
++	}
++	dev_dbg(vpu->dev, "VE clock %lu Hz (cap %s)\n", rate, on ? "on" : "off");
++	h713_trace(vpu, "VE clock %lu Hz (cap %s)\n", rate, on ? "on" : "off");
++	return 0;
++}
++
+ static void sunxi_h713_av1_dec_exit(struct hantro_ctx *ctx)
+ {
+ 	struct sunxi_h713_av1_dec_ctx *a = ctx->h713_av1_dec;
+@@ -205,6 +248,8 @@
+ 		sunxi_ve_reset_stream_end();
+ 		clk_bulk_disable(vpu->variant->num_clocks, vpu->clocks);
+ 		pm_runtime_put_autosuspend(vpu->dev);
++		if (!hw->streams)
++			h713_av1_ve_cap(vpu, false);
+ 		mutex_unlock(&hw->lock);
+ 	}
+ 	for (i = 0; i < H713_AV1_MAX_FRAMES; i++)
+@@ -252,13 +297,18 @@
+ 	 * be in the middle of another context's frame.
+ 	 */
+ 	mutex_lock(&hw->lock);
++	if (!hw->streams) {
++		ret = h713_av1_ve_cap(vpu, true);
++		if (ret)
++			goto err_unlock;
++	}
+ 	ret = pm_runtime_resume_and_get(vpu->dev);
+ 	if (ret < 0)
+-		goto err_unlock;
++		goto err_uncap;
+ 	ret = clk_bulk_enable(vpu->variant->num_clocks, vpu->clocks);
+ 	if (ret) {
+ 		pm_runtime_put_autosuspend(vpu->dev);
+-		goto err_unlock;
++		goto err_uncap;
+ 	}
+ 	a->powered = true;
+ 	/* the VE's owner leaves its IOMMU port release alone while this stream is open */
+@@ -271,6 +321,9 @@
+ 	mutex_unlock(&hw->lock);
+ 	return 0;
+ 
++err_uncap:
++	if (!hw->streams)
++		h713_av1_ve_cap(vpu, false);
+ err_unlock:
+ 	mutex_unlock(&hw->lock);
+ 
+@@ -478,6 +531,14 @@
+ 	clk_bulk_disable_unprepare(vpu->variant->num_clocks, vpu->clocks);
+ }
+ 
++static void h713_av1_put_ve_mod(void *data)
++{
++	struct clk *mod = data;
++
++	clk_set_max_rate(mod, ULONG_MAX);
++	clk_put(mod);
++}
++
+ static int sunxi_h713_av1_hw_init(struct hantro_dev *vpu)
+ {
+ 	struct sunxi_h713_av1_hw *hw;
+@@ -536,14 +597,13 @@
+ 		ret = PTR_ERR(mod);
+ 		goto out_dev;
+ 	}
+-	rate = clk_get_rate(mod);
+-	clk_put(mod);
+-	if (rate > H713_AV1_MAX_VE_RATE) {
+-		dev_err(vpu->dev, "VE clock %lu Hz: the core stalls above %u Hz\n",
+-			rate, H713_AV1_MAX_VE_RATE);
+-		ret = -EINVAL;
++	ret = devm_add_action_or_reset(vpu->dev, h713_av1_put_ve_mod, mod);
++	if (ret)
+ 		goto out_dev;
+-	}
++	hw->ve_mod = mod;
++	rate = clk_get_rate(mod);
++	dev_info(vpu->dev, "VE clock %lu Hz, capped at %u Hz while an AV1 stream is open\n",
++		 rate, H713_AV1_MAX_VE_RATE);
+ 
+ 	link = device_link_add(vpu->dev, &ve->dev,
+ 			       DL_FLAG_PM_RUNTIME | DL_FLAG_AUTOREMOVE_CONSUMER);

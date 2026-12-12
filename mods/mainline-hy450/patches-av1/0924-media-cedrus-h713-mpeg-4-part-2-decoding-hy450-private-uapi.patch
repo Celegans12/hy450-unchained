@@ -1,0 +1,1023 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] media: cedrus: h713: MPEG-4 Part 2 decoding (HY450-private uAPI)
+
+MPEG-4 Part 2 (Simple and Advanced Simple Profile: B-VOPs, MPEG
+quantisation, resync markers; quarter-sample, GMC and interlaced coding
+too, see below) and baseline H.263 (short_video_header) on the MPEG
+engine of the H713 video engine, the format the stock firmware decodes in
+hardware and we decoded on the CPU (1080p30 clip: 94 fps in FFmpeg with
+five frame threads, stock 113 fps in the engine).
+
+There is no upstream stateless MPEG-4 Part 2 uAPI, so this adds a private
+one, hy450-mpeg4-ctrls.h, shared byte for byte with FFmpeg's hwaccel
+(libavcodec/hy450-mpeg4-ctrls.h): OUTPUT format 'HM4V' (one VOP per
+request), a u8-array picture control (VOL/VOP fields, matrices, reference
+timestamps, GMC warp) and a dynamic u32 array of video packets. Built from
+the driver directory alone: no v4l2-core change.
+
+The register sequence is Allwinner's own: the open CedarX MPEG-4 decoder
+(allwinner-zh/media-codec, plugin/vdecoder/mpeg4, 2015) and the H713
+firmware's libawmpeg4normal.so (Ghidra: Mp4SetVopInfo, Mp4SetVbvInfo,
+Mp4SetPacketInfo, Mp4MallocDecodeBuffer), which agree for this VE (no
+version-specific branch applies to 0x33110). The engine decodes one video
+packet per trigger and does not parse packet or GOB headers; the vendor
+library parses each on the CPU between interrupts. Here userspace parses
+them up front and the interrupt handler starts the next packet itself
+(new optional cedrus_dec_ops.irq_continue), so a VOP is one job. Side
+buffers as the vendor sizes them: macroblock info 2 KiB per macroblock row
+(B-VOPs read the co-located P-VOP's vectors from it), DC/AC 64 bytes per
+column, not-coded flags 16 bytes per row; per context, kept across jobs.
+Data partitioning and reversible VLC are not done by the engine (the
+vendor refuses them too); FFmpeg keeps such streams in software.
+
+The picture is written the way cedrus' MPEG-2 writes it (reconstruction,
+MC_NO_WRITEBACK, primary output format), which works on the H713; the
+vendor writes it through the rotate path instead (control bit 8 with the
+rotate addresses on the reconstruction): module parameter mpeg4_rot_out
+switches to that for an A/B check.
+
+Status (2026-12-12): built against the running tree (ecfeb92b), not yet
+run on the device.
+---
+--- a/drivers/staging/media/sunxi/cedrus/Makefile
++++ b/drivers/staging/media/sunxi/cedrus/Makefile
+@@ -3,4 +3,4 @@
+ 
+ sunxi-cedrus-y = cedrus.o cedrus_video.o cedrus_hw.o cedrus_dec.o \
+ 		 cedrus_mpeg2.o cedrus_h264.o cedrus_h265.o \
+-		 cedrus_vp8.o cedrus_vp9.o
++		 cedrus_vp8.o cedrus_vp9.o cedrus_mpeg4.o
+--- a/drivers/staging/media/sunxi/cedrus/cedrus.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus.c
+@@ -127,6 +127,35 @@
+ static const struct cedrus_control cedrus_controls[] = {
+ 	{
+ 		.cfg = {
++			.id	= V4L2_CID_HY450_MPEG4_PICTURE,
++			.name	= "HY450 MPEG-4 Picture",
++			.type	= V4L2_CTRL_TYPE_U8,
++			.min	= 0,
++			.max	= 0xff,
++			.step	= 1,
++			.dims	= { sizeof(struct v4l2_ctrl_hy450_mpeg4_picture) },
++		},
++		.capabilities	= CEDRUS_CAPABILITY_MPEG4_DEC,
++		.codec		= V4L2_PIX_FMT_HY450_MPEG4_VOP,
++		.required	= true,
++	},
++	{
++		.cfg = {
++			.id	= V4L2_CID_HY450_MPEG4_PACKETS,
++			.name	= "HY450 MPEG-4 Video Packets",
++			.type	= V4L2_CTRL_TYPE_U32,
++			.flags	= V4L2_CTRL_FLAG_DYNAMIC_ARRAY,
++			.min	= 0,
++			.max	= 0xffffffff,
++			.step	= 1,
++			.dims	= { HY450_MPEG4_MAX_PACKETS * HY450_MPEG4_PACKET_WORDS },
++		},
++		.capabilities	= CEDRUS_CAPABILITY_MPEG4_DEC,
++		.codec		= V4L2_PIX_FMT_HY450_MPEG4_VOP,
++		.required	= true,
++	},
++	{
++		.cfg = {
+ 			.id	= V4L2_CID_STATELESS_MPEG2_SEQUENCE,
+ 		},
+ 		.capabilities	= CEDRUS_CAPABILITY_MPEG2_DEC,
+--- a/drivers/staging/media/sunxi/cedrus/cedrus.h
++++ b/drivers/staging/media/sunxi/cedrus/cedrus.h
+@@ -26,6 +26,8 @@
+ #include <linux/platform_device.h>
+ #include <linux/workqueue.h>
+ 
++#include "hy450-mpeg4-ctrls.h"
++
+ #define CEDRUS_NAME			"cedrus"
+ 
+ #define CEDRUS_CAPABILITY_UNTILED	BIT(0)
+@@ -36,6 +38,7 @@
+ #define CEDRUS_CAPABILITY_H265_10_DEC	BIT(5)
+ #define CEDRUS_CAPABILITY_POLYPHASE	BIT(6)
+ #define CEDRUS_CAPABILITY_VP9_DEC	BIT(7)
++#define CEDRUS_CAPABILITY_MPEG4_DEC	BIT(8)
+ 
+ enum cedrus_irq_status {
+ 	CEDRUS_IRQ_NONE,
+@@ -97,6 +100,12 @@
+ 	const struct v4l2_ctrl_vp9_compressed_hdr	*compressed_hdr;
+ };
+ 
++struct cedrus_mpeg4_run {
++	const struct v4l2_ctrl_hy450_mpeg4_picture	*picture;
++	const u32					*packets;
++	u32						packet_words;
++};
++
+ struct cedrus_run {
+ 	struct vb2_v4l2_buffer	*src;
+ 	struct vb2_v4l2_buffer	*dst;
+@@ -107,6 +116,7 @@
+ 		struct cedrus_h265_run	h265;
+ 		struct cedrus_vp8_run	vp8;
+ 		struct cedrus_vp9_run	vp9;
++		struct cedrus_mpeg4_run	mpeg4;
+ 	};
+ };
+ 
+@@ -222,6 +232,26 @@
+ 		struct {
+ 			struct cedrus_vp9_ctx	*priv;
+ 		} vp9;
++		struct {
++			void		*mbh_buf;
++			dma_addr_t	mbh_buf_dma;
++			size_t		mbh_size;
++			void		*dcac_buf;
++			dma_addr_t	dcac_buf_dma;
++			size_t		dcac_size;
++			void		*ncf_buf;
++			dma_addr_t	ncf_buf_dma;
++			size_t		ncf_size;
++			/* the VOP being decoded, one trigger per packet */
++			struct hy450_mpeg4_packet *packets;
++			unsigned int	packet_count;
++			unsigned int	packet_next;
++			unsigned int	mb_width;
++			u32		src_bits;
++			u32		src_end;
++			u32		vld_addr;
++			u32		trigger;
++		} mpeg4;
+ 	} codec;
+ };
+ 
+@@ -238,6 +268,13 @@
+ 	int (*start)(struct cedrus_ctx *ctx);
+ 	void (*stop)(struct cedrus_ctx *ctx);
+ 	void (*trigger)(struct cedrus_ctx *ctx);
++	/*
++	 * Optional: called from the interrupt handler after a successful
++	 * interrupt. Returns true when it started another part of the same
++	 * job (the next MPEG-4 video packet), which then ends in a later
++	 * interrupt; false lets the job finish.
++	 */
++	bool (*irq_continue)(struct cedrus_ctx *ctx);
+ 	unsigned int (*extra_cap_size)(struct cedrus_ctx *ctx,
+ 				       struct v4l2_pix_format *pix_fmt);
+ };
+@@ -283,6 +320,7 @@
+ extern struct cedrus_dec_ops cedrus_dec_ops_h265;
+ extern struct cedrus_dec_ops cedrus_dec_ops_vp8;
+ extern struct cedrus_dec_ops cedrus_dec_ops_vp9;
++extern struct cedrus_dec_ops cedrus_dec_ops_mpeg4;
+ 
+ static inline void cedrus_write(struct cedrus_dev *dev, u32 reg, u32 val)
+ {
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_dec.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_dec.c
+@@ -86,6 +86,15 @@
+ 			V4L2_CID_STATELESS_VP8_FRAME);
+ 		break;
+ 
++	case V4L2_PIX_FMT_HY450_MPEG4_VOP:
++		run.mpeg4.picture = cedrus_find_control_data(ctx,
++			V4L2_CID_HY450_MPEG4_PICTURE);
++		run.mpeg4.packets = cedrus_find_control_data(ctx,
++			V4L2_CID_HY450_MPEG4_PACKETS);
++		run.mpeg4.packet_words = cedrus_get_num_of_controls(ctx,
++			V4L2_CID_HY450_MPEG4_PACKETS);
++		break;
++
+ 	case V4L2_PIX_FMT_VP9_FRAME:
+ 		run.vp9.frame = cedrus_find_control_data(ctx,
+ 			V4L2_CID_STATELESS_VP9_FRAME);
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
+@@ -47,6 +47,7 @@
+ 
+ 	switch (ctx->src_fmt.pixelformat) {
+ 	case V4L2_PIX_FMT_MPEG2_SLICE:
++	case V4L2_PIX_FMT_HY450_MPEG4_VOP:
+ 		reg |= VE_MODE_DEC_MPEG;
+ 		break;
+ 
+@@ -381,6 +382,14 @@
+ 		return IRQ_NONE;
+ 
+ 	/*
++	 * A job decoded in parts (MPEG-4 video packets): the codec started
++	 * the next part itself. The watchdog stays armed for the whole job.
++	 */
++	if (status == CEDRUS_IRQ_OK && ctx->current_codec->irq_continue &&
++	    ctx->current_codec->irq_continue(ctx))
++		return IRQ_HANDLED;
++
++	/*
+ 	 * If cancel_delayed_work returns false the watchdog already ran and
+ 	 * finished the job. Acknowledge the engine anyway rather than
+ 	 * returning immediately: this interrupt line is level-triggered on
+@@ -632,7 +641,8 @@
+ 	/* H713 currently uses the H6-compatible VE node. */
+ 	if (of_machine_is_compatible("allwinner,sun50i-h713"))
+ 		dev->capabilities |= CEDRUS_CAPABILITY_POLYPHASE |
+-				     CEDRUS_CAPABILITY_VP9_DEC;
++				     CEDRUS_CAPABILITY_VP9_DEC |
++				     CEDRUS_CAPABILITY_MPEG4_DEC;
+ 
+ 	irq_dec = platform_get_irq(dev->pdev, 0);
+ 	if (irq_dec <= 0)
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_regs.h
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_regs.h
+@@ -138,6 +138,26 @@
+ #define VE_DEC_MPEG_MP12HDR_FULL_PEL_BACKWARD_VECTOR(v) \
+ 	((v) ? BIT(0) : 0)
+ 
++/* MPEG-4 Part 2 VOP header (CedarX mp4regMVOPHR) */
++#define VE_DEC_MPEG_VOPHDR			(VE_ENGINE_DEC_MPEG + 0x04)
++
++#define VE_DEC_MPEG_VOPHDR_SHORT_VIDEO_HEADER	BIT(31)
++#define VE_DEC_MPEG_VOPHDR_INTERLACED		BIT(30)
++#define VE_DEC_MPEG_VOPHDR_CO_LOCATED_VOP_TYPE(t) SHIFT_AND_MASK_BITS(t, 29, 28)
++#define VE_DEC_MPEG_VOPHDR_SPRITE_ACCURACY(a)	SHIFT_AND_MASK_BITS(a, 26, 25)
++#define VE_DEC_MPEG_VOPHDR_QUANT_TYPE		BIT(24)
++#define VE_DEC_MPEG_VOPHDR_QUARTER_SAMPLE	BIT(23)
++#define VE_DEC_MPEG_VOPHDR_RESYNC_MARKER_DISABLE BIT(22)
++#define VE_DEC_MPEG_VOPHDR_WARPING_POINTS(n)	SHIFT_AND_MASK_BITS(n, 21, 20)
++#define VE_DEC_MPEG_VOPHDR_CODING_TYPE(t)	SHIFT_AND_MASK_BITS(t, 19, 18)
++#define VE_DEC_MPEG_VOPHDR_ROUNDING_TYPE	BIT(17)
++#define VE_DEC_MPEG_VOPHDR_H263_ESCAPE		BIT(16)
++#define VE_DEC_MPEG_VOPHDR_INTRA_DC_VLC_THR(t)	SHIFT_AND_MASK_BITS(t, 10, 8)
++#define VE_DEC_MPEG_VOPHDR_TOP_FIELD_FIRST	BIT(7)
++#define VE_DEC_MPEG_VOPHDR_ALTERNATE_VERTICAL_SCAN BIT(6)
++#define VE_DEC_MPEG_VOPHDR_FCODE_FORWARD(f)	SHIFT_AND_MASK_BITS(f, 5, 3)
++#define VE_DEC_MPEG_VOPHDR_FCODE_BACKWARD(f)	SHIFT_AND_MASK_BITS(f, 2, 0)
++
+ #define VE_DEC_MPEG_PICCODEDSIZE		(VE_ENGINE_DEC_MPEG + 0x08)
+ 
+ #define VE_DEC_MPEG_PICCODEDSIZE_WIDTH(w) \
+@@ -158,9 +178,15 @@
+ #define VE_DEC_MPEG_CTRL			(VE_ENGINE_DEC_MPEG + 0x14)
+ 
+ #define VE_DEC_MPEG_CTRL_MC_CACHE_EN		BIT(31)
++/* MPEG-4: quarter-sample chroma vector derivation modes, field half-pel */
++#define VE_DEC_MPEG_CTRL_MVCS_MV4_QM(m)		SHIFT_AND_MASK_BITS(m, 25, 24)
++#define VE_DEC_MPEG_CTRL_MVCS_MV1_QM(m)		SHIFT_AND_MASK_BITS(m, 23, 22)
++#define VE_DEC_MPEG_CTRL_MVCS_FLD_QM(m)		SHIFT_AND_MASK_BITS(m, 21, 20)
++#define VE_DEC_MPEG_CTRL_MVCS_FLD_HM		BIT(19)
+ #define VE_DEC_MPEG_CTRL_SW_VLD			BIT(27)
+ #define VE_DEC_MPEG_CTRL_SW_IQ_IS		BIT(17)
+ #define VE_DEC_MPEG_CTRL_QP_AC_DC_OUT_EN	BIT(14)
++#define VE_DEC_MPEG_CTRL_NC_FLAG_OUT_EN		BIT(12)
+ #define VE_DEC_MPEG_CTRL_ROTATE_SCALE_OUT_EN	BIT(8)
+ #define VE_DEC_MPEG_CTRL_MC_NO_WRITEBACK	BIT(7)
+ #define VE_DEC_MPEG_CTRL_ROTATE_IRQ_EN		BIT(6)
+@@ -196,6 +222,9 @@
+ #define VE_DEC_MPEG_TRIGGER_HW_MPEG_VLD		(0x0f << 0)
+ #define VE_DEC_MPEG_TRIGGER_HW_JPEG_VLD		(0x0e << 0)
+ #define VE_DEC_MPEG_TRIGGER_HW_MB		(0x0d << 0)
++/* the same start type: MPEG-4 decodes one video packet / GOB per trigger */
++#define VE_DEC_MPEG_TRIGGER_HW_MB_GOB		(0x0d << 0)
++#define VE_DEC_MPEG_TRIGGER_MB_NUM(n)		SHIFT_AND_MASK_BITS(n, 22, 8)
+ #define VE_DEC_MPEG_TRIGGER_HW_ROTATE		(0x0c << 0)
+ #define VE_DEC_MPEG_TRIGGER_HW_VP6_VLD		(0x0b << 0)
+ #define VE_DEC_MPEG_TRIGGER_HW_MAF		(0x0a << 0)
+@@ -239,6 +268,9 @@
+ #define VE_DEC_MPEG_STATUS_CHECK_ERROR \
+ 	(VE_DEC_MPEG_STATUS_ERROR | VE_DEC_MPEG_STATUS_VLD_DATA_REQ)
+ 
++#define VE_DEC_MPEG_TRBTRD_FIELD		(VE_ENGINE_DEC_MPEG + 0x20)
++#define VE_DEC_MPEG_TRBTRD_FRAME		(VE_ENGINE_DEC_MPEG + 0x24)
++
+ #define VE_DEC_MPEG_VLD_ADDR			(VE_ENGINE_DEC_MPEG + 0x28)
+ 
+ #define VE_DEC_MPEG_VLD_ADDR_FIRST_PIC_DATA	BIT(30)
+@@ -256,6 +288,11 @@
+ #define VE_DEC_MPEG_VLD_LEN			(VE_ENGINE_DEC_MPEG + 0x30)
+ #define VE_DEC_MPEG_VLD_END_ADDR		(VE_ENGINE_DEC_MPEG + 0x34)
+ 
++/* MPEG-4 side buffers, 1 KiB aligned */
++#define VE_DEC_MPEG_MBH_ADDR			(VE_ENGINE_DEC_MPEG + 0x38)
++#define VE_DEC_MPEG_DCAC_ADDR			(VE_ENGINE_DEC_MPEG + 0x3c)
++#define VE_DEC_MPEG_NCF_ADDR			(VE_ENGINE_DEC_MPEG + 0x44)
++
+ #define VE_DEC_MPEG_REC_LUMA			(VE_ENGINE_DEC_MPEG + 0x48)
+ #define VE_DEC_MPEG_REC_CHROMA			(VE_ENGINE_DEC_MPEG + 0x4c)
+ #define VE_DEC_MPEG_FWD_REF_LUMA_ADDR		(VE_ENGINE_DEC_MPEG + 0x50)
+@@ -263,6 +300,16 @@
+ #define VE_DEC_MPEG_BWD_REF_LUMA_ADDR		(VE_ENGINE_DEC_MPEG + 0x58)
+ #define VE_DEC_MPEG_BWD_REF_CHROMA_ADDR		(VE_ENGINE_DEC_MPEG + 0x5c)
+ 
++/* MPEG-4 GMC warp (S-VOPs) */
++#define VE_DEC_MPEG_SPRITE_CHROMA_X0		(VE_ENGINE_DEC_MPEG + 0x60)
++#define VE_DEC_MPEG_SPRITE_CHROMA_Y0		(VE_ENGINE_DEC_MPEG + 0x64)
++#define VE_DEC_MPEG_SPRITE_LUMA_OFFSET		(VE_ENGINE_DEC_MPEG + 0x68)
++#define VE_DEC_MPEG_SPRITE_LUMA_DX		(VE_ENGINE_DEC_MPEG + 0x6c)
++#define VE_DEC_MPEG_SPRITE_LUMA_DY		(VE_ENGINE_DEC_MPEG + 0x70)
++#define VE_DEC_MPEG_SPRITE_SHIFT		(VE_ENGINE_DEC_MPEG + 0x74)
++#define VE_DEC_MPEG_SPRITE_CHROMA_DX		(VE_ENGINE_DEC_MPEG + 0x78)
++#define VE_DEC_MPEG_SPRITE_CHROMA_DY		(VE_ENGINE_DEC_MPEG + 0x7c)
++
+ #define VE_DEC_MPEG_IQMINPUT			(VE_ENGINE_DEC_MPEG + 0x80)
+ 
+ #define VE_DEC_MPEG_IQMINPUT_FLAG_INTRA		(0x01 << 14)
+@@ -270,6 +317,11 @@
+ #define VE_DEC_MPEG_IQMINPUT_WEIGHT(i, v) \
+ 	(SHIFT_AND_MASK_BITS(i, 13, 8) | SHIFT_AND_MASK_BITS(v, 7, 0))
+ 
++#define VE_DEC_MPEG_QP_INPUT			(VE_ENGINE_DEC_MPEG + 0x84)
++/* MPEG-4 GMC motion vectors (luma, chroma) */
++#define VE_DEC_MPEG_MV5				(VE_ENGINE_DEC_MPEG + 0xa8)
++#define VE_DEC_MPEG_MV6				(VE_ENGINE_DEC_MPEG + 0xac)
++
+ #define VE_DEC_MPEG_ERROR			(VE_ENGINE_DEC_MPEG + 0xc4)
+ #define VE_DEC_MPEG_CRTMBADDR			(VE_ENGINE_DEC_MPEG + 0xc8)
+ #define VE_DEC_MPEG_ROT_LUMA			(VE_ENGINE_DEC_MPEG + 0xcc)
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_video.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_video.c
+@@ -89,6 +89,11 @@
+ 		.capabilities	= CEDRUS_CAPABILITY_VP9_DEC,
+ 	},
+ 	{
++		.pixelformat	= V4L2_PIX_FMT_HY450_MPEG4_VOP,
++		.directions	= CEDRUS_DECODE_SRC,
++		.capabilities	= CEDRUS_CAPABILITY_MPEG4_DEC,
++	},
++	{
+ 		.pixelformat	= V4L2_PIX_FMT_NV12,
+ 		.directions	= CEDRUS_DECODE_DST,
+ 		.capabilities	= CEDRUS_CAPABILITY_UNTILED,
+@@ -162,6 +167,7 @@
+ 	case V4L2_PIX_FMT_HEVC_SLICE:
+ 	case V4L2_PIX_FMT_VP8_FRAME:
+ 	case V4L2_PIX_FMT_VP9_FRAME:
++	case V4L2_PIX_FMT_HY450_MPEG4_VOP:
+ 		/* Zero bytes per line for encoded source. */
+ 		bytesperline = 0;
+ 		/* Choose some minimum size since this can't be 0 */
+@@ -325,6 +331,16 @@
+ 	if (i < CEDRUS_FORMATS_COUNT) {
+ 		f->pixelformat = cedrus_formats[i].pixelformat;
+ 
++		/*
++		 * The v4l2 core names the formats it knows; a private one
++		 * left unnamed triggers its "Unknown pixelformat" WARN.
++		 */
++		if (f->pixelformat == V4L2_PIX_FMT_HY450_MPEG4_VOP) {
++			strscpy(f->description, "MPEG-4 Part 2 VOP (HY450)",
++				sizeof(f->description));
++			f->flags |= V4L2_FMT_FLAG_COMPRESSED;
++		}
++
+ 		return 0;
+ 	}
+ 
+@@ -723,6 +739,9 @@
+ 	case V4L2_PIX_FMT_VP9_FRAME:
+ 		ctx->current_codec = &cedrus_dec_ops_vp9;
+ 		break;
++	case V4L2_PIX_FMT_HY450_MPEG4_VOP:
++		ctx->current_codec = &cedrus_dec_ops_mpeg4;
++		break;
+ 	}
+ 
+ 	/* Propagate format information to capture. */
+--- /dev/null
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_mpeg4.c
+@@ -0,0 +1,492 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Cedrus VPU driver: MPEG-4 Part 2 (and short_video_header / H.263
++ * baseline) on the MPEG engine. HY450-private uAPI (hy450-mpeg4-ctrls.h).
++ *
++ * Register programming follows Allwinner's own CedarX MPEG-4 decoder: the
++ * open 2015 source (allwinner-zh/media-codec, plugin/vdecoder/mpeg4,
++ * mp4_hal.c / mp4_dec_xvid.c, LGPL-2.1) and the H713 firmware's
++ * libawmpeg4normal.so (Mp4SetVopInfo, Mp4SetVbvInfo, Mp4SetPacketInfo,
++ * Mp4MallocDecodeBuffer), which match it except for chip-specific bits that
++ * do not apply to this VE (version 0x33110/0x12011):
++ *
++ *  - One picture-level setup (VOP header, sizes, references, quantiser
++ *    matrices, sprite/GMC warp, B-frame distances, three side buffers).
++ *  - The engine decodes ONE video packet per trigger ("GOB level" start,
++ *    0xd): it is given the packet's first macroblock, macroblock count and
++ *    quantiser, the bit offset of its macroblock data and the
++ *    "macroblock boundary" flag that resets prediction. It does not parse
++ *    resync markers or video packet / GOB headers itself: the vendor
++ *    library parses each header on the CPU between packets. Here userspace
++ *    parses them all up front (V4L2_CID_HY450_MPEG4_PACKETS) and the
++ *    interrupt handler starts the next packet without a round trip
++ *    (cedrus_dec_ops.irq_continue).
++ *  - Data partitioning and reversible VLC are not supported by the engine
++ *    (the vendor library refuses them too): userspace keeps such streams
++ *    in software.
++ *
++ * Side buffers (vendor sizes): macroblock info 2 KiB per (even) macroblock
++ * row, read by B-VOPs for the co-located P-VOP's vectors; DC/AC prediction
++ * 64 bytes per (even) macroblock column; not-coded flags 16 bytes per
++ * (even) macroblock row, written by P-VOPs. They carry state from the last
++ * P-VOP to the B-VOPs after it, so they belong to the context and are
++ * never cleared between pictures.
++ */
++
++#include <linux/module.h>
++#include <linux/vmalloc.h>
++#include <media/videobuf2-dma-contig.h>
++
++#include "cedrus.h"
++#include "cedrus_hw.h"
++#include "cedrus_regs.h"
++
++/*
++ * Write the picture through the engine's rotate/scale output path the way
++ * the vendor library does (control bit 8 plus the rotate addresses set to
++ * the reconstruction), instead of the reconstruction write cedrus' MPEG-2
++ * uses. Only for a live A/B check; the MPEG-2 way works on the H713.
++ */
++static bool mpeg4_rot_out;
++module_param(mpeg4_rot_out, bool, 0644);
++MODULE_PARM_DESC(mpeg4_rot_out,
++		 "MPEG-4: write the picture through the rotate path like the vendor library (default off)");
++
++static unsigned int cedrus_mpeg4_mbh_row_size(struct cedrus_ctx *ctx)
++{
++	return ctx->src_fmt.width > 2048 ? SZ_4K : SZ_2K;
++}
++
++static int cedrus_mpeg4_start(struct cedrus_ctx *ctx)
++{
++	struct cedrus_dev *dev = ctx->dev;
++	unsigned int mb_w = DIV_ROUND_UP(ctx->src_fmt.width, 16);
++	unsigned int mb_h = DIV_ROUND_UP(ctx->src_fmt.height, 16);
++	unsigned int wide = ctx->src_fmt.width > 2048;
++
++	ctx->codec.mpeg4.mbh_size = PAGE_ALIGN(ALIGN(mb_h, 2) *
++					       cedrus_mpeg4_mbh_row_size(ctx));
++	ctx->codec.mpeg4.dcac_size = PAGE_ALIGN(ALIGN(mb_w, 2) * 64);
++	ctx->codec.mpeg4.ncf_size = PAGE_ALIGN(ALIGN(mb_h, 2) * (wide ? 32 : 16));
++
++	ctx->codec.mpeg4.mbh_buf =
++		dma_alloc_attrs(dev->dev, ctx->codec.mpeg4.mbh_size,
++				&ctx->codec.mpeg4.mbh_buf_dma, GFP_KERNEL,
++				DMA_ATTR_NO_KERNEL_MAPPING);
++	if (!ctx->codec.mpeg4.mbh_buf)
++		goto err;
++
++	ctx->codec.mpeg4.dcac_buf =
++		dma_alloc_attrs(dev->dev, ctx->codec.mpeg4.dcac_size,
++				&ctx->codec.mpeg4.dcac_buf_dma, GFP_KERNEL,
++				DMA_ATTR_NO_KERNEL_MAPPING);
++	if (!ctx->codec.mpeg4.dcac_buf)
++		goto err;
++
++	ctx->codec.mpeg4.ncf_buf =
++		dma_alloc_attrs(dev->dev, ctx->codec.mpeg4.ncf_size,
++				&ctx->codec.mpeg4.ncf_buf_dma, GFP_KERNEL,
++				DMA_ATTR_NO_KERNEL_MAPPING);
++	if (!ctx->codec.mpeg4.ncf_buf)
++		goto err;
++
++	ctx->codec.mpeg4.packets =
++		kvmalloc_array(HY450_MPEG4_MAX_PACKETS,
++			       sizeof(struct hy450_mpeg4_packet), GFP_KERNEL);
++	if (!ctx->codec.mpeg4.packets)
++		goto err;
++
++	ctx->codec.mpeg4.packet_count = 0;
++	ctx->codec.mpeg4.packet_next = 0;
++
++	return 0;
++
++err:
++	ctx->current_codec->stop(ctx);
++	return -ENOMEM;
++}
++
++static void cedrus_mpeg4_stop(struct cedrus_ctx *ctx)
++{
++	struct cedrus_dev *dev = ctx->dev;
++
++	if (ctx->codec.mpeg4.mbh_buf)
++		dma_free_attrs(dev->dev, ctx->codec.mpeg4.mbh_size,
++			       ctx->codec.mpeg4.mbh_buf,
++			       ctx->codec.mpeg4.mbh_buf_dma,
++			       DMA_ATTR_NO_KERNEL_MAPPING);
++	if (ctx->codec.mpeg4.dcac_buf)
++		dma_free_attrs(dev->dev, ctx->codec.mpeg4.dcac_size,
++			       ctx->codec.mpeg4.dcac_buf,
++			       ctx->codec.mpeg4.dcac_buf_dma,
++			       DMA_ATTR_NO_KERNEL_MAPPING);
++	if (ctx->codec.mpeg4.ncf_buf)
++		dma_free_attrs(dev->dev, ctx->codec.mpeg4.ncf_size,
++			       ctx->codec.mpeg4.ncf_buf,
++			       ctx->codec.mpeg4.ncf_buf_dma,
++			       DMA_ATTR_NO_KERNEL_MAPPING);
++	kvfree(ctx->codec.mpeg4.packets);
++
++	ctx->codec.mpeg4.mbh_buf = NULL;
++	ctx->codec.mpeg4.dcac_buf = NULL;
++	ctx->codec.mpeg4.ncf_buf = NULL;
++	ctx->codec.mpeg4.packets = NULL;
++}
++
++static enum cedrus_irq_status cedrus_mpeg4_irq_status(struct cedrus_ctx *ctx)
++{
++	struct cedrus_dev *dev = ctx->dev;
++	u32 reg;
++
++	reg = cedrus_read(dev, VE_DEC_MPEG_STATUS);
++	reg &= VE_DEC_MPEG_STATUS_CHECK_MASK;
++
++	if (!reg)
++		return CEDRUS_IRQ_NONE;
++
++	if (reg & VE_DEC_MPEG_STATUS_CHECK_ERROR ||
++	    !(reg & VE_DEC_MPEG_STATUS_SUCCESS))
++		return CEDRUS_IRQ_ERROR;
++
++	return CEDRUS_IRQ_OK;
++}
++
++static void cedrus_mpeg4_irq_clear(struct cedrus_ctx *ctx)
++{
++	cedrus_write(ctx->dev, VE_DEC_MPEG_STATUS,
++		     VE_DEC_MPEG_STATUS_CHECK_MASK);
++}
++
++static void cedrus_mpeg4_irq_disable(struct cedrus_ctx *ctx)
++{
++	struct cedrus_dev *dev = ctx->dev;
++	u32 reg = cedrus_read(dev, VE_DEC_MPEG_CTRL);
++
++	reg &= ~VE_DEC_MPEG_CTRL_IRQ_MASK;
++
++	cedrus_write(dev, VE_DEC_MPEG_CTRL, reg);
++}
++
++/* Mp4SetVbvInfo + Mp4SetPacketInfo: start one video packet. */
++static void cedrus_mpeg4_start_packet(struct cedrus_ctx *ctx)
++{
++	struct cedrus_dev *dev = ctx->dev;
++	const struct hy450_mpeg4_packet *pkt =
++		&ctx->codec.mpeg4.packets[ctx->codec.mpeg4.packet_next];
++	unsigned int mb_w = ctx->codec.mpeg4.mb_width;
++	u32 bits = ctx->codec.mpeg4.src_bits;
++	u32 reg;
++
++	cedrus_write(dev, VE_DEC_MPEG_QP_INPUT, pkt->quant & 0x3f);
++	cedrus_write(dev, VE_DEC_MPEG_MBADDR,
++		     VE_DEC_MPEG_MBADDR_X(pkt->mb_start % mb_w) |
++		     VE_DEC_MPEG_MBADDR_Y(pkt->mb_start / mb_w));
++
++	cedrus_write(dev, VE_DEC_MPEG_STATUS, 0xffffffff);
++	cedrus_write(dev, VE_DEC_MPEG_CRTMBADDR, 0);
++	cedrus_write(dev, VE_DEC_MPEG_ERROR, 0);
++
++	cedrus_write(dev, VE_DEC_MPEG_VLD_OFFSET, pkt->bit_offset & 0x3fffffff);
++	/* The vendor rounds the length up to whole words; the buffer is padded. */
++	cedrus_write(dev, VE_DEC_MPEG_VLD_LEN,
++		     ALIGN(bits - pkt->bit_offset, 32) & 0x1fffffe0);
++	cedrus_write(dev, VE_DEC_MPEG_VLD_END_ADDR, ctx->codec.mpeg4.src_end);
++	cedrus_write(dev, VE_DEC_MPEG_VLD_ADDR, ctx->codec.mpeg4.vld_addr);
++
++	reg = VE_DEC_MPEG_TRIGGER_MB_BOUNDARY | VE_DEC_MPEG_TRIGGER_MPEG4 |
++	      VE_DEC_MPEG_TRIGGER_CHROMA_FMT_420 |
++	      VE_DEC_MPEG_TRIGGER_MB_NUM(pkt->mb_count) |
++	      VE_DEC_MPEG_TRIGGER_HW_MB_GOB;
++	ctx->codec.mpeg4.trigger = reg;
++}
++
++static void cedrus_mpeg4_trigger(struct cedrus_ctx *ctx)
++{
++	cedrus_write(ctx->dev, VE_DEC_MPEG_TRIGGER, ctx->codec.mpeg4.trigger);
++}
++
++/*
++ * A packet ended well: start the next one from the interrupt handler, as
++ * long as there is one. The job (and its watchdog) spans the whole VOP.
++ */
++static bool cedrus_mpeg4_irq_continue(struct cedrus_ctx *ctx)
++{
++	if (ctx->codec.mpeg4.packet_next + 1 >= ctx->codec.mpeg4.packet_count)
++		return false;
++
++	ctx->codec.mpeg4.packet_next++;
++	cedrus_mpeg4_irq_clear(ctx);
++	cedrus_mpeg4_start_packet(ctx);
++	cedrus_mpeg4_trigger(ctx);
++
++	return true;
++}
++
++static u32 cedrus_mpeg4_warp_delta(s32 v, bool halve)
++{
++	return (u32)(halve ? v >> 1 : v) & 0xffff;
++}
++
++static bool cedrus_mpeg4_warp_wide(const struct hy450_mpeg4_warp *w)
++{
++	return w->xx > 32767 || w->xx < -32768 || w->xy > 32767 ||
++	       w->xy < -32768 || w->yx > 32767 || w->yx < -32768 ||
++	       w->yy > 32767 || w->yy < -32768;
++}
++
++/* Mp4SetVopInfo, S-VOP part: the GMC warp. */
++static void cedrus_mpeg4_set_sprite(struct cedrus_ctx *ctx,
++				    const struct v4l2_ctrl_hy450_mpeg4_picture *pic)
++{
++	struct cedrus_dev *dev = ctx->dev;
++	const struct hy450_mpeg4_warp *l = &pic->warp_luma;
++	const struct hy450_mpeg4_warp *c = &pic->warp_chroma;
++	bool wide = cedrus_mpeg4_warp_wide(l) || cedrus_mpeg4_warp_wide(c);
++	u32 ssr;
++
++	ssr = (l->shift & 0x1f) | (c->shift & 0x1f) << 8;
++	if (wide)
++		ssr |= BIT(31) |
++		       (l->xx & 1) << 16 | (l->xy & 1) << 17 |
++		       (l->yx & 1) << 18 | (l->yy & 1) << 19 |
++		       (c->xx & 1) << 20 | (c->xy & 1) << 21 |
++		       (c->yx & 1) << 22 | (c->yy & 1) << 23;
++
++	cedrus_write(dev, VE_DEC_MPEG_SPRITE_LUMA_OFFSET,
++		     (u32)l->x0 << 16 | ((u32)l->y0 & 0xffff));
++	cedrus_write(dev, VE_DEC_MPEG_SPRITE_LUMA_DX,
++		     cedrus_mpeg4_warp_delta(l->xx, wide) << 16 |
++		     cedrus_mpeg4_warp_delta(l->xy, wide));
++	cedrus_write(dev, VE_DEC_MPEG_SPRITE_LUMA_DY,
++		     cedrus_mpeg4_warp_delta(l->yx, wide) << 16 |
++		     cedrus_mpeg4_warp_delta(l->yy, wide));
++	cedrus_write(dev, VE_DEC_MPEG_SPRITE_SHIFT, ssr);
++	cedrus_write(dev, VE_DEC_MPEG_SPRITE_CHROMA_X0, (u32)c->x0);
++	cedrus_write(dev, VE_DEC_MPEG_SPRITE_CHROMA_Y0, (u32)c->y0);
++	cedrus_write(dev, VE_DEC_MPEG_SPRITE_CHROMA_DX,
++		     cedrus_mpeg4_warp_delta(c->xx, wide) << 16 |
++		     cedrus_mpeg4_warp_delta(c->xy, wide));
++	cedrus_write(dev, VE_DEC_MPEG_SPRITE_CHROMA_DY,
++		     cedrus_mpeg4_warp_delta(c->yx, wide) << 16 |
++		     cedrus_mpeg4_warp_delta(c->yy, wide));
++
++	cedrus_write(dev, VE_DEC_MPEG_MV5,
++		     ((u32)pic->gmc_luma_mv[0] & 0x7fff) << 16 |
++		     ((u32)pic->gmc_luma_mv[1] & 0x7fff));
++	cedrus_write(dev, VE_DEC_MPEG_MV6,
++		     ((u32)pic->gmc_chroma_mv[0] & 0x7fff) << 16 |
++		     ((u32)pic->gmc_chroma_mv[1] & 0x7fff));
++}
++
++static int cedrus_mpeg4_check(struct cedrus_ctx *ctx,
++			      const struct v4l2_ctrl_hy450_mpeg4_picture *pic,
++			      const u32 *words, unsigned int nwords,
++			      u32 src_bits)
++{
++	unsigned int mb_w, mb_h, mbs, i;
++
++	if (!pic || !words)
++		return -EINVAL;
++
++	if (pic->version != HY450_MPEG4_UAPI_VERSION)
++		return -EINVAL;
++
++	if (!pic->width || !pic->height ||
++	    pic->width > ctx->src_fmt.width || pic->height > ctx->src_fmt.height ||
++	    pic->width > 2048 || pic->height > 2048)
++		return -EINVAL;
++
++	if (pic->vop_coding_type > HY450_MPEG4_VOP_S ||
++	    pic->sprite_warping_points > 3 || pic->sprite_warping_accuracy > 3)
++		return -EINVAL;
++
++	mb_w = DIV_ROUND_UP(pic->width, 16);
++	mb_h = DIV_ROUND_UP(pic->height, 16);
++	mbs = mb_w * mb_h;
++
++	if (!nwords || nwords % HY450_MPEG4_PACKET_WORDS ||
++	    nwords / HY450_MPEG4_PACKET_WORDS > HY450_MPEG4_MAX_PACKETS)
++		return -EINVAL;
++
++	for (i = 0; i < nwords; i += HY450_MPEG4_PACKET_WORDS) {
++		const struct hy450_mpeg4_packet *p =
++			(const struct hy450_mpeg4_packet *)&words[i];
++
++		if (p->bit_offset >= src_bits || !p->mb_count ||
++		    p->mb_start >= mbs || p->mb_count > mbs - p->mb_start ||
++		    !p->quant || p->quant > 31)
++			return -EINVAL;
++	}
++
++	return 0;
++}
++
++static int cedrus_mpeg4_setup(struct cedrus_ctx *ctx, struct cedrus_run *run)
++{
++	const struct v4l2_ctrl_hy450_mpeg4_picture *pic = run->mpeg4.picture;
++	struct cedrus_dev *dev = ctx->dev;
++	dma_addr_t src_addr, dst_luma, dst_chroma;
++	unsigned int mb_w, mb_h, i, npkt;
++	bool qpel, b_vop;
++	struct vb2_queue *vq;
++	u32 src_bits;
++	u32 reg;
++	int ret;
++
++	src_bits = vb2_get_plane_payload(&run->src->vb2_buf, 0) * 8;
++	ret = cedrus_mpeg4_check(ctx, pic, run->mpeg4.packets,
++				 run->mpeg4.packet_words, src_bits);
++	if (ret)
++		return ret;
++
++	npkt = run->mpeg4.packet_words / HY450_MPEG4_PACKET_WORDS;
++	memcpy(ctx->codec.mpeg4.packets, run->mpeg4.packets,
++	       npkt * sizeof(struct hy450_mpeg4_packet));
++	ctx->codec.mpeg4.packet_count = npkt;
++	ctx->codec.mpeg4.packet_next = 0;
++
++	mb_w = DIV_ROUND_UP(pic->width, 16);
++	mb_h = DIV_ROUND_UP(pic->height, 16);
++	ctx->codec.mpeg4.mb_width = mb_w;
++
++	qpel = pic->flags & HY450_MPEG4_FLAG_QUARTER_SAMPLE;
++	b_vop = pic->vop_coding_type == HY450_MPEG4_VOP_B;
++
++	cedrus_engine_enable(ctx);
++
++	/* Quantiser matrices (zigzag order), for MPEG quantisation only. */
++	if (pic->flags & HY450_MPEG4_FLAG_QUANT_TYPE) {
++		for (i = 0; i < 64; i++)
++			cedrus_write(dev, VE_DEC_MPEG_IQMINPUT,
++				     VE_DEC_MPEG_IQMINPUT_WEIGHT(i, pic->intra_quant_matrix[i]) |
++				     VE_DEC_MPEG_IQMINPUT_FLAG_INTRA);
++		for (i = 0; i < 64; i++)
++			cedrus_write(dev, VE_DEC_MPEG_IQMINPUT,
++				     VE_DEC_MPEG_IQMINPUT_WEIGHT(i, pic->non_intra_quant_matrix[i]) |
++				     VE_DEC_MPEG_IQMINPUT_FLAG_NON_INTRA);
++	}
++
++	/* VOP header. */
++	reg = 0;
++	if (pic->flags & HY450_MPEG4_FLAG_SHORT_VIDEO_HEADER)
++		reg |= VE_DEC_MPEG_VOPHDR_SHORT_VIDEO_HEADER |
++		       VE_DEC_MPEG_VOPHDR_H263_ESCAPE;
++	if (pic->flags & HY450_MPEG4_FLAG_INTERLACED)
++		reg |= VE_DEC_MPEG_VOPHDR_INTERLACED;
++	if (b_vop)
++		reg |= VE_DEC_MPEG_VOPHDR_CO_LOCATED_VOP_TYPE(pic->backward_ref_coding_type);
++	reg |= VE_DEC_MPEG_VOPHDR_SPRITE_ACCURACY(pic->sprite_warping_accuracy);
++	reg |= VE_DEC_MPEG_VOPHDR_WARPING_POINTS(pic->sprite_warping_points);
++	if (pic->flags & HY450_MPEG4_FLAG_QUANT_TYPE)
++		reg |= VE_DEC_MPEG_VOPHDR_QUANT_TYPE;
++	if (qpel)
++		reg |= VE_DEC_MPEG_VOPHDR_QUARTER_SAMPLE;
++	if (pic->flags & HY450_MPEG4_FLAG_RESYNC_MARKER_DISABLE)
++		reg |= VE_DEC_MPEG_VOPHDR_RESYNC_MARKER_DISABLE;
++	reg |= VE_DEC_MPEG_VOPHDR_CODING_TYPE(pic->vop_coding_type);
++	if (pic->flags & HY450_MPEG4_FLAG_ROUNDING_TYPE)
++		reg |= VE_DEC_MPEG_VOPHDR_ROUNDING_TYPE;
++	reg |= VE_DEC_MPEG_VOPHDR_INTRA_DC_VLC_THR(pic->intra_dc_vlc_thr);
++	if (pic->flags & HY450_MPEG4_FLAG_TOP_FIELD_FIRST)
++		reg |= VE_DEC_MPEG_VOPHDR_TOP_FIELD_FIRST;
++	if (pic->flags & HY450_MPEG4_FLAG_ALTERNATE_VERTICAL_SCAN)
++		reg |= VE_DEC_MPEG_VOPHDR_ALTERNATE_VERTICAL_SCAN;
++	if (pic->vop_coding_type != HY450_MPEG4_VOP_I)
++		reg |= VE_DEC_MPEG_VOPHDR_FCODE_FORWARD(pic->vop_fcode_forward);
++	if (b_vop)
++		reg |= VE_DEC_MPEG_VOPHDR_FCODE_BACKWARD(pic->vop_fcode_backward);
++	cedrus_write(dev, VE_DEC_MPEG_VOPHDR, reg);
++
++	/* Size in macroblocks; the stored width is even. */
++	cedrus_write(dev, VE_DEC_MPEG_PICCODEDSIZE,
++		     ALIGN(mb_w, 2) << 16 | (mb_w & 0xff) << 8 | (mb_h & 0xff));
++	cedrus_write(dev, VE_DEC_MPEG_MBADDR, 0);
++
++	/* Control. */
++	reg = VE_DEC_MPEG_CTRL_IRQ_MASK | VE_DEC_MPEG_CTRL_MC_NO_WRITEBACK |
++	      VE_DEC_MPEG_CTRL_MC_CACHE_EN | VE_DEC_MPEG_CTRL_QP_AC_DC_OUT_EN |
++	      VE_DEC_MPEG_CTRL_MVCS_FLD_HM;
++	if (mpeg4_rot_out)
++		reg |= VE_DEC_MPEG_CTRL_ROTATE_SCALE_OUT_EN;
++	if (pic->vop_coding_type == HY450_MPEG4_VOP_P)
++		reg |= VE_DEC_MPEG_CTRL_NC_FLAG_OUT_EN;
++	if (qpel)
++		reg |= VE_DEC_MPEG_CTRL_MVCS_FLD_QM(pic->qpel_field_mode) |
++		       VE_DEC_MPEG_CTRL_MVCS_MV1_QM(pic->qpel_mv1_mode) |
++		       VE_DEC_MPEG_CTRL_MVCS_MV4_QM(pic->qpel_mv4_mode);
++	cedrus_write(dev, VE_DEC_MPEG_CTRL, reg);
++
++	/* Decode format only; the packet trigger starts the engine. */
++	cedrus_write(dev, VE_DEC_MPEG_TRIGGER, VE_DEC_MPEG_TRIGGER_MPEG4);
++
++	cedrus_write(dev, VE_DEC_MPEG_PICBOUNDSIZE,
++		     VE_DEC_MPEG_PICBOUNDSIZE_WIDTH(pic->boundary_width) |
++		     VE_DEC_MPEG_PICBOUNDSIZE_HEIGHT(pic->boundary_height));
++
++	/* Side buffers (1 KiB aligned; the low 10 bits are ignored). */
++	cedrus_write(dev, VE_DEC_MPEG_NCF_ADDR, ctx->codec.mpeg4.ncf_buf_dma);
++	cedrus_write(dev, VE_DEC_MPEG_MBH_ADDR, ctx->codec.mpeg4.mbh_buf_dma);
++	cedrus_write(dev, VE_DEC_MPEG_DCAC_ADDR, ctx->codec.mpeg4.dcac_buf_dma);
++
++	/* Pictures. */
++	dst_luma = cedrus_dst_buf_addr(ctx, &run->dst->vb2_buf, 0);
++	dst_chroma = cedrus_dst_buf_addr(ctx, &run->dst->vb2_buf, 1);
++	cedrus_write(dev, VE_DEC_MPEG_REC_LUMA, dst_luma);
++	cedrus_write(dev, VE_DEC_MPEG_REC_CHROMA, dst_chroma);
++	if (mpeg4_rot_out) {
++		cedrus_write(dev, VE_DEC_MPEG_ROT_LUMA, dst_luma);
++		cedrus_write(dev, VE_DEC_MPEG_ROT_CHROMA, dst_chroma);
++	}
++
++	vq = v4l2_m2m_get_vq(ctx->fh.m2m_ctx, V4L2_BUF_TYPE_VIDEO_CAPTURE);
++	/* Unused references are 0, as the vendor library leaves them. */
++	cedrus_write(dev, VE_DEC_MPEG_FWD_REF_LUMA_ADDR, 0);
++	cedrus_write(dev, VE_DEC_MPEG_FWD_REF_CHROMA_ADDR, 0);
++	cedrus_write(dev, VE_DEC_MPEG_BWD_REF_LUMA_ADDR, 0);
++	cedrus_write(dev, VE_DEC_MPEG_BWD_REF_CHROMA_ADDR, 0);
++	if (pic->vop_coding_type != HY450_MPEG4_VOP_I)
++		cedrus_write_ref_buf_addr(ctx, vq, pic->forward_ref_ts,
++					  VE_DEC_MPEG_FWD_REF_LUMA_ADDR,
++					  VE_DEC_MPEG_FWD_REF_CHROMA_ADDR);
++	if (b_vop)
++		cedrus_write_ref_buf_addr(ctx, vq, pic->backward_ref_ts,
++					  VE_DEC_MPEG_BWD_REF_LUMA_ADDR,
++					  VE_DEC_MPEG_BWD_REF_CHROMA_ADDR);
++
++	if (pic->vop_coding_type == HY450_MPEG4_VOP_S)
++		cedrus_mpeg4_set_sprite(ctx, pic);
++
++	if (b_vop) {
++		cedrus_write(dev, VE_DEC_MPEG_TRBTRD_FRAME,
++			     (u32)pic->trb << 16 | pic->trd);
++		cedrus_write(dev, VE_DEC_MPEG_TRBTRD_FIELD,
++			     (pic->flags & HY450_MPEG4_FLAG_INTERLACED) ?
++			     (u32)(pic->trb_field & 0xff) << 8 |
++			     (pic->trd_field & 0xff) : 0);
++	}
++
++	/* The VOP's bitstream. */
++	src_addr = vb2_dma_contig_plane_dma_addr(&run->src->vb2_buf, 0);
++	ctx->codec.mpeg4.src_bits = src_bits;
++	ctx->codec.mpeg4.src_end = src_addr +
++				   vb2_plane_size(&run->src->vb2_buf, 0) - 1;
++	ctx->codec.mpeg4.vld_addr = VE_DEC_MPEG_VLD_ADDR_BASE(src_addr) |
++				    VE_DEC_MPEG_VLD_ADDR_VALID_PIC_DATA |
++				    VE_DEC_MPEG_VLD_ADDR_LAST_PIC_DATA |
++				    VE_DEC_MPEG_VLD_ADDR_FIRST_PIC_DATA;
++
++	cedrus_mpeg4_start_packet(ctx);
++
++	return 0;
++}
++
++struct cedrus_dec_ops cedrus_dec_ops_mpeg4 = {
++	.irq_clear	= cedrus_mpeg4_irq_clear,
++	.irq_disable	= cedrus_mpeg4_irq_disable,
++	.irq_status	= cedrus_mpeg4_irq_status,
++	.irq_continue	= cedrus_mpeg4_irq_continue,
++	.setup		= cedrus_mpeg4_setup,
++	.start		= cedrus_mpeg4_start,
++	.stop		= cedrus_mpeg4_stop,
++	.trigger	= cedrus_mpeg4_trigger,
++};
+--- /dev/null
++++ b/drivers/staging/media/sunxi/cedrus/hy450-mpeg4-ctrls.h
+@@ -0,0 +1,141 @@
++/* SPDX-License-Identifier: ((GPL-2.0+ WITH Linux-syscall-note) OR BSD-3-Clause) */
++/*
++ * HY450-PRIVATE V4L2 stateless MPEG-4 Part 2 uAPI (2026-12-12).
++ *
++ * Not an upstream interface: there is no stateless MPEG-4 Part 2 uAPI in
++ * mainline. It exists for the Allwinner H713 video engine (cedrus) on the
++ * Magcubic HY450 and is shared, byte for byte, by two copies of this file:
++ *
++ *   kernel  drivers/staging/media/sunxi/cedrus/hy450-mpeg4-ctrls.h
++ *   FFmpeg  libavcodec/hy450-mpeg4-ctrls.h
++ *
++ * Change both or neither; HY450_MPEG4_UAPI_VERSION must change with any
++ * layout change (the picture control's size changes with it, so a mismatched
++ * pair fails S_EXT_CTRLS with -EINVAL instead of decoding garbage).
++ *
++ * One request decodes one VOP (MPEG-4 Part 2, including short_video_header
++ * VOPs, i.e. baseline H.263 pictures):
++ *
++ *   OUTPUT buffer    the VOP's bytes from the byte holding the first bit of
++ *                    macroblock data (plus at least 4 zero bytes of padding).
++ *   PICTURE control  VOL/VOP fields, quantiser matrices, references.
++ *   PACKETS control  dynamic array of struct hy450_mpeg4_packet: one entry
++ *                    per video packet (resync marker) or per group of GOBs
++ *                    that starts with a GOB header (short_video_header).
++ *                    The engine does not parse packet/GOB headers; userspace
++ *                    does and hands over where each packet's macroblock data
++ *                    starts, its first macroblock, macroblock count and
++ *                    quantiser.
++ */
++#ifndef _HY450_MPEG4_CTRLS_H_
++#define _HY450_MPEG4_CTRLS_H_
++
++#include <linux/types.h>
++#include <linux/videodev2.h>
++#include <linux/v4l2-controls.h>
++
++#define HY450_MPEG4_UAPI_VERSION		1
++
++/* Coded format of the OUTPUT queue: one MPEG-4 Part 2 VOP per buffer. */
++#define V4L2_PIX_FMT_HY450_MPEG4_VOP	v4l2_fourcc('H', 'M', '4', 'V')
++
++/* Far above every upstream stateless control (AV1, the highest, sits near +500). */
++#define V4L2_CID_HY450_MPEG4_BASE	(V4L2_CID_CODEC_STATELESS_BASE + 0x700)
++/* u8 array of sizeof(struct v4l2_ctrl_hy450_mpeg4_picture) bytes */
++#define V4L2_CID_HY450_MPEG4_PICTURE	(V4L2_CID_HY450_MPEG4_BASE + 0)
++/* dynamic u32 array, 4 words (struct hy450_mpeg4_packet) per packet */
++#define V4L2_CID_HY450_MPEG4_PACKETS	(V4L2_CID_HY450_MPEG4_BASE + 1)
++
++#define HY450_MPEG4_MAX_PACKETS		8192
++#define HY450_MPEG4_PACKET_WORDS	4
++
++struct hy450_mpeg4_packet {
++	__u32 bit_offset;	/* first macroblock bit, from the OUTPUT buffer start */
++	__u32 mb_start;		/* macroblock address (raster order) */
++	__u32 mb_count;		/* macroblocks in this packet */
++	__u32 quant;		/* quant_scale / GQUANT, 1..31 */
++};
++
++/* vop_coding_type / backward_ref_coding_type */
++#define HY450_MPEG4_VOP_I		0
++#define HY450_MPEG4_VOP_P		1
++#define HY450_MPEG4_VOP_B		2
++#define HY450_MPEG4_VOP_S		3
++
++#define HY450_MPEG4_FLAG_SHORT_VIDEO_HEADER	(1u << 0)
++#define HY450_MPEG4_FLAG_INTERLACED		(1u << 1)
++#define HY450_MPEG4_FLAG_QUANT_TYPE		(1u << 2)	/* MPEG (matrix) quantisation */
++#define HY450_MPEG4_FLAG_QUARTER_SAMPLE		(1u << 3)
++#define HY450_MPEG4_FLAG_RESYNC_MARKER_DISABLE	(1u << 4)
++#define HY450_MPEG4_FLAG_ROUNDING_TYPE		(1u << 5)	/* vop_rounding_type */
++#define HY450_MPEG4_FLAG_TOP_FIELD_FIRST	(1u << 6)
++#define HY450_MPEG4_FLAG_ALTERNATE_VERTICAL_SCAN (1u << 7)
++
++/*
++ * One affine transform of the GMC warp, in the vendor library's form
++ * (Allwinner CedarX mpeg4 calc_affine_transforms_Npoint): position
++ * (x0, y0) plus per-pixel deltas, all in units of 1 << shift.
++ */
++struct hy450_mpeg4_warp {
++	__s32 x0;
++	__s32 y0;
++	__s32 xx;
++	__s32 xy;
++	__s32 yx;
++	__s32 yy;
++	__u8 shift;
++	__u8 reserved[3];
++};
++
++struct v4l2_ctrl_hy450_mpeg4_picture {
++	__u32 version;			/* HY450_MPEG4_UAPI_VERSION */
++	__u32 flags;			/* HY450_MPEG4_FLAG_* */
++
++	__u64 forward_ref_ts;		/* P, S, B: capture buffer timestamps */
++	__u64 backward_ref_ts;		/* B only */
++
++	__u16 width;			/* vop width / height in pixels */
++	__u16 height;
++	/*
++	 * Picture boundary for motion compensation, in pixels: the
++	 * macroblock-aligned size, or the exact size for streams of encoders
++	 * that predict from the unpadded edge (FFmpeg's FF_BUG_EDGE).
++	 */
++	__u16 boundary_width;
++	__u16 boundary_height;
++
++	__u16 trd;			/* B: frame distances */
++	__u16 trb;
++	__u16 trd_field;		/* B, interlaced: field distances (x2) */
++	__u16 trb_field;
++
++	__u8 vop_coding_type;		/* HY450_MPEG4_VOP_* */
++	__u8 backward_ref_coding_type;	/* B: type of the backward reference */
++	__u8 intra_dc_vlc_thr;		/* the 3-bit code, not the QP threshold */
++	__u8 vop_fcode_forward;
++	__u8 vop_fcode_backward;
++	/*
++	 * Quarter-sample chroma vector derivation (VE control bits 20-25),
++	 * picked by userspace from the stream's encoder, as the vendor
++	 * library does: 1-MV, 4-MV and field modes, 0..3 each.
++	 */
++	__u8 qpel_mv1_mode;
++	__u8 qpel_mv4_mode;
++	__u8 qpel_field_mode;
++
++	/* S-VOPs (GMC) */
++	__u8 sprite_warping_points;	/* effective points, 0..3 */
++	__u8 sprite_warping_accuracy;	/* 0..3 */
++	__u8 reserved0[2];
++	__s32 gmc_luma_mv[2];		/* x, y */
++	__s32 gmc_chroma_mv[2];
++	struct hy450_mpeg4_warp warp_luma;
++	struct hy450_mpeg4_warp warp_chroma;
++
++	/* zigzag scan order, used with HY450_MPEG4_FLAG_QUANT_TYPE */
++	__u8 intra_quant_matrix[64];
++	__u8 non_intra_quant_matrix[64];
++	__u8 reserved1[4];
++};
++
++#endif /* _HY450_MPEG4_CTRLS_H_ */

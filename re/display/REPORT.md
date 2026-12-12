@@ -36,7 +36,7 @@ Offline reverse engineering, 2026-12-01, July build. [C] means confirmed from th
   - primaries R .618/.324, G .300/.607, B .157/.038, D65, gamma 2.2
   - backlight PWM ch2, 25 kHz, active-low
 - **pq_colortemp.ini:** every row is offset 0 and gain 512 (flat), so STANDARD, COOL, WARM and USER are identical.
-- **prj_mode = 0:** front/table projection.
+- **prj_mode = 0:** front/table projection. (Correction 2026-12-12: prj_mode is the brightness/fan device mode, reverse-engineering.md; the projection orientation is the panel MirrorMode + the runtime RPC THal_Vp_Wce_SetMirrorMode, wiki/projection.md.)
 - **Picture modes:** `/vendor/etc/tvconfig/pq_picturemode.ini`, plus `pq_factory_extern.ini`, `pqcontrol_custom_setting.xml` and `tvpq.db`.
   - Override search order: `/data/vendor/tvconfig/`, then `/oem/etc/tvconfig/`.
   - Factory white balance is written to `/Reserve0/pq_colortemp.ini` via `updateReserve0Crc`.

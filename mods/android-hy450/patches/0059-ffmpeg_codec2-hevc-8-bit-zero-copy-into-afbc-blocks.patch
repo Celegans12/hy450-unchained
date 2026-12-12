@@ -1,0 +1,180 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] ffmpeg_codec2: HEVC 8-bit zero-copy into AFBC blocks
+
+HY450 (2026-12-12). On by default (persist.vendor.ffmpeg_codec2.afbc=false turns it off): HEVC sessions
+ask the v4l2request hwcontext for AFBC frames (ffmpeg 0058). The output
+blocks then use the Arm gralloc forced format 0x0409810c
+(YUV420_8BIT_I | AFBC | SPLIT | SPARSE; persist.vendor.ffmpeg_codec2.afbc_format
+overrides it), no CPU usage, (ALIGN(h + 4, 16) + 16) rows; each frame goes
+out cropped to the picture (top = 4). SurfaceFlinger, drm_hwcomposer (the
+AFBD video plane, kernel 0941) and the Mali GPU read these blocks as they
+are; a stream the VE scales, 10-bit, or a CPU consumer stays on NV12.
+Measured: HEVC 1080p 261-280 frames/s against 187-231 linear (stock 256),
+bit-exact. Repository: external/ffmpeg_codec2.
+---
+
+--- a/C2FFMPEGVideoDecodeComponent.cpp
++++ b/C2FFMPEGVideoDecodeComponent.cpp
+@@ -72,6 +72,17 @@
+  * the engine always has the next request. persist.vendor.ffmpeg_codec2.inflight = frames held (default 2,
+  * 0 = wait per frame as before). Flush/stop drop the held frames; EOS and drain send them all.
+  */
++/*
++ * HY450 AFBC (2026-12-12): 8-bit HEVC is decoded as the video engine's own Arm AFBC frame (16x16, sparse,
++ * split; the picture starts 4 rows down) unless persist.vendor.ffmpeg_codec2.afbc is false: the engine writes
++ * and reads its references compressed, and the display (AFBD video plane) and the GPU read the same frame.
++ * The blocks use the Arm gralloc forced format YUV420_8BIT_I | AFBC | SPARSE | SPLIT (sentinel bit 15),
++ * persist.vendor.ffmpeg_codec2.afbc_format overrides it for tests; no CPU usage. Frames go out cropped to
++ * the picture (top = 4). Unscaled pictures only: a stream the VE scales down stays NV12.
++ */
++static constexpr int kAfbcGrallocFormat = 0x0409810c;
++static const C2MemoryUsage kAfbcUsage = { 0, 0 };
++
+ static constexpr uint32_t kZcInflightDefault = 2u;
+ static constexpr uint32_t kZcInflightMax = 4u;
+ 
+@@ -96,7 +107,9 @@
+       mZcHeight(0),
+       mZcFrames(0),
+       mZcCopies(0),
+-      mZcInflight(0) {
++      mZcInflight(0),
++      mZcAfbc(false),
++      mZcAfbcFormat(0) {
+     ALOGD("C2FFMPEGVideoDecodeComponent: mediaType = %s", componentInfo->mediaType);
+ }
+ 
+@@ -255,6 +268,10 @@
+     v4l2->ext_release_buffer = zcReleaseBufferCb;
+     v4l2->ext_opaque = this;
+     v4l2->ext_async = mZcInflight > 0 ? 1 : 0;
++    v4l2->ext_afbc = mCodecID == AV_CODEC_ID_HEVC &&
++                     base::GetBoolProperty("persist.vendor.ffmpeg_codec2.afbc", true);
++    mZcAfbcFormat = base::GetIntProperty("persist.vendor.ffmpeg_codec2.afbc_format", kAfbcGrallocFormat);
++    mZcAfbc = false;
+     mZcEnabled = true;
+     ALOGI("zero-copy: %u frames in flight", mZcInflight);
+ }
+@@ -320,8 +337,9 @@
+     // The pool given to process() already waits while the display holds every buffer; retry the rest
+     // briefly (about 1 s) before failing the frame.
+     for (int i = 0; i < 500; i++) {
+-        err = mOutputPool->fetchGraphicBlock(width, height, ffmpeg_codec2_output_hal_format(),
+-                                             kOutputUsage, block);
++        err = mZcAfbc ? mOutputPool->fetchGraphicBlock(width, height, mZcAfbcFormat, kAfbcUsage, block)
++                      : mOutputPool->fetchGraphicBlock(width, height, ffmpeg_codec2_output_hal_format(),
++                                                       kOutputUsage, block);
+         if (err != C2_BLOCKING && err != C2_TIMED_OUT) {
+             break;
+         }
+@@ -381,6 +399,36 @@
+     return 0;
+ }
+ 
++// HY450 AFBC: one block shows how large the pool's AFBC blocks are; the engine needs DIV_ROUND_UP(w, 16) x
++// DIV_ROUND_UP(h + 4, 16) superblocks of 400 bytes + 0x420, which the hwcontext checks against the size.
++// The block covers the picture's rows plus the 4-row top crop, and one more superblock row for the slack.
++int C2FFMPEGVideoDecodeComponent::zcProbeAfbc(uint32_t width, uint32_t height, uint32_t* size) {
++    const uint32_t blockHeight = ((height + HY450_AFBC_TOP_CROP + 15u) & ~15u) + 16u;
++    std::shared_ptr<C2GraphicBlock> block;
++
++    mZcAfbc = true;
++    c2_status_t err = zcFetchBlock(width, blockHeight, &block);
++    const C2Handle* handle = err == C2_OK ? block->handle() : nullptr;
++    if (!handle || handle->numFds < 1 || handle->data[0] < 0) {
++        ALOGW("zero-copy: no %ux%u AFBC block (format %#x, err %d): NV12", width, blockHeight, mZcAfbcFormat, err);
++        mZcAfbc = false;
++        return -1;
++    }
++    off_t bytes = lseek(handle->data[0], 0, SEEK_END);
++    lseek(handle->data[0], 0, SEEK_SET);
++    if (bytes <= 0) {
++        mZcAfbc = false;
++        return -1;
++    }
++    *size = (uint32_t)bytes;
++    mZcWidth = width;
++    mZcHeight = blockHeight;
++    mZcActive = true;
++    ALOGI("zero-copy: decoding %ux%u into AFBC blocks (%ux%u, format %#x, %u bytes)",
++          width, height, width, blockHeight, mZcAfbcFormat, *size);
++    return 0;
++}
++
+ int C2FFMPEGVideoDecodeComponent::zcGetBuffer(AVV4L2RequestExternalBuffer* buf) {
+     std::shared_ptr<C2GraphicBlock> block;
+     c2_status_t err = zcFetchBlock(mZcWidth, mZcHeight, &block);
+@@ -407,9 +455,13 @@
+ 
+ int C2FFMPEGVideoDecodeComponent::zcProbeFormat(void* opaque, uint32_t pixelformat, uint32_t width,
+         uint32_t height, uint32_t* pitch, uint32_t* chromaOffset, uint32_t* size) {
+-    (void)pixelformat;  // the hwcontext only offers NV12
+     C2FFMPEGVideoDecodeComponent* self = static_cast<C2FFMPEGVideoDecodeComponent*>(opaque);
+     self->mZcActive = false;
++    self->mZcAfbc = false;
++    if (pixelformat == V4L2_PIX_FMT_SUNXI_AFBC8) {
++        *pitch = *chromaOffset = 0;
++        return self->zcProbeAfbc(width, height, size);
++    }
+     return self->zcProbe(width, height, pitch, chromaOffset, size);
+ }
+ 
+@@ -455,6 +507,7 @@
+     mPendingWorkQueue.clear();
+     mZcEnabled = false;
+     mZcActive = false;
++    mZcAfbc = false;
+     mOutputPool.reset();
+ }
+ 
+@@ -790,14 +843,16 @@
+         }
+     }
+ 
++    bool afbcOut = false;
+     if (zcBlock && !zcBlock->output) {
+         // The decoder wrote this frame into a pool block: send the block itself.
+         zcBlock->output = true;
++        afbcOut = mZcAfbc;
+         block = zcBlock->block;
+         err = C2_OK;
+         if (mZcFrames++ == 0) {
+-            ALOGI("outputFrame: zero-copy output (%d x %d in a %u x %u block)",
+-                  mFrame->width, mFrame->height, mZcWidth, mZcHeight);
++            ALOGI("outputFrame: zero-copy output (%d x %d in a %u x %u %s block)",
++                  mFrame->width, mFrame->height, mZcWidth, mZcHeight, mZcAfbc ? "AFBC" : "NV12");
+         }
+     } else {
+         if (zcBlock) {
+@@ -833,7 +888,10 @@
+         err = getOutputBuffer(&wView);
+     }
+     if (err == C2_OK) {
+-        std::shared_ptr<C2Buffer> buffer = createGraphicBuffer(std::move(block), C2Rect(mFrame->width, mFrame->height));
++        // HY450 AFBC: the engine writes the picture HY450_AFBC_TOP_CROP rows down in its frame
++        const uint32_t cropTop = afbcOut ? HY450_AFBC_TOP_CROP : 0u;
++        std::shared_ptr<C2Buffer> buffer = createGraphicBuffer(
++                std::move(block), C2Rect(mFrame->width, mFrame->height).at(0, cropTop));
+ 
+         buffer->setInfo(mIntf->getPixelFormatInfo());
+ 
+
+--- a/C2FFMPEGVideoDecodeComponent.h
++++ b/C2FFMPEGVideoDecodeComponent.h
+@@ -69,6 +69,7 @@
+     void zcSetup();
+     c2_status_t zcFetchBlock(uint32_t width, uint32_t height, std::shared_ptr<C2GraphicBlock>* block);
+     int zcProbe(uint32_t width, uint32_t height, uint32_t* pitch, uint32_t* chromaOffset, uint32_t* size);
++    int zcProbeAfbc(uint32_t width, uint32_t height, uint32_t* size);
+     int zcGetBuffer(AVV4L2RequestExternalBuffer* buf);
+     static int zcProbeFormat(void* opaque, uint32_t pixelformat, uint32_t width, uint32_t height,
+                              uint32_t* pitch, uint32_t* chromaOffset, uint32_t* size);
+@@ -104,6 +105,8 @@
+     uint64_t mZcFrames;   // frames handed out without a copy
+     uint64_t mZcCopies;   // frames of a zero-copy session that still needed a copy (shown twice)
+     uint32_t mZcInflight; // frames held back so the engine has the next request queued (0 = wait per frame)
++    bool mZcAfbc;         // the blocks are AFBC (the video engine's own frame), see zcProbeAfbc()
++    int mZcAfbcFormat;    // gralloc format of the AFBC blocks
+     std::deque<AVFrame*> mZcHeld;  // decoded frames, oldest first; the hardware may still be writing them
+ };
+ 

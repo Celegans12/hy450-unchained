@@ -30,5 +30,23 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Projection mode (front/rear/ceiling, wiki/projection.md): Settings -> Device Preferences ->
+             Projection (TvSettings patch 0057) and the launcher's settings row. -->
+        <activity android:name=".ProjectionActivity"
+                  android:exported="true"
+                  android:label="Projection"
+                  android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"
+                  android:screenOrientation="landscape"
+                  android:excludeFromRecents="true"
+                  android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="org.hy450.keystone.PROJECTION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_SETTINGS" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

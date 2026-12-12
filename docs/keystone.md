@@ -136,3 +136,4 @@ Helper: `keystone/tools/keystone-live.sh` (ADB=... for the target).
 - Measure the axis map and throw ratio (test step 4), then set the defaults in device.mk.
 - Remote shortcut to the keystone screen (e.g. long press of a focus key in HY450Focus) - small follow-up.
 - SELinux rules when enforcing is switched on (draft in `keystone/sepolicy/`).
+- Projection mode (2026-12-12, [projection.md](projection.md)): the Projection panel lives in this app (ProjectionActivity) and remaps the manual corners on a mode change.

@@ -1,0 +1,286 @@
+From: HY450 <hy450@localhost>
+Subject: [PATCH] media: cedrus: h713: AFBC reconstruction for 8-bit H.265 on the scaled path
+
+The stock H.265 library (libawh265) writes every picture of 1080p and up
+as Arm AFBC (YUV420 8-bit, 16x16 superblocks, split, sparse) and decodes
+from it: the compressed picture is the reference, so both the picture
+write and the motion-compensation reads shrink. Stock does exactly this on
+its scaled 4K -> 1080p path, with a linear secondary output for display.
+
+Do the same on cedrus' scaled path for 8-bit H.265: the private
+reconstruction becomes an AFBC buffer (vendor FBM size: 16x16 blocks over
+height + 4 rows, 400 bytes each, plus 0x420), programmed as the vendor
+does (VE_MODE bits 4, 12 and 29 for the H.265 engine; primary format code
+5 with chroma length and strides 0; luma slot = the buffer, chroma slot =
+one shared aux buffer of w*h/4), and the scaled linear secondary output is
+unchanged. Register values from the vendor libraries (libVE FUN_0001680c,
+libawh265 HevcSetOutputConfigReg 0x2a74c, libfbm), see the projector
+repo's re/afbc/REPORT.md. 10-bit and H.264 keep the tiled reconstruction
+(H.264's vendor AFBC is a display output, not a reference format).
+
+Measured on the HY450 (2026-12-12, VE 600 MHz, codecbench fast): HEVC
+2160p -> 1080p 65.6 -> 68.5 frames/s (stock 66.9). Hashes identical to
+the linear/tiled references for hevc_2160p30 (plain + seek),
+3840x1600, 1440p (plain + seek), and unchanged for 1080p H.265, 10-bit
+H.265 and H.264. Off with sunxi_cedrus.afbc_ref=0; 2 also logs the first
+header bytes of finished frames.
+
+A 1:1 split for 1080p streams (AFBC reconstruction + linear secondary)
+was also bit-exact and ~3 % faster than the direct path (245/241/227 vs
+237/235/223), but costs a private reconstruction per capture buffer; the
+full gain needs AFBC capture buffers on the display path instead.
+---
+--- a/drivers/staging/media/sunxi/cedrus/cedrus.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus.c
+@@ -681,6 +681,10 @@
+ 	cedrus_hw_remove(dev);
+ }
+ 
++unsigned int cedrus_afbc_ref = 1;
++module_param_named(afbc_ref, cedrus_afbc_ref, uint, 0644);
++MODULE_PARM_DESC(afbc_ref, "8-bit H.265 reconstruction on the scaled path in AFBC: 0 = off (tiled), 1 = on (default), 2 = on and log AFBC header words; read when a stream starts");
++
+ static const struct cedrus_variant sun4i_a10_cedrus_variant = {
+ 	.capabilities	= CEDRUS_CAPABILITY_MPEG2_DEC |
+ 			  CEDRUS_CAPABILITY_H264_DEC |
+--- a/drivers/staging/media/sunxi/cedrus/cedrus.h
++++ b/drivers/staging/media/sunxi/cedrus/cedrus.h
+@@ -122,6 +122,7 @@
+ 	void				*recon;
+ 	dma_addr_t			recon_dma;
+ 	size_t				recon_size;
++	unsigned long			recon_attrs;
+ 
+ 	union {
+ 		struct {
+@@ -174,6 +175,15 @@
+ 	struct v4l2_rect		compose;
+ 	void				*scaler_buf;
+ 	dma_addr_t			scaler_buf_addr;
++	/*
++	 * The reconstruction is AFBC (afbc_ref). Latched with the
++	 * reconstruction format; afbc_aux is the shared buffer the vendor puts
++	 * into every frame-info chroma slot in AFBC + polyphase-scaler mode.
++	 */
++	bool				afbc_recon;
++	void				*afbc_aux;
++	dma_addr_t			afbc_aux_addr;
++	size_t				afbc_aux_size;
+ 	struct cedrus_dec_ops		*current_codec;
+ 	unsigned int			bit_depth;
+ 	/*
+@@ -337,6 +347,8 @@
+  * the whole coded frame -- because it was scaled, or because it was cropped, or
+  * both.
+  */
++extern unsigned int cedrus_afbc_ref;
++
+ static inline bool cedrus_scaling(struct cedrus_ctx *ctx)
+ {
+ 	return ctx->compose.width != ctx->src_fmt.width ||
+@@ -353,6 +365,23 @@
+  * reconstructs into is the buffer's private full-size one.  Getting this
+  * wrong does not fail cleanly: it produces plausible-looking corruption.
+  */
++/*
++ * Vendor FBM size of one 8-bit AFBC frame (libfbm FbmCreateBuffer): 16x16
++ * superblocks over (height + 4) rows -- the engine writes the picture four
++ * rows down (header top_crop = 4) -- at 16 header + 384 body bytes each, plus
++ * 0x420. The engine needs no other address: header entries carry the body
++ * offsets, so luma slot = buffer, chroma slot unused.
++ */
++static inline size_t cedrus_afbc_size(unsigned int w, unsigned int h)
++{
++	return (size_t)DIV_ROUND_UP(w, 16) * DIV_ROUND_UP(h + 4, 16) * 400 + 0x420;
++}
++
++static inline bool cedrus_afbc_active(struct cedrus_ctx *ctx)
++{
++	return ctx->afbc_recon && ctx->afbc_aux && cedrus_scaling(ctx);
++}
++
+ static inline dma_addr_t cedrus_frame_addr(struct cedrus_ctx *ctx,
+ 					   struct vb2_buffer *buf,
+ 					   unsigned int plane)
+@@ -366,6 +395,8 @@
+ 		cbuf = vb2_to_cedrus_buffer(buf);
+ 		if (WARN_ON_ONCE(!cbuf->recon))
+ 			return 0;
++		if (cedrus_afbc_active(ctx))
++			return plane ? ctx->afbc_aux_addr : cbuf->recon_dma;
+ 		return cbuf->recon_dma +
+ 			       (dma_addr_t)ctx->recon_fmt.bytesperline *
+ 			       ctx->recon_fmt.height * plane;
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_dec.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_dec.c
+@@ -21,6 +21,7 @@
+ #include "cedrus.h"
+ #include "cedrus_dec.h"
+ #include "cedrus_hw.h"
++#include "cedrus_regs.h"
+ 
+ void cedrus_device_run(void *priv)
+ {
+@@ -134,6 +135,20 @@
+ 	cedrus_dst_format_set(dev, cedrus_scaling(ctx) ? &ctx->recon_fmt
+ 						       : &ctx->dst_fmt);
+ 
++	/*
++	 * AFBC reconstruction (afbc_ref): primary output as the vendor programs it
++	 * (HevcSetOutputConfigReg with pixel format 0x1c): primary format code
++	 * 5, and FbmGetBufferSize returns nothing for AFBC, so chroma length
++	 * and line strides stay 0. cedrus_sd_program() then adds the linear
++	 * secondary output exactly as for the tiled reconstruction.
++	 */
++	if (cedrus_afbc_active(ctx)) {
++		cedrus_write(dev, VE_PRIMARY_OUT_FMT, VE_PRIMARY_OUT_FMT_AFBC);
++		cedrus_write(dev, VE_PRIMARY_CHROMA_BUF_LEN, 0);
++		cedrus_write(dev, VE_PRIMARY_FB_LINE_STRIDE, 0);
++		cedrus_write(dev, VE_CHROMA_BUF_LEN, 0);
++	}
++
+ 	error = ctx->current_codec->setup(ctx, &run);
+ 	if (error)
+ 		v4l2_err(&ctx->dev->v4l2_dev,
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
+@@ -71,6 +71,10 @@
+ 	if (ctx->src_fmt.width > 2048)
+ 		reg |= VE_MODE_PIC_WIDTH_MORE_2048;
+ 
++	if (ctx->src_fmt.pixelformat == V4L2_PIX_FMT_HEVC_SLICE &&
++	    cedrus_afbc_active(ctx))
++		reg |= VE_MODE_AFBC_MASK;
++
+ 	cedrus_write(ctx->dev, VE_MODE, reg);
+ 
+ 	return 0;
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_regs.h
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_regs.h
+@@ -45,6 +45,17 @@
+ #define VE_MODE_DEC_H265			(0x04 << 0)
+ #define VE_MODE_DEC_H264			(0x01 << 0)
+ #define VE_MODE_DEC_MPEG			(0x00 << 0)
++/*
++ * AFBC write/read for the H.264/H.265 engine on VE 0x33110/0x12011 (H713).
++ * The vendor libVE (FUN_0001680c, VeEnableVe/VeReset) sets these three and
++ * clears bits 26/27 whenever VeSetEnableAfbcFlag(1) was called; names are
++ * ours, the meaning of each single bit is not known.
++ */
++#define VE_MODE_AFBC_BIT4			BIT(4)
++#define VE_MODE_AFBC_BIT12			BIT(12)
++#define VE_MODE_AFBC_EN				BIT(29)
++#define VE_MODE_AFBC_MASK			(VE_MODE_AFBC_BIT4 | VE_MODE_AFBC_BIT12 | \
++						 VE_MODE_AFBC_EN)
+ 
+ #define VE_BUF_CTRL				0x50
+ 
+@@ -89,6 +100,8 @@
+ #define VE_PRIMARY_OUT_FMT_YV12			(0x03 << 4)
+ #define VE_PRIMARY_OUT_FMT_NV12			(0x04 << 4)
+ #define VE_PRIMARY_OUT_FMT_NV21			(0x05 << 4)
++/* libawh265: pixel format 0x1c (AFBC) maps to primary format code 5, the NV21 code. */
++#define VE_PRIMARY_OUT_FMT_AFBC			(0x05 << 4)
+ #define VE_SECONDARY_OUT_FMT_EXT_TILED_32_NV12	(0x00 << 0)
+ #define VE_SECONDARY_OUT_FMT_EXT_TILED_128_NV12	(0x01 << 0)
+ #define VE_SECONDARY_OUT_FMT_EXT_YU12		(0x02 << 0)
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_video.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_video.c
+@@ -469,6 +469,14 @@
+ 	if (ctx->current_codec && ctx->current_codec->extra_cap_size)
+ 		ctx->recon_fmt.sizeimage +=
+ 			ctx->current_codec->extra_cap_size(ctx, &ctx->recon_fmt);
++
++	ctx->afbc_recon = cedrus_afbc_ref && ctx->bit_depth <= 8 &&
++			  ctx->src_fmt.pixelformat == V4L2_PIX_FMT_HEVC_SLICE;
++	if (ctx->afbc_recon)
++		ctx->recon_fmt.sizeimage =
++			max_t(u32, ctx->recon_fmt.sizeimage,
++			      PAGE_ALIGN(cedrus_afbc_size(ctx->recon_fmt.width,
++							  ctx->recon_fmt.height)));
+ }
+ 
+ /*
+@@ -951,9 +959,11 @@
+ 		return 0;
+ 
+ 	cbuf->recon_size = ctx->recon_fmt.sizeimage;
++	cbuf->recon_attrs = (ctx->afbc_recon && cedrus_afbc_ref >= 2) ?
++			    0 : DMA_ATTR_NO_KERNEL_MAPPING;
+ 	cbuf->recon = dma_alloc_attrs(dev->dev, cbuf->recon_size,
+ 				      &cbuf->recon_dma, GFP_KERNEL,
+-				      DMA_ATTR_NO_KERNEL_MAPPING);
++				      cbuf->recon_attrs);
+ 	if (!cbuf->recon) {
+ 		cbuf->recon_size = 0;
+ 		return -ENOMEM;
+@@ -971,7 +981,7 @@
+ 		return;
+ 
+ 	dma_free_attrs(ctx->dev->dev, cbuf->recon_size, cbuf->recon,
+-		       cbuf->recon_dma, DMA_ATTR_NO_KERNEL_MAPPING);
++		       cbuf->recon_dma, cbuf->recon_attrs);
+ 	cbuf->recon = NULL;
+ 	cbuf->recon_dma = 0;
+ 	cbuf->recon_size = 0;
+@@ -1011,6 +1021,15 @@
+ 
+ 	if (V4L2_TYPE_IS_CAPTURE(vq->type))
+ 		cedrus_guard_check(vb, ctx->dst_fmt.sizeimage);
++
++	if (V4L2_TYPE_IS_CAPTURE(vq->type) && cedrus_afbc_active(ctx)) {
++		struct cedrus_buffer *cbuf = vb2_to_cedrus_buffer(vb);
++
++		if (!cbuf->recon_attrs && cbuf->recon)
++			dev_info_ratelimited(ctx->dev->dev,
++					     "afbc: recon %pad header[0..1] %*ph\n",
++					     &cbuf->recon_dma, 32, cbuf->recon);
++	}
+ }
+ 
+ static int cedrus_start_streaming(struct vb2_queue *vq, unsigned int count)
+@@ -1039,6 +1058,18 @@
+ 			}
+ 		}
+ 
++		if (ctx->afbc_recon && cedrus_can_scale(ctx)) {
++			ctx->afbc_aux_size = PAGE_ALIGN(ctx->src_fmt.width *
++							ctx->src_fmt.height / 4);
++			ctx->afbc_aux = dma_alloc_attrs(dev->dev,
++							ctx->afbc_aux_size,
++							&ctx->afbc_aux_addr,
++							GFP_KERNEL,
++							DMA_ATTR_NO_KERNEL_MAPPING);
++			if (!ctx->afbc_aux)
++				ctx->afbc_aux_size = 0;	/* falls back to tiled */
++		}
++
+ 		if (ctx->current_codec->start) {
+ 			ret = ctx->current_codec->start(ctx);
+ 			if (ret)
+@@ -1049,6 +1080,11 @@
+ 	return 0;
+ 
+ err_scaler:
++	if (ctx->afbc_aux) {
++		dma_free_attrs(dev->dev, ctx->afbc_aux_size, ctx->afbc_aux,
++			       ctx->afbc_aux_addr, DMA_ATTR_NO_KERNEL_MAPPING);
++		ctx->afbc_aux = NULL;
++	}
+ 	if (ctx->scaler_buf) {
+ 		dma_free_attrs(dev->dev, CEDRUS_SCALER_BUF_SIZE,
+ 			       ctx->scaler_buf, ctx->scaler_buf_addr,
+@@ -1072,6 +1108,13 @@
+ 		if (ctx->current_codec->stop)
+ 			ctx->current_codec->stop(ctx);
+ 
++		if (ctx->afbc_aux) {
++			dma_free_attrs(dev->dev, ctx->afbc_aux_size,
++				       ctx->afbc_aux, ctx->afbc_aux_addr,
++				       DMA_ATTR_NO_KERNEL_MAPPING);
++			ctx->afbc_aux = NULL;
++		}
++
+ 		if (ctx->scaler_buf) {
+ 			dma_free_attrs(dev->dev, CEDRUS_SCALER_BUF_SIZE,
+ 				       ctx->scaler_buf, ctx->scaler_buf_addr,
