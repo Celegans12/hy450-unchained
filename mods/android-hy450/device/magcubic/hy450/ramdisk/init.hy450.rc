@@ -92,7 +92,8 @@ on property:sys.boot_completed=1
     # from /vendor/etc/init/init.hy450.audio.rc + hy450_audio_mixer.sh (build 2, wiki/audio.md); the level is
     # persist.vendor.audio.hy450.speaker_level.
     # first boot only: standby after 5 minutes without input (screen off -> light off below), no screensaver
-    exec_background u:r:su:s0 system system -- /system/bin/sh /vendor/etc/hy450_defaults.sh
+    # as shell, not system: `settings put` from uid 1000 has no calling package and throws (2026-12-12)
+    exec_background u:r:su:s0 shell shell -- /system/bin/sh /vendor/etc/hy450_defaults.sh
     # debugging over Wi-Fi: join the developer's network if the build carries one (device.mk, local only)
     exec_background u:r:su:s0 root root -- /system/bin/sh /vendor/etc/hy450_wifi.sh
 

@@ -30,7 +30,8 @@ $(call enforce-product-packages-exist,com.android.ranging vendor_tracing_descrip
 PRODUCT_PACKAGES += \
     DocumentsUI \
     LeanbackIME \
-    TvSettingsTwoPanel
+    TvSettingsTwoPanel \
+    hy450_removed_packages
 
 # Google apps (decided 2026-12-06: Play Store + YouTube): only in local builds that have the generated, unpublished
 # vendor/gapps-atv (re/newos/185_gapps_atv.sh from a MindTheGapps ATV zip). Then Google's TV launcher and setup
@@ -54,12 +55,7 @@ PRODUCT_VENDOR_PROPERTIES += \
 PRODUCT_COPY_FILES += \
     device/magcubic/hy450/bootanimation/bootanimation.zip:$(TARGET_COPY_OUT_SYSTEM)/media/bootanimation.zip
 
-# Zygote preload list without telephony/SMS, phone numbers, instant-app hashing, RTP and CamcorderProfile (2026-12-12,
-# boot trace: GsmAlphabet alone 387 ms of the 2.5 s PreloadClasses; 1487 of 18807 classes dropped). Must win over
-# base_system.mk's copy of the same file (first PRODUCT_COPY_FILES entry wins): check with
-# get_build_var PRODUCT_COPY_FILES | tr ' ' '\n' | grep preloaded-classes
-PRODUCT_COPY_FILES += \
-    device/magcubic/hy450/preload/preloaded-classes:$(TARGET_COPY_OUT_SYSTEM)/etc/preloaded-classes
+# Zygote preload list: in aosp_hy450_tv_mali.mk (the top product; its own copy rules win)
 
 # Keylayout (generic ATV layout; the IR remote arrives as a kernel rc keymap)
 PRODUCT_PACKAGES += \

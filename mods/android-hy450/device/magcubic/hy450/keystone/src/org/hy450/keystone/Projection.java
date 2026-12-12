@@ -50,6 +50,15 @@ public final class Projection {
     }
 
     /**
+     * Whether SurfaceFlinger must mirror the UI left-right for this mode. The display firmware's H
+     * mirror reaches only the video plane and the UI channel has no H mirror bit (stage A,
+     * 2026-12-12), so rear and ceiling-front get it from the GPU (forces GPU composition).
+     */
+    static boolean uiMirrorH(int mode) {
+        return (BITS[mode] & MIRROR_H) != 0;
+    }
+
+    /**
      * Switches to mode {@code to}: saves the property (init applies it) and moves the manual keystone
      * corners with the picture, so a correction stays where it is on the wall (stock does the same,
      * KeystoneUtils.setKeystoneNormalXY): the keystone warp is drawn before the mirror, so after a
@@ -62,6 +71,9 @@ public final class Projection {
         float[] m = remap(Keystone.loadManual(), bits(from) ^ bits(to));
         Keystone.saveManual(m);
         SystemProperties.set(PROP, IDS[to]);
+        if (!Keystone.applyMirror(uiMirrorH(to)) && uiMirrorH(to)) {
+            Log.w(Keystone.TAG, "SurfaceFlinger has no mirror transaction: UI not mirrored");
+        }
         if (app != null && Keystone.autoEnabled() && app.auto().available()) {
             app.auto().poke();
         } else {

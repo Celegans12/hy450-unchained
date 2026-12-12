@@ -354,3 +354,8 @@ endif
 # Boot prefetch (2026-12-12, init.hy450.rc): record once, replay the boot's reads early on every later boot
 PRODUCT_VENDOR_PROPERTIES += \
     ro.prefetch_boot.enabled=true
+
+# Projection mode (wiki/projection.md, 2026-12-12): vendor init applies persist.sys.hy450.projection to the afbd
+# sysfs (kernel 0930) at boot and on change. Missing from build 3's first pass.
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/keystone/init/init.hy450.projection.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.hy450.projection.rc

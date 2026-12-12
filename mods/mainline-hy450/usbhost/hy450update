@@ -1,0 +1,109 @@
+#!/hy450/busybox sh
+# hy450update (2026-12-12): one-shot system update at pre-init, for the eMMC install (route B). No FEL round:
+# Android stages the new build, the try-once hook (RTC GP4 "TEST" -> hy450_boot:/test/boot.scr) boots the NEW
+# kernel + ramdisk from hy450_boot:/update/ once with hy450.update=1, and preinit runs this script before
+# Android's first-stage init, while hy450_system / hy450_vendor are not mounted.
+#
+# Staged by re/newos/229_stage_update.sh (from Android, as root):
+#   hy450_userdata:/local/tmp/hy450-update/UPDATE.SUMS   lines "<sha256> <bytes> <name>"
+#   hy450_userdata:/local/tmp/hy450-update/<part>.gz     hy450_system / hy450_vendor (gzip of the raw image)
+#       SUMS: "<sha of .gz> <gz bytes> <part>.gz" and "<sha of raw> <raw bytes> <part>.raw"
+#   hy450_boot:/update/{Image,hy450.dtb,ramdisk.img[,bootlogo.bmp]}   SUMS: "<sha> <bytes> boot/<file>"
+# Order: everything verified first (any mismatch: nothing written, exit 2 -> preinit reboots into the old build,
+# GP4 is already cleared). Then each partition: gunzip | dd, page cache dropped, read back against the raw sha
+# (one retry). Then the boot files: current -> <file>.prev, update/<file> -> <file> (renames on one ext4, no extra
+# space), read back. Result + log in hy450_boot:/hy450-log/update-result.txt and update.log. exit 0 -> Android
+# boots the new build; exit 1 = a write failed (log kept; recovery: FEL + 222 data).
+# Rollback of the boot files only: mv <file>.prev <file> (from Android: /mnt/vendor/hy450log).
+# Model test: re/newos/230_update_model_test.sh (DISKDIR, WORK, NODEV env for loop devices).
+B=${B:-/hy450/busybox}; D=${DISKDIR:-/sys/block/mmcblk0}; W=${WORK:-/hy450/upd}
+$B mkdir -p $W/boot $W/data
+L=$W/update.log; : > $L
+say() { echo "hy450-update: $*" >> $L; [ -w /dev/kmsg ] && echo "hy450-update: $*" > /dev/kmsg; }
+node() {  # partition name -> device node path
+	for p in $D/${D##*/}p*; do
+		[ -e "$p/uevent" ] || continue
+		$B grep -q "^PARTNAME=$1\$" $p/uevent || continue
+		if [ -n "$NODEV" ]; then echo /dev/${p##*/}; return 0; fi
+		mj=$($B sed -n 's/^MAJOR=//p' $p/uevent); mn=$($B sed -n 's/^MINOR=//p' $p/uevent)
+		$B rm -f $W/$1; $B mknod $W/$1 b $mj $mn && echo $W/$1; return 0
+	done
+	return 1
+}
+psize() { for p in $D/${D##*/}p*; do $B grep -q "^PARTNAME=$1\$" $p/uevent 2>/dev/null && { echo $(( $($B cat $p/size) * 512 )); return; }; done; echo 0; }
+sha() { $B sha256sum "$1" | $B cut -c1-64; }
+psha() { $B dd if=$1 bs=1048576 count=$(( $2 / 1048576 )) 2>/dev/null | $B sha256sum | $B cut -c1-64; }
+dropc() { $B sync; echo 3 > /proc/sys/vm/drop_caches 2>/dev/null; $B blockdev --flushbufs $1 2>/dev/null; }
+RESULT=""
+finish() {  # $1 = exit code, $2 = result word
+	RESULT="$2 $($B date) $3"
+	if $B grep -q " $W/boot " /proc/mounts; then
+		$B mkdir -p $W/boot/hy450-log
+		echo "$RESULT" > $W/boot/hy450-log/update-result.txt; $B cp $L $W/boot/hy450-log/update.log
+		$B sync; $B umount $W/boot
+	fi
+	$B grep -q " $W/data " /proc/mounts && $B umount $W/data
+	say "$RESULT"; exit $1
+}
+
+NB=$(node hy450_boot) && NS=$(node hy450_system) && NV=$(node hy450_vendor) && NU=$(node hy450_userdata) \
+	|| { say "partitions not found"; exit 2; }
+$B mount -t ext4 $NB $W/boot || { say "hy450_boot does not mount"; exit 2; }
+$B mount -t ext4 -o ro $NU $W/data || finish 2 REFUSED "hy450_userdata does not mount read-only"
+S=$W/data/local/tmp/hy450-update; U=$W/boot/update
+[ -f $S/UPDATE.SUMS ] || finish 2 REFUSED "no UPDATE.SUMS"
+# work from a copy in the ramdisk: a loop reading the file on userdata keeps it busy, and finish() must unmount it
+$B cp $S/UPDATE.SUMS $W/SUMS
+say "start: $($B wc -l < $W/SUMS) entries"
+
+# 1. verify everything before the first write
+for n in hy450_system.gz hy450_vendor.gz hy450_system.raw hy450_vendor.raw boot/Image boot/hy450.dtb boot/ramdisk.img; do
+	$B grep -q " $n\$" $W/SUMS || finish 2 REFUSED "UPDATE.SUMS has no $n"
+done
+while read want bytes n; do
+	case "$n" in
+	*.raw) p=${n%.raw}; ps=$(psize $p)
+		[ "$bytes" -le "$ps" ] && [ $(( bytes % 1048576 )) = 0 ] || finish 2 REFUSED "$n: $bytes bytes vs partition $ps" ;;
+	*.gz) f=$S/$n ;;
+	boot/*) f=$U/${n#boot/} ;;
+	*) finish 2 REFUSED "unknown entry $n" ;;
+	esac
+	case "$n" in *.raw) continue ;; esac
+	[ -f "$f" ] || finish 2 REFUSED "missing $n"
+	[ "$($B stat -c %s $f)" = "$bytes" ] || finish 2 REFUSED "$n size $($B stat -c %s $f) != $bytes"
+	[ "$(sha $f)" = "$want" ] || finish 2 REFUSED "$n sha mismatch"
+	say "verified $n"
+done < $W/SUMS
+
+# 2. partitions
+for p in hy450_system hy450_vendor; do
+	set -- $($B grep " $p.raw\$" $W/SUMS); want=$1; bytes=$2
+	d=$NS; [ $p = hy450_vendor ] && d=$NV
+	if [ "$(psha $d $bytes)" = "$want" ]; then say "$p already written"; continue; fi
+	try=1
+	while :; do
+		say "$p: writing $(( bytes / 1048576 )) MiB (try $try) $($B date +%T)"
+		$B blockdev --setrw $d 2>/dev/null
+		$B gunzip -c $S/$p.gz | $B dd of=$d bs=1048576 conv=fsync 2>>$L
+		dropc $d
+		got=$(psha $d $bytes)
+		[ "$got" = "$want" ] && { say "$p written and read back $($B date +%T)"; break; }
+		say "$p read-back $got != $want"
+		[ $try = 2 ] && finish 1 FAILED "$p does not read back (system may not boot: FEL + 222 data)"
+		try=2
+	done
+done
+
+# 3. boot files (renames: the old ones stay as .prev)
+for f in Image hy450.dtb ramdisk.img bootlogo.bmp; do
+	[ -f $U/$f ] || continue
+	[ -f $W/boot/$f ] && $B mv -f $W/boot/$f $W/boot/$f.prev
+	$B mv $U/$f $W/boot/$f || finish 1 FAILED "boot file $f not moved"
+done
+$B sync; dropc $NB
+for f in Image hy450.dtb ramdisk.img bootlogo.bmp; do
+	want=$($B grep " boot/$f\$" $W/SUMS | $B cut -c1-64); [ -n "$want" ] || continue
+	[ "$(sha $W/boot/$f)" = "$want" ] || finish 1 FAILED "boot file $f does not read back"
+	say "boot file $f in place"
+done
+finish 0 DONE "kernel $($B uname -r)"

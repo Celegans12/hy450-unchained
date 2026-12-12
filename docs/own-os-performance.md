@@ -121,7 +121,7 @@ Script `device-audit/perf-20261211/final_bench.sh`, output `final_bench.txt`. St
 
 | Test | Stock | Ours | |
 |---|---|---|---|
-| Boot: boot_progress_enable_screen | **21.6 s** | 33.9 s | stock faster (to look at: zygote starts at 12.8 s) |
+| Boot: boot_progress_enable_screen | **21.6 s** | 33.9 s (2e); **22.0 s (build 3, 2026-12-12, prefetch replay)** | level with stock since build 3 (prefetch P16 + preload list P24; 26.6 s on the recording boot) |
 | MemAvailable after boot | **1357 MB** (2 min, 1.5 GB zram, CMA 24 MB) | 981 MB (1.5 min, CMA 256 MB for display) | |
 | Idle CPU busy, home screen | 12.7 % | **2.8 %** | |
 | Idle temperature | **74.5 °C** | 77 °C | |
@@ -148,3 +148,40 @@ Decoders (codecbench fast, fps; temperature after each run in brackets):
 | VP8 1080p30 | **111.1** | 105.1 |
 | MPEG-4 1080p30 | **112.6** | 92.8 (95 °C) |
 Charts: hy450-open/assets/bench-video-decode.svg, bench-app-start.svg (README).
+
+## Build 3 installed vs stock (2026-12-12 13:55, eMMC, build 3d) [C]
+Same script as the 2e run (`device-audit/perf-20261212/final_bench.sh`, output `final_bench.txt`), fresh boot, as root.
+Run 1 (`final_bench_run1_uncompiled.txt`) came straight after the update: TV Settings had lost its compiled code (its
+system copy changed in build 3) and scrolled worse (janky 12.2 %); `cmd package bg-dexopt-job` (what Android does on
+its own when idle) put it back to speed-profile, then reboot and run 2 below. Decoders: run again with a cool-down to
+80 C before each clip, two runs each (`decoders_cool.txt`); the back-to-back figures at 88-95 C are 5-10 % lower.
+
+| Test | Stock | 2e (2026-12-11) | **Build 3** |
+|---|---|---|---|
+| Boot: boot_progress_enable_screen | **21.6 s** | 33.9 s | **21.9-22.4 s** (prefetch replay; 26.6 s on the recording boot) |
+| MemAvailable after boot | 1357 MB (2 min) | 981 MB (89 s) | 862-866 MB (53 s, i.e. 36 s earlier); 930 MB at the end of the run |
+| Idle CPU busy, home screen | 12.7 % | 2.8 % | 3.9-4.0 % (measured 2 min after boot, 36 s earlier than 2e) |
+| Idle temperature | 74.5 C | 77 C | 79-81 C (room / lamp; same thermal setup) |
+| sha256 256 MB, 1 core | 1.23-1.25 s | 0.92-0.98 s | 0.90-0.94 s |
+| 4 x sha256 256 MB | - | 1.88-1.89 s | 1.80-1.93 s |
+| eMMC read 256 MB | ~146 MB/s | 135-138 MB/s | 119-141 MB/s (1.81 / 2.15 s) |
+| YouTube cold (runs 2-3) / warm | 1405 ms | 1037-1077 / - | **983-999** / 210-236 ms (first after reboot 2699) |
+| Play Store cold (runs 2-3) / warm | 1192 / 239 ms | 819-925 / 164-201 | **812-879 / 176-186 ms** |
+| TV Settings cold (runs 2-3) / warm | - | 634-660 / 202-225 | 682-697 / 167-198 ms |
+| Return to home (hot) | - | 123-179 ms | 156-235 ms |
+| TV Settings 30 DPAD (gfxinfo) | - | janky 8.0 %, p90 40, p99 113 | janky 8.4-10.7 %, p90 40-46, p99 105-150 (4 runs; settled runs 8.4-9.7 / 40-46 / 105-113); device composition in front mode |
+
+Decoders, codecbench fast, fps (build 3: mean of two runs started at <= 80 C; range in brackets):
+| Clip | Stock | 2e | **Build 3** |
+|---|---|---|---|
+| H.264 1080p (same clip) | 126 | 119.5 | **165.1** (164.8-165.3) |
+| H.264 1080p30 / 1080p60 | 114.5 / 129.4 | 113.0 / 129.0 | **145.9** (142.3-149.5) / **158.9-162.6** (hot) |
+| VP9 1080p60 | 173.8 | 185.0 | **201.0** (200.8-201.1) |
+| HEVC 1080p30 | 256 | 212.3 | **284.3** (280.0-288.5, AFBC) |
+| HEVC 2160p (same clip, 1080p out) | 66.9 | 49.1 | **70.2** (69.9-70.5) |
+| AV1 1080p30 | 124.2 | 220.3 | **207.4** (195.1-219.7) |
+| VP8 1080p30 | 111.1 | 105.1 | **140.4** (138.8-142.0) |
+| MPEG-4 1080p30 | 112.6 | 92.8 (software) | **153.7** (149.2-158.1, hardware) |
+
+Build 3 beats stock on every decoder and on YouTube / Play starts, and is level on boot time. Behind stock: free memory
+after boot (256 MB CMA for the display, Google services) and idle temperature.

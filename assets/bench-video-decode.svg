@@ -5,7 +5,7 @@
 <rect x="24" y="68" width="12" height="12" rx="3" fill="#f47230"/>
 <text x="42" y="79" font-size="13" fill="#191919">Stock (Android 11)</text>
 <rect x="194" y="68" width="12" height="12" rx="3" fill="#257de0"/>
-<text x="212" y="79" font-size="13" fill="#191919">Ours (Android 17, next build: patches tested live)</text>
+<text x="212" y="79" font-size="13" fill="#191919">Ours (Android 17, build 3, 2026-12-12)</text>
 <line x1="190.0" y1="88" x2="190.0" y2="492" stroke="#e6e6e6" stroke-width="1"/>
 <text x="190.0" y="510" font-size="11" fill="#666666" text-anchor="middle">0</text>
 <line x1="277.5" y1="88" x2="277.5" y2="492" stroke="#e6e6e6" stroke-width="1"/>
@@ -23,42 +23,42 @@
 <text x="180.0" y="117" font-size="13" fill="#191919" text-anchor="end">H.264 1080p (same clip)</text>
 <rect x="190.0" y="98" width="220.5" height="15" rx="4" fill="#f47230"/>
 <text x="416.5" y="110" font-size="11" fill="#191919">126</text>
-<rect x="190.0" y="116" width="294.2" height="15" rx="4" fill="#257de0"/>
-<text x="490.2" y="128" font-size="11" fill="#191919">168.1</text>
+<rect x="190.0" y="116" width="288.9" height="15" rx="4" fill="#257de0"/>
+<text x="484.9" y="128" font-size="11" fill="#191919">165.1</text>
 <text x="180.0" y="167" font-size="13" fill="#191919" text-anchor="end">H.264 1080p30</text>
 <rect x="190.0" y="148" width="200.4" height="15" rx="4" fill="#f47230"/>
 <text x="396.4" y="160" font-size="11" fill="#191919">114.5</text>
-<rect x="190.0" y="166" width="253.1" height="15" rx="4" fill="#257de0"/>
-<text x="449.1" y="178" font-size="11" fill="#191919">144.6</text>
+<rect x="190.0" y="166" width="255.3" height="15" rx="4" fill="#257de0"/>
+<text x="451.3" y="178" font-size="11" fill="#191919">145.9</text>
 <text x="180.0" y="217" font-size="13" fill="#191919" text-anchor="end">VP9 1080p60</text>
 <rect x="190.0" y="198" width="304.1" height="15" rx="4" fill="#f47230"/>
 <text x="500.1" y="210" font-size="11" fill="#191919">173.8</text>
-<rect x="190.0" y="216" width="337.8" height="15" rx="4" fill="#257de0"/>
-<text x="533.8" y="228" font-size="11" fill="#191919">193</text>
+<rect x="190.0" y="216" width="351.8" height="15" rx="4" fill="#257de0"/>
+<text x="547.8" y="228" font-size="11" fill="#191919">201</text>
 <text x="180.0" y="267" font-size="13" fill="#191919" text-anchor="end">HEVC 1080p30</text>
 <rect x="190.0" y="248" width="448.0" height="15" rx="4" fill="#f47230"/>
 <text x="644.0" y="260" font-size="11" fill="#191919">256</text>
-<rect x="190.0" y="266" width="476.0" height="15" rx="4" fill="#257de0"/>
-<text x="672.0" y="278" font-size="11" fill="#191919">272</text>
+<rect x="190.0" y="266" width="497.5" height="15" rx="4" fill="#257de0"/>
+<text x="693.5" y="278" font-size="11" fill="#191919">284.3</text>
 <text x="180.0" y="317" font-size="13" fill="#191919" text-anchor="end">HEVC 4K (to 1080p)</text>
 <rect x="190.0" y="298" width="117.1" height="15" rx="4" fill="#f47230"/>
 <text x="313.1" y="310" font-size="11" fill="#191919">66.9</text>
-<rect x="190.0" y="316" width="119.9" height="15" rx="4" fill="#257de0"/>
-<text x="315.9" y="328" font-size="11" fill="#191919">68.5</text>
+<rect x="190.0" y="316" width="122.9" height="15" rx="4" fill="#257de0"/>
+<text x="318.9" y="328" font-size="11" fill="#191919">70.2</text>
 <text x="180.0" y="367" font-size="13" fill="#191919" text-anchor="end">AV1 1080p30</text>
 <rect x="190.0" y="348" width="217.4" height="15" rx="4" fill="#f47230"/>
 <text x="413.4" y="360" font-size="11" fill="#191919">124.2</text>
-<rect x="190.0" y="366" width="382.7" height="15" rx="4" fill="#257de0"/>
-<text x="578.7" y="378" font-size="11" fill="#191919">218.7</text>
+<rect x="190.0" y="366" width="363.0" height="15" rx="4" fill="#257de0"/>
+<text x="559.0" y="378" font-size="11" fill="#191919">207.4</text>
 <text x="180.0" y="417" font-size="13" fill="#191919" text-anchor="end">VP8 1080p30</text>
 <rect x="190.0" y="398" width="194.4" height="15" rx="4" fill="#f47230"/>
 <text x="390.4" y="410" font-size="11" fill="#191919">111.1</text>
-<rect x="190.0" y="416" width="251.8" height="15" rx="4" fill="#257de0"/>
-<text x="447.8" y="428" font-size="11" fill="#191919">143.9</text>
+<rect x="190.0" y="416" width="245.7" height="15" rx="4" fill="#257de0"/>
+<text x="441.7" y="428" font-size="11" fill="#191919">140.4</text>
 <text x="180.0" y="467" font-size="13" fill="#191919" text-anchor="end">MPEG-4 1080p30</text>
 <rect x="190.0" y="448" width="197.1" height="15" rx="4" fill="#f47230"/>
 <text x="393.1" y="460" font-size="11" fill="#191919">112.6</text>
-<rect x="190.0" y="466" width="264.1" height="15" rx="4" fill="#257de0"/>
-<text x="460.1" y="478" font-size="11" fill="#191919">150.9</text>
-<text x="24" y="530" font-size="11" fill="#666666">HEVC 1080p: median of the AFBC runs (261-280). HEVC 4K is decoded straight to the 1080p panel size on both systems.</text>
+<rect x="190.0" y="466" width="269.0" height="15" rx="4" fill="#257de0"/>
+<text x="465.0" y="478" font-size="11" fill="#191919">153.7</text>
+<text x="24" y="530" font-size="11" fill="#666666">Ours: mean of two runs, each started at 80 °C or cooler. HEVC 4K is decoded straight to the 1080p panel size on both systems.</text>
 </svg>

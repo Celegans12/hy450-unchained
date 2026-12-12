@@ -1,0 +1,49 @@
+diff -ruN a/Settings/AndroidManifest.xml b/Settings/AndroidManifest.xml
+--- a/Settings/AndroidManifest.xml	2026-12-12 04:28:13.911589285 +0100
++++ b/Settings/AndroidManifest.xml	2026-12-12 04:28:14.065249776 +0100
+@@ -55,6 +55,7 @@
+     <uses-permission android:name="android.permission.PEERS_MAC_ADDRESS"/>
+     <uses-permission android:name="android.permission.READ_CONTACTS"/>
+     <uses-permission android:name="android.permission.REBOOT"/>
++    <uses-permission android:name="android.permission.SHUTDOWN"/>
+     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+diff -ruN a/Settings/res/xml/device.xml b/Settings/res/xml/device.xml
+--- a/Settings/res/xml/device.xml	2026-12-12 04:28:13.894665583 +0100
++++ b/Settings/res/xml/device.xml	2026-12-12 04:28:14.064671085 +0100
+@@ -140,4 +140,9 @@
+         android:icon="@drawable/ic_restart_alt"
+         android:key="reboot"
+         android:title="@string/restart_button_label" />
++    <!-- HY450: power off (standby through the power gate; the remote's power key wakes it) -->
++    <Preference
++        android:icon="@drawable/ic_settings_power"
++        android:key="hy450_power_off"
++        android:title="Power off" />
+ </PreferenceScreen>
+diff -ruN a/Settings/src/com/android/tv/settings/device/DevicePrefFragment.kt b/Settings/src/com/android/tv/settings/device/DevicePrefFragment.kt
+--- a/Settings/src/com/android/tv/settings/device/DevicePrefFragment.kt	2026-12-12 04:28:13.904976346 +0100
++++ b/Settings/src/com/android/tv/settings/device/DevicePrefFragment.kt	2026-12-12 04:28:14.065088635 +0100
+@@ -176,6 +176,13 @@
+                 val intent = RebootConfirmActivity.getIntent(context, false)
+                 startActivity(intent)
+             }
++            KEY_HY450_POWER_OFF -> {
++                // the framework's own shutdown with its confirm dialog (ShutdownActivity, needs SHUTDOWN)
++                startActivity(Intent("com.android.internal.intent.action.REQUEST_SHUTDOWN")
++                        .putExtra("android.intent.extra.KEY_CONFIRM", true)
++                        .putExtra("android.intent.extra.USER_REQUESTED_SHUTDOWN", true)
++                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
++            }
+             KEY_SOUNDS_SWITCH ->
+                 mSoundsSwitchPref?.let {
+                 InstrumentationUtils.logToggleInteracted(TvSettingsEnums.DISPLAY_SOUND_SYSTEM_SOUNDS,
+@@ -378,6 +385,7 @@
+         private const val KEY_GOOGLE_SETTINGS = "google_settings"
+         private const val KEY_HOME_SETTINGS = "home"
+         private const val KEY_REBOOT = "reboot"
++        private const val KEY_HY450_POWER_OFF = "hy450_power_off"
+         private const val KEY_MIC = "microphone"
+         private const val KEY_CAMERA = "camera"
+         private const val KEY_FASTPAIR_SETTINGS_SLICE = "fastpair_slice"

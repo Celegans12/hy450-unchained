@@ -1,0 +1,220 @@
+HY450 keystone (3/3, PENDING - fallback for the projection mode, not in the series): SurfaceFlinger mirrors
+the front display's frame left-right for the projection modes rear and ceiling-front.
+
+Why: live test stage A (2026-12-12, wiki/projection.md) showed that the display firmware's
+THal_Vp_Wce_SetMirrorMode H bit mirrors only the video plane and that the UI (AFBD RGB channel) has no
+known horizontal mirror bit (CTRL 0x05600140 bit 3 = vertical flip works, bit 2 does nothing). Until a
+hardware UI H mirror is found (tools/projection/TEST-hmirror.md), the GPU does it, folded into the keystone
+warp of patches 0020/0021: M = F * K, F: x -> (L + R) - x, i.e. the mirror sits after the warp exactly
+where a hardware mirror would, so HY450Keystone's corner swap on a mode change (Projection.remap) stays right.
+
+- CompositionRefreshArgs / OutputCompositionState: keystoneMirrorH next to keystoneInsets; a change dirties
+  the whole output; dumpsys shows it.
+- Output::generateClientCompositionDisplaySettings: with the flag, keystoneEnabled with K (identity when the
+  insets are zero) turned into F * K. RenderEngine (0020) needs no change: the edge strips follow the
+  mirrored quad (their normals are oriented from the quad's centre, so the reversed winding is fine) and fall
+  outside the clip when there are no insets.
+- SurfaceFlinger: transaction 1052 (i32 1 = on, 0 = off, -1 = read; replies the value in use), same
+  credentials as 1050/1051; at boot persist.sys.hy450.projection = rear | ceiling turns it on. While it is on
+  the front display is forced to client (GPU) composition, as for a non-zero keystone.
+- Unchanged: ceiling-rear and the vertical part of ceiling stay in hardware (UI CTRL bit 3 + firmware V for
+  the video plane, kernel 0930); the firmware H word stays in rear/ceiling for whatever is still on the video
+  plane (HDMI direct ring layer). Screenshots/screenrecord are not mirrored (they do not use the output's
+  display settings).
+
+Cost: in rear/ceiling-front every frame is GPU-composed (same as with keystone on; video too, so no V8
+video plane and no HDMI direct while mirrored - HY450Hdmi falls back to its GPU path).
+
+Applies on top of 0020 + 0021 in frameworks/native (checked 2026-12-12 against the ~/aosp17 tree state:
+patch -p1 applies cleanly and gives the intended files). Integration: move to patches/, add [0022]=frameworks/native
+to REPO in re/newos/161_install_hy450_tree.sh, apply the companion app patch, build surfaceflinger + HY450Keystone.
+
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
+@@ -90,6 +90,9 @@
+     // SurfaceFlinger transaction 1050 layout of the stock firmware).
+     std::optional<ui::LayerStack> keystoneLayerStack;
+     std::array<float, 8> keystoneInsets{};
++    // HY450 projection mode: mirror that output's client composition left-right, after the
++    // keystone warp (as a hardware mirror behind the warp would).
++    bool keystoneMirrorH = false;
+ 
+     // If set, causes the dirty regions to flash with the delay
+     std::optional<std::chrono::microseconds> devOptFlashDirtyRegionsDelay;
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/OutputCompositionState.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/OutputCompositionState.h
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/OutputCompositionState.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/OutputCompositionState.h
+@@ -112,6 +112,8 @@
+ 
+     // HY450 keystone: corner insets (see CompositionRefreshArgs::keystoneInsets); all zero = off
+     std::array<float, 8> keystoneInsets{};
++    // HY450 projection mode: client composition mirrored left-right (rear, ceiling-front)
++    bool keystoneMirrorH = false;
+ 
+     // Current active color mode
+     ui::ColorMode colorMode{ui::ColorMode::NATIVE};
+diff --git a/services/surfaceflinger/CompositionEngine/src/Output.cpp b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+--- a/services/surfaceflinger/CompositionEngine/src/Output.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+@@ -892,12 +892,16 @@
+     // whole frame is drawn by RenderEngine, where the warp is applied.
+     {
+         std::array<float, 8> keystoneInsets{};
++        bool keystoneMirrorH = false;
+         if (refreshArgs.keystoneLayerStack &&
+             *refreshArgs.keystoneLayerStack == getState().layerFilter.layerStack) {
+             keystoneInsets = refreshArgs.keystoneInsets;
++            keystoneMirrorH = refreshArgs.keystoneMirrorH;
+         }
+-        if (keystoneInsets != getState().keystoneInsets) {
++        if (keystoneInsets != getState().keystoneInsets ||
++            keystoneMirrorH != getState().keystoneMirrorH) {
+             editState().keystoneInsets = keystoneInsets;
++            editState().keystoneMirrorH = keystoneMirrorH;
+             dirtyEntireOutput();
+         }
+     }
+@@ -1617,6 +1621,18 @@
+         clientCompositionDisplay.keystoneEnabled = true;
+         clientCompositionDisplay.keystoneMatrix = *keystone;
+     }
++    if (outputState.keystoneMirrorH && !clientCompositionDisplay.physicalDisplay.isEmpty()) {
++        // HY450 projection mode (rear, ceiling-front): the UI channel has no hardware left-right
++        // mirror (wiki/projection.md), so the frame is mirrored here, after the keystone warp:
++        // M = F * K with F: x -> (L + R) - x. The keystone app already swaps the left and right
++        // corners on a mode change, so the correction lands where it would behind a hardware
++        // mirror. Without insets K is the identity.
++        auto& k = clientCompositionDisplay.keystoneMatrix; // identity unless set just above
++        const Rect& r = clientCompositionDisplay.physicalDisplay;
++        const float lr = static_cast<float>(r.left + r.right);
++        for (size_t i = 0; i < 3; i++) k[i] = lr * k[6 + i] - k[i];
++        clientCompositionDisplay.keystoneEnabled = true;
++    }
+     return clientCompositionDisplay;
+ }
+ 
+diff --git a/services/surfaceflinger/CompositionEngine/src/OutputCompositionState.cpp b/services/surfaceflinger/CompositionEngine/src/OutputCompositionState.cpp
+--- a/services/surfaceflinger/CompositionEngine/src/OutputCompositionState.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/OutputCompositionState.cpp
+@@ -62,6 +62,7 @@
+         out.append(std::to_string(keystoneInsets[i]));
+     }
+     out.append("]");
++    out.append(keystoneMirrorH ? " keystoneMirrorH=true" : " keystoneMirrorH=false");
+ 
+     out.append("\n   ");
+     dumpVal(out, "displayBrightnessNits", displayBrightnessNits);
+diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
+--- a/services/surfaceflinger/SurfaceFlinger.cpp
++++ b/services/surfaceflinger/SurfaceFlinger.cpp
+@@ -7435,8 +7435,9 @@
+     }
+     // Numbers from 1000 to 1047 are currently used for backdoors. The code
+     // in onTransact verifies that the user is root, and has access to use SF.
+-    // HY450: 1050 (keystone corners, stock layout) and 1051 (read them back) as well.
+-    if ((code >= 1000 && code <= 1047) || code == 1050 || code == 1051) {
++    // HY450: 1050 (keystone corners, stock layout) and 1051 (read them back) as well, and 1052
++    // (projection mode: left-right mirror of the composed frame).
++    if ((code >= 1000 && code <= 1047) || code == 1050 || code == 1051 || code == 1052) {
+         ALOGV("Accessing SurfaceFlinger through backdoor code: %u", code);
+         return OK;
+     }
+@@ -8011,6 +8012,18 @@
+                 for (float v : mKeystoneInsets) reply->writeFloat(v);
+                 return NO_ERROR;
+             }
++            // HY450 projection mode: i32 1 = mirror the front display's frame left-right (rear,
++            // ceiling-front; the UI channel has no hardware H mirror), 0 = off, -1 = only read.
++            // Replies the value in use. Not persisted here (persist.sys.hy450.projection is).
++            // adb shell service call SurfaceFlinger 1052 i32 1
++            case 1052: {
++                int32_t on = -1;
++                if (data.readInt32(&on) != NO_ERROR) return BAD_VALUE;
++                if (on == 0 || on == 1) setKeystoneMirrorH(on == 1);
++                std::lock_guard lock(mKeystoneLock);
++                reply->writeInt32(mKeystoneMirrorH ? 1 : 0);
++                return NO_ERROR;
++            }
+         }
+     }
+     return err;
+@@ -9853,14 +9866,31 @@
+         insets[i] = static_cast<float>(base::GetIntProperty(kKeystoneProps[i], 0, 0, 1000)) /
+                 1000.f;
+     }
++    // HY450 projection mode: rear and ceiling(-front) need the frame mirrored left-right (the
++    // firmware's mirror reaches the video plane only, wiki/projection.md). Persistent properties
++    // are loaded before SurfaceFlinger starts; later changes come through transaction 1052.
++    const std::string projection = base::GetProperty("persist.sys.hy450.projection", "front");
++    const bool mirrorH = projection == "rear" || projection == "ceiling";
++    std::lock_guard lock(mKeystoneLock);
++    mKeystoneMirrorH = mirrorH;
+     if (!keystoneInsetsValid(insets)) {
+         ALOGW("keystone: ignoring invalid persist.display.keystone_* values");
+         return;
+     }
+-    std::lock_guard lock(mKeystoneLock);
+     mKeystoneInsets = insets;
+ }
+ 
++status_t SurfaceFlinger::setKeystoneMirrorH(bool on) {
++    {
++        std::lock_guard lock(mKeystoneLock);
++        if (mKeystoneMirrorH == on) return NO_ERROR;
++        mKeystoneMirrorH = on;
++    }
++    ALOGI("keystone: projection mirror %s", on ? "on" : "off");
++    scheduleRepaint();
++    return NO_ERROR;
++}
++
+ status_t SurfaceFlinger::setKeystoneInsets(const std::array<float, 8>& insets) {
+     if (!keystoneInsetsValid(insets)) return BAD_VALUE;
+     {
+@@ -9877,22 +9907,26 @@
+ 
+ void SurfaceFlinger::applyKeystone(compositionengine::CompositionRefreshArgs& refreshArgs) {
+     std::array<float, 8> insets;
++    bool mirrorH;
+     {
+         std::lock_guard lock(mKeystoneLock);
+         insets = mKeystoneInsets;
++        mirrorH = mKeystoneMirrorH;
+     }
+-    if (std::all_of(insets.begin(), insets.end(), [](float v) { return v == 0.f; })) {
++    if (!mirrorH &&
++        std::all_of(insets.begin(), insets.end(), [](float v) { return v == 0.f; })) {
+         return; // keystone off: the display keeps device (overlay) composition
+     }
+     const PhysicalDisplayId frontId = mFrontInternalDisplayId;
+     const auto& displays = FTL_FAKE_GUARD(mStateLock, mDisplays);
+     for (const auto& [_, display] : displays) {
+         if (display->isVirtual() || display->getPhysicalId() != frontId) continue;
+-        // The warp is done by RenderEngine, so every layer of this display is GPU-composed
+-        // while the correction is non-zero.
++        // The warp (and the projection mirror) is done by RenderEngine, so every layer of this
++        // display is GPU-composed while the correction is non-zero or the mirror is on.
+         refreshArgs.forcedClientCompositionLayerStacks.insert(display->getLayerStack());
+         refreshArgs.keystoneLayerStack = display->getLayerStack();
+         refreshArgs.keystoneInsets = insets;
++        refreshArgs.keystoneMirrorH = mirrorH;
+         break;
+     }
+ }
+diff --git a/services/surfaceflinger/SurfaceFlinger.h b/services/surfaceflinger/SurfaceFlinger.h
+--- a/services/surfaceflinger/SurfaceFlinger.h
++++ b/services/surfaceflinger/SurfaceFlinger.h
+@@ -1548,8 +1548,12 @@
+     // transaction 1050 and read from persist.display.keystone_* at boot.
+     std::mutex mKeystoneLock;
+     std::array<float, 8> mKeystoneInsets GUARDED_BY(mKeystoneLock){};
++    // HY450 projection mode: frame mirrored left-right (transaction 1052,
++    // persist.sys.hy450.projection rear|ceiling at boot).
++    bool mKeystoneMirrorH GUARDED_BY(mKeystoneLock) = false;
+     void loadKeystoneFromProperties();
+     status_t setKeystoneInsets(const std::array<float, 8>& insets);
++    status_t setKeystoneMirrorH(bool on);
+     void applyKeystone(compositionengine::CompositionRefreshArgs&);
+     std::atomic<nsecs_t> mDebugInTransaction = 0;
+     std::atomic_bool mForceFullDamage = false;

@@ -17,6 +17,10 @@ rsync -a --delete "${EXCL[@]}" $P/device/magcubic/hy450/ $A/device/magcubic/hy45
 rsync -a --delete $H/hy450-kernel/ $A/device/magcubic/hy450-kernel/
 # Mali product: board dir (separate out/), vendor package + the locally prepared blob (166, never published)
 rsync -a --delete $P/device/magcubic/hy450m/ $A/device/magcubic/hy450m/
+# Windows line endings break sh scripts on the device (hy450_defaults.sh never ran on 2e/3d, found 2026-12-12):
+# strip CRs from every script and init rc in the synced device trees
+find $A/device/magcubic/hy450 $A/device/magcubic/hy450m -type f \( -name '*.sh' -o -name '*.rc' \) \
+  -exec grep -l $'\r' {} + 2>/dev/null | while read -r f; do sed -i 's/\r$//' "$f"; echo "161: CRLF -> LF $f"; done
 mkdir -p $A/vendor/magcubic/hy450-mali
 rsync -a --delete --exclude libGLES_mali.so $P/vendor-mali/ $A/vendor/magcubic/hy450-mali/
 if [ -f $H/mali-vendor/libGLES_mali.so ]; then
@@ -39,7 +43,7 @@ echo "mesa3d-rpi: $(wc -l < $M/Android.bp) lines, panfrost refs $(grep -c panfro
 diff -rq --exclude=.git --exclude=Android.bp --exclude=meson_generated --exclude=subprojects $G $M | head -5 || true
 # our AOSP framework patches (mods/android-hy450/patches/NNNN-<project>-*.patch, project = path with '-' for '/'
 # up to the first '-' after it is not reliable, so each patch names its repository in the map below)
-declare -A REPO=( [0001]=frameworks/native [0002]=external/drm_hwcomposer [0003]=external/ffmpeg [0004]=external/ffmpeg_codec2 [0005]=external/libudev-zero [0006]=vendor/arm/wsialloc [0007]=vendor/arm/wsialloc [0008]=frameworks/av [0009]=external/ffmpeg_codec2 [0010]=vendor/arm/wsialloc [0020]=frameworks/native [0021]=frameworks/native [0030]=external/drm_hwcomposer [0031]=external/drm_hwcomposer [0032]=external/drm_hwcomposer [0040]=external/ffmpeg [0041]=external/ffmpeg_codec2 [0042]=external/ffmpeg_codec2 [0043]=external/ffmpeg_codec2 [0044]=external/ffmpeg_codec2 [0045]=external/ffmpeg [0046]=external/ffmpeg [0047]=external/ffmpeg_codec2 [0048]=external/ffmpeg [0049]=external/ffmpeg_codec2 [0050]=device/brcm/rpi5 [0051]=device/brcm/rpi5 [0052]=device/brcm/rpi5 [0053]=external/ffmpeg_codec2 [0054]=external/drm_hwcomposer [0055]=external/ffmpeg [0056]=external/ffmpeg_codec2 [0057]=packages/apps/TvSettings [0058]=external/ffmpeg [0059]=external/ffmpeg_codec2 )
+declare -A REPO=( [0001]=frameworks/native [0002]=external/drm_hwcomposer [0003]=external/ffmpeg [0004]=external/ffmpeg_codec2 [0005]=external/libudev-zero [0006]=vendor/arm/wsialloc [0007]=vendor/arm/wsialloc [0008]=frameworks/av [0009]=external/ffmpeg_codec2 [0010]=vendor/arm/wsialloc [0020]=frameworks/native [0021]=frameworks/native [0022]=frameworks/native [0030]=external/drm_hwcomposer [0031]=external/drm_hwcomposer [0032]=external/drm_hwcomposer [0040]=external/ffmpeg [0041]=external/ffmpeg_codec2 [0042]=external/ffmpeg_codec2 [0043]=external/ffmpeg_codec2 [0044]=external/ffmpeg_codec2 [0045]=external/ffmpeg [0046]=external/ffmpeg [0047]=external/ffmpeg_codec2 [0048]=external/ffmpeg [0049]=external/ffmpeg_codec2 [0050]=device/brcm/rpi5 [0051]=device/brcm/rpi5 [0052]=device/brcm/rpi5 [0053]=external/ffmpeg_codec2 [0054]=external/drm_hwcomposer [0055]=external/ffmpeg [0056]=external/ffmpeg_codec2 [0057]=packages/apps/TvSettings [0058]=external/ffmpeg [0059]=external/ffmpeg_codec2 [0060]=packages/apps/TvSettings )
 shopt -s nullglob
 for p in <project>/mods/android-hy450/patches/*.patch; do
   n=$(basename $p | cut -c1-4); r=${REPO[$n]}

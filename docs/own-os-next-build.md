@@ -292,3 +292,58 @@ CPU idle, poweroff/reboot/efex, HDMI, 0920/0921) -> install with the user's OK.
 | P24 | **Trimmed zygote preload list** (device/magcubic/hy450/preload/preloaded-classes, copy rule in aosp_hy450_tv.mk): AOSP list minus 1487 telephony/SMS/phone-number/instant-app/RTP/CamcorderProfile classes. Check at build: our copy wins over base_system.mk's (get_build_var PRODUCT_COPY_FILES); after flashing: Zygote64Timing PreloadClasses < 2.5 s | in source |
 | P25 | Smoothness audit (re/smooth/REPORT.md) items to measure and then ship (IR timeout: already 16.4 ms, hardware-clamped - void; KPTI: not affected - void): Power HAL 1512 MHz during interaction + background uclamp.max 50, no regulator wait on voltage decreases (kernel), HWUI app_memory_policy=default, SF work durations, swappiness 100 / page-cluster 0, dex2oat cpu-sets, skiavk experiment, KPTI check, buffer count, VA_BITS 39 / DMABUF_SYSFS_STATS off. **Animation scales stay at 1.0 (user 2026-12-12: keep normal)** | to measure |
 | P26 | **Done 2026-12-12: camera baseline 263 ms (mean) -> projector-only HDMI latency ours ~15-20 ms, stock ~150-160 ms**; repo README still to update. **Camera-chain calibration for the HDMI latency numbers** (user 2026-12-12): the published 276-281 / 408-423 ms include the ZV-1 webcam + PC; measure the baseline on the PC monitor and publish projector-only latency (hdmi-latency.md 'To do'); repo README update via the curation script | to do (needs the user's camera) |
+
+## Build 3 = the next build, built 2026-12-12 night - INSTALLED 2026-12-12 13:09 (one-shot update boot)
+
+**Installed and checked 2026-12-12 13:09-13:23** (229 stage/verify/arm/result build3d): update-result DONE, system
+3072 MiB written + read back in 3 min 39 s, vendor 384 MiB in 31 s, boot files moved (old ones kept as .prev);
+fingerprint eng.user.20261212, kernel 6.18.38, boot files bceed491 / 23823b86 / a93187b8, GP4 clear afterwards.
+- P1/P2/P4 OK (cpusets 0-1 / 0-2, shares 256, launcher networking deny). P10 OK (VE clock 600 MHz, 432 cap for AV1).
+  P22 afbd up. P21 rc present, keystoneMirrorH=false in front mode. P18 OK (no feedbackconsent / cts shim /
+  fingerprint.virtual). 0060: TvSettings holds SHUTDOWN (granted).
+- **P12 / P16 / P24 measured:** boot 2 (records the prefetch pack, 449 KB): enable_screen 26.6 s; **boot 3 (replay
+  7.2 s in the background): enable_screen 22.0 s** (build 2e: 33.9 s; stock 21.6 s). PreloadClasses 1.67-1.69 s.
+- **P8 cause found: hy450_defaults.sh never ran on any build.** (1) the file had CRLF line endings in the build
+  tree, so sh failed on line 1 (init: exit status 1 after 0.08 s, no log); (2) as uid system `settings put` throws
+  a NullPointerException (no calling package for uid 1000), so the standby/screensaver/focus-service defaults would
+  have failed too. Fixed in source: LF (hy450_defaults.sh, init.hy450.rc), init runs it as `shell shell`, and 161
+  now strips CRs from every .sh/.rc it syncs. Applied once on the device by hand (CR-stripped copy run as shell):
+  setupwraith disabled, screen_off_timeout 300000, screensaver off, HY450Focus accessibility service on,
+  persist.vendor.hy450.defaults=1. Until the next build the vendor copy is still CRLF (it does nothing; the
+  values are set).
+
+Build notes (written the night before):
+**Install payload: `images/update-build3d/`** (one-shot update boot, no FEL: own-os-emmc-install.md "Updating the
+installed system without FEL"; `re/newos/229_stage_update.sh check|stage|arm|result build3d`, arm = the partition
+write, user's OK first). Fallback payload `images/update-build3/` = the same kernel without round 2 (no 0022/0060/P18,
+P24 + projection rc missing, unchanged fingerprint).
+- Kernel tree c5d8f898 (series through 0941: 0922 VE 600, 0923 tiled, 0924 MPEG-4, 0925 AFBC recon, 0930
+  projection sysfs, 0940/0941 AFBC capture + display), Image bceed491, release 6.18.38; modules + kbase rebuilt
+  (176: 0 errors). Ramdisk (191) with hy450seed + hy450update; DTB 23823b86; androidtv bootlogo a93187b8.
+- Android: 0055-0060 + 0022 applied; fingerprint now `.../eng.user.20261212` (BUILD_NUMBER per build day, set by
+  234: the default `eng.user` never changed, so a kept /data could reuse a stale package cache).
+- build3d payload: system raw 3 GiB, vendor raw 384 MiB (UPDATE.SUMS, SHA256SUMS in the folder; checked).
+- Content check `re/newos/233_check_build3.sh` (LABEL=build3d): all OK - P1/P2, P5, P11, P15, P16, P17, P20/P22
+  (codec2 AFBC + MPEG-4, cedrus SXA8), P10, P21 (rc + Settings entry), P24 (our preloaded-classes byte-identical),
+  P18, 0060, 0022, updater in the ramdisk. Checker 195: only the known false alarms (0044/0045 reverse check,
+  Katniss/GoogleTTS "missing" = left out on purpose in P6).
+- Integration bugs found and fixed tonight (each cost a rebuild round):
+  - P24: our preloaded-classes lost to base_system.mk's copy. PRODUCT_COPY_FILES order follows where
+    inherit-product is called; the rule now sits ABOVE the inherit line in aosp_hy450_tv_mali.mk (get_build_var
+    shows ours first).
+  - P21: the projection init rc copy rule was missing from device.mk (now added).
+  - P18: neither a soong phony's `overrides` nor a Make phony's LOCAL_OVERRIDES_PACKAGES removes anything; an ETC
+    prebuilt with LOCAL_OVERRIDES_MODULES does (device/magcubic/hy450/Android.mk, /vendor/etc/
+    hy450_removed_packages.txt). Files of modules no longer installed stay in out/ staging and go into the image:
+    234 deletes them before the build.
+  - 0022: -Wsign-conversion error in Output.cpp (int index into std::array) -> size_t.
+- New in build 3 beyond the P-list: **0060** TvSettings Device Preferences -> "Power off" (framework ShutdownActivity
+  with its confirm dialog; SHUTDOWN permission; standby through the power gate like `reboot -p`); **0022** +
+  HY450Keystone applyMirror: SurfaceFlinger left-right mirror for rear / ceiling-front (transaction 1052, off unless
+  persist.sys.hy450.projection = rear|ceiling; GPU composition only in those modes) - the fallback until a hardware
+  UI H-mirror bit is found (projection.md; test module tools/projection/hmirtest/hmirtest.ko 13f64db0, built
+  against c5d8f898).
+- **Device checks after the update** (P4, P8, P10, P12, P16, P22, P24 above), plus: `update-result.txt` = DONE,
+  `uname -r` and fingerprint new, Settings shows Projection + Power off, `pm list packages | grep feedbackconsent`
+  empty, `dumpsys SurfaceFlinger | grep keystoneMirrorH` = false in front mode; second boot: /metadata/prefetch pack
+  present and boot_progress_enable_screen lower.

@@ -51,6 +51,8 @@ public final class Keystone {
 
     private static final int TRANSACT_SET = 1050;
     private static final int TRANSACT_GET = 1051;
+    /** Projection mode: mirror the composed frame left-right (patches-pending SF mirror patch). */
+    private static final int TRANSACT_MIRROR = 1052;
     private static IBinder sFlinger;
 
     private Keystone() {}
@@ -147,6 +149,33 @@ public final class Keystone {
         } catch (RemoteException | SecurityException e) {
             sFlinger = null;
             return null;
+        }
+    }
+
+    /**
+     * Tells SurfaceFlinger whether to mirror the frame left-right (projection modes rear and
+     * ceiling-front: the UI channel has no hardware H mirror). SurfaceFlinger also reads
+     * persist.sys.hy450.projection at boot. False if SurfaceFlinger lacks the transaction.
+     */
+    public static boolean applyMirror(boolean on) {
+        try {
+            if (sFlinger == null) sFlinger = ServiceManager.getService("SurfaceFlinger");
+            if (sFlinger == null) return false;
+            Parcel data = Parcel.obtain();
+            Parcel reply = Parcel.obtain();
+            try {
+                data.writeInterfaceToken("android.ui.ISurfaceComposer");
+                data.writeInt(on ? 1 : 0);
+                if (!sFlinger.transact(TRANSACT_MIRROR, data, reply, 0)) return false;
+                return reply.dataAvail() >= 4 && reply.readInt() == (on ? 1 : 0);
+            } finally {
+                data.recycle();
+                reply.recycle();
+            }
+        } catch (RemoteException | SecurityException e) {
+            Log.w(TAG, "transaction 1052 failed", e);
+            sFlinger = null;
+            return false;
         }
     }
 

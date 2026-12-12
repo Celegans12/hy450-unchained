@@ -38,8 +38,9 @@ Rough order. Dates are when things happened, not promises.
 ## Next
 - [x] First boot over USB FEL into RAM (eMMC untouched); 2 GB DRAM, panel, HDMI-in, Wi-Fi, IR proven
 - [x] Restore stock CPU/GPU clocks on mainline (1512 / 696 MHz)
-- [ ] Next build with all of the 2026-12-11 tuning built in (in the sources)
-- [ ] Power-off entry in Settings; Play Store search sign-in error after its latest update
+- [x] Build 3 with all of the 2026-12-11 tuning built in, installed without the USB cable (one-shot update boot); boot 22 s, every decoder faster than stock (2026-12-12)
+- [x] Power-off entry in Settings (build 3)
+- [ ] Play Store search sign-in error after its latest update
 - [ ] SELinux enforcing; our own release keys instead of AOSP test keys; deep standby with remote wake (crust on the ARISC); Bluetooth remote pairing
 - [ ] Debian first-boot kit; GPU benchmark stock vs Panfrost vs closed driver
 - [ ] Projector pieces for Android: keystone, picture settings, audio modes written (device tests pending); HDMI input, remote done

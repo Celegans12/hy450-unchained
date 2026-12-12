@@ -1,0 +1,25 @@
+#!/bin/bash
+# Content checks for build 3 (2026-12-12) on the AOSP out dir and the update payload ramdisk. Writes nothing.
+O=~/aosp17/out/target/product/hy450m; U=<project>/images/update-${LABEL:-build3}
+c() { if eval "$2" >/dev/null 2>&1; then echo "OK   $1"; else echo "FAIL $1"; fi; }
+c "P1/P2 cpusets + launcher deny in init.hy450.rc" "grep -rq 'set-package-networking-enabled' $O/vendor/etc/init/ $O/root/ $O/vendor_ramdisk 2>/dev/null || grep -rq set-package-networking-enabled $O/vendor/etc/init"
+c "P5 no cameraserver" "! ls $O/system/bin/cameraserver"
+c "P11 one-frame boot animation" "unzip -l $O/system/media/bootanimation.zip | grep -q desc.txt && [ \$(unzip -l $O/system/media/bootanimation.zip | grep -c png) -le 2 ]"
+c "P16 prefetch prop" "grep -rq 'ro.prefetch_boot.enabled=true' $O/vendor/build.prop $O/system/build.prop $O/product/etc/build.prop"
+c "P17 governor in init rc" "grep -q 'scaling_governor performance' $O/vendor/etc/init/hw/init.hy450.rc"
+c "P24 trimmed preloaded-classes" "cmp -s $O/system/etc/preloaded-classes <project>/mods/android-hy450/device/magcubic/hy450/preload/preloaded-classes"
+c "P21 projection rc" "ls $O/vendor/etc/init/init.hy450.projection.rc"
+c "P21 TvSettings projection entry" "unzip -p $O/system/system_ext/priv-app/TvSettingsTwoPanel/TvSettingsTwoPanel.apk res/xml/device.xml | tr -d '\\0' | grep -aq hy450_projection"
+c "0060 TvSettings power off entry" "unzip -p $O/system/system_ext/priv-app/TvSettingsTwoPanel/TvSettingsTwoPanel.apk res/xml/device.xml | tr -d '\\0' | grep -aq hy450_power_off"
+c "0022 SurfaceFlinger mirror" "grep -aq 'projection mirror' $O/system/bin/surfaceflinger"
+c "P18 no virtual fingerprint APEX" "! ls $O/system/product/apex/com.android.hardware.biometrics.fingerprint.virtual.apex $O/product/apex/com.android.hardware.biometrics.fingerprint.virtual.apex"
+c "P18 no CTS shim APEX" "! ls $O/system/system/apex/com.android.apex.cts.shim.apex $O/system/apex/com.android.apex.cts.shim.apex"
+c "P18 no TvFeedbackConsent" "[ -z \"\$(find $O/system -name 'TvFeedbackConsent*.apk')\" ]"
+c "P20/P22 ffmpeg_codec2 afbc + mpeg4" "grep -aq 'ffmpeg_codec2.afbc' \$(find $O/vendor -name '*ffmpeg*' -name '*.so' -o -name '*codec2*ffmpeg*' | head -50) 2>/dev/null || grep -raq 'ffmpeg_codec2.afbc' $O/vendor"
+c "P22 cedrus module with AFBC" "grep -aq SXA8 \$(find $O/vendor -name 'sunxi_cedrus.ko' -o -name 'sunxi-cedrus.ko' | head -1)"
+c "P10 VE cap in av1 module" "grep -raq -i 'VE clock' $O/vendor/lib/modules"
+c "P15 hy450seed in ramdisk" "zcat $U/ramdisk.img | cpio -t 2>/dev/null | grep -q hy450/hy450seed"
+c "updater in ramdisk" "zcat $U/ramdisk.img | cpio -t 2>/dev/null | grep -q hy450/hy450update"
+c "preinit calls updater" "zcat $U/ramdisk.img | cpio -i --to-stdout hy450/preinit 2>/dev/null | grep -q hy450update"
+echo "fingerprint: $(grep -h ro.system.build.fingerprint $O/system/build.prop)"
+echo "vermagic: $(modinfo -F vermagic $(find $O/vendor/lib/modules -name '*.ko' | head -1) 2>/dev/null)"

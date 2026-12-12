@@ -32,6 +32,8 @@ MR=$S/modules
 (cd $W/rd && zcat $P/ramdisk.img | cpio -id --quiet)
 install -m 0755 $B/ramtest/dl/x/usr/bin/busybox $W/rd/hy450/busybox
 install -m 0755 <project>/mods/mainline-hy450/usbhost/preinit $W/rd/hy450/preinit
+# one-shot updater (2026-12-12): runs only on the try-once update boot (hy450.update=1), see the script header
+install -m 0755 <project>/mods/mainline-hy450/usbhost/hy450update $W/rd/hy450/hy450update
 install -m 0755 $B/android-fel/tools/hy450log $W/rd/hy450/hy450log
 # the NDK build carries its debug info (9 MB): strip the copy (fastboot boot takes at most 32 MiB in all)
 $HOME/aosp17/prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-strip $W/rd/hy450/hy450log
@@ -40,7 +42,7 @@ $HOME/aosp17/prebuilts/clang/host/linux-x86/clang-r596125/bin/clang --target=aar
 	-ffreestanding -fno-stack-protector -fno-builtin -fuse-ld=lld -Wl,-e,_start -s \
 	-o $W/rd/hy450/hy450seed <project>/mods/mainline-hy450/usbhost/hy450seed.c
 chmod 0755 $W/rd/hy450/hy450seed
-sed -i 's/\r$//' $W/rd/hy450/preinit
+sed -i 's/\r$//' $W/rd/hy450/preinit $W/rd/hy450/hy450update
 for m in hy310-cpu-comm sun50i-h713-mips sun50i-h713-afbd; do cp $(find $MR -name "$m.ko" | head -1) $W/rd/hy450/; done
 (cd $W/rd && find . | LC_ALL=C sort | cpio -o -H newc --owner=0:0 --quiet | gzip -9n) > $W/ramdisk.img
 # 160 stages the USB-host DTB under the board name (USB0 in host mode: the stick, and USB devices after install)

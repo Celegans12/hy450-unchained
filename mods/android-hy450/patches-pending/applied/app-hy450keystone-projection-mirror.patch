@@ -1,0 +1,84 @@
+HY450Keystone (PENDING, goes with 0022-surfaceflinger-keystone-projection-mirror-h.patch): the Projection
+screen tells SurfaceFlinger to mirror the UI left-right for rear and ceiling-front (transaction 1052), right
+after it saves persist.sys.hy450.projection (SurfaceFlinger reads that property itself at boot). The 15 s
+confirm-or-revert path goes through Projection.set too, so a revert turns the mirror back. Without 0022 the
+transaction fails quietly (a warning in logcat) and nothing else changes.
+
+Apply from mods/android-hy450:  git apply patches-pending/app-hy450keystone-projection-mirror.patch
+(or patch -p1). Paths are relative to mods/android-hy450.
+
+diff --git a/device/magcubic/hy450/keystone/src/org/hy450/keystone/Keystone.java b/device/magcubic/hy450/keystone/src/org/hy450/keystone/Keystone.java
+--- a/device/magcubic/hy450/keystone/src/org/hy450/keystone/Keystone.java
++++ b/device/magcubic/hy450/keystone/src/org/hy450/keystone/Keystone.java
+@@ -51,6 +51,8 @@
+ 
+     private static final int TRANSACT_SET = 1050;
+     private static final int TRANSACT_GET = 1051;
++    /** Projection mode: mirror the composed frame left-right (patches-pending SF mirror patch). */
++    private static final int TRANSACT_MIRROR = 1052;
+     private static IBinder sFlinger;
+ 
+     private Keystone() {}
+@@ -150,6 +152,33 @@
+         }
+     }
+ 
++    /**
++     * Tells SurfaceFlinger whether to mirror the frame left-right (projection modes rear and
++     * ceiling-front: the UI channel has no hardware H mirror). SurfaceFlinger also reads
++     * persist.sys.hy450.projection at boot. False if SurfaceFlinger lacks the transaction.
++     */
++    public static boolean applyMirror(boolean on) {
++        try {
++            if (sFlinger == null) sFlinger = ServiceManager.getService("SurfaceFlinger");
++            if (sFlinger == null) return false;
++            Parcel data = Parcel.obtain();
++            Parcel reply = Parcel.obtain();
++            try {
++                data.writeInterfaceToken("android.ui.ISurfaceComposer");
++                data.writeInt(on ? 1 : 0);
++                if (!sFlinger.transact(TRANSACT_MIRROR, data, reply, 0)) return false;
++                return reply.dataAvail() >= 4 && reply.readInt() == (on ? 1 : 0);
++            } finally {
++                data.recycle();
++                reply.recycle();
++            }
++        } catch (RemoteException | SecurityException e) {
++            Log.w(TAG, "transaction 1052 failed", e);
++            sFlinger = null;
++            return false;
++        }
++    }
++
+     public static boolean isZero(float[] v) {
+         for (float f : v) if (f != 0f) return false;
+         return true;
+diff --git a/device/magcubic/hy450/keystone/src/org/hy450/keystone/Projection.java b/device/magcubic/hy450/keystone/src/org/hy450/keystone/Projection.java
+--- a/device/magcubic/hy450/keystone/src/org/hy450/keystone/Projection.java
++++ b/device/magcubic/hy450/keystone/src/org/hy450/keystone/Projection.java
+@@ -50,6 +50,15 @@
+     }
+ 
+     /**
++     * Whether SurfaceFlinger must mirror the UI left-right for this mode. The display firmware's H
++     * mirror reaches only the video plane and the UI channel has no H mirror bit (stage A,
++     * 2026-12-12), so rear and ceiling-front get it from the GPU (forces GPU composition).
++     */
++    static boolean uiMirrorH(int mode) {
++        return (BITS[mode] & MIRROR_H) != 0;
++    }
++
++    /**
+      * Switches to mode {@code to}: saves the property (init applies it) and moves the manual keystone
+      * corners with the picture, so a correction stays where it is on the wall (stock does the same,
+      * KeystoneUtils.setKeystoneNormalXY): the keystone warp is drawn before the mirror, so after a
+@@ -62,6 +71,9 @@
+         float[] m = remap(Keystone.loadManual(), bits(from) ^ bits(to));
+         Keystone.saveManual(m);
+         SystemProperties.set(PROP, IDS[to]);
++        if (!Keystone.applyMirror(uiMirrorH(to)) && uiMirrorH(to)) {
++            Log.w(Keystone.TAG, "SurfaceFlinger has no mirror transaction: UI not mirrored");
++        }
+         if (app != null && Keystone.autoEnabled() && app.auto().available()) {
+             app.auto().poke();
+         } else {

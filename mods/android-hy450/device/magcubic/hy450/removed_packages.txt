@@ -1,0 +1,4 @@
+Left out of this build on purpose (device/magcubic/hy450/Android.mk, wiki own-os-next-build.md P18):
+com.android.hardware.biometrics.fingerprint.virtual
+com.android.apex.cts.shim.v1_prebuilt
+TvFeedbackConsent

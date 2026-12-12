@@ -17,9 +17,9 @@ $B mount -t proc proc /proc
 $B mount -t sysfs sysfs /sys
 $B mount -t devtmpfs devtmpfs /dev 2>/dev/null
 say() { echo "hy450-preinit: $*" > /dev/kmsg; }
-MODE=usb
+MODE=usb; UPD=0
 for a in $($B cat /proc/cmdline); do
-	case "$a" in hy450.root=emmc) MODE=emmc ;; hy450.root=usb) MODE=usb ;; esac
+	case "$a" in hy450.root=emmc) MODE=emmc ;; hy450.root=usb) MODE=usb ;; hy450.update=1) UPD=1 ;; esac
 done
 say "start, kernel $($B uname -r), mode $MODE"
 for m in hy310-cpu-comm sun50i-h713-mips sun50i-h713-afbd; do
@@ -55,6 +55,13 @@ if [ $MODE = emmc ]; then
 		[ -n "$P" ] && break
 		$B usleep 250000; n=$((n+1))
 	done
+	# one-shot update (2026-12-12): only on the try-once update boot (test/boot.scr adds hy450.update=1).
+	# 2 = refused before any write -> back to the old build (GP4 is already cleared); 0 = done; 1 = a write failed
+	if [ -n "$P" ] && [ $UPD = 1 ]; then
+		/hy450/hy450update; rc=$?
+		say "update rc=$rc"
+		[ $rc = 2 ] && { $B sync; $B reboot -f; }
+	fi
 	if [ -n "$P" ]; then log_to $P; else say "no hy450_boot on mmcblk0 after 5 s (log in the kernel ring buffer only)"; fi
 else
 	$B sleep 2

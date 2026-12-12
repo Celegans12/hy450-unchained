@@ -60,50 +60,50 @@ Ours now boots its own bootloader, Linux 6.18 and Android TV 17 from its own fla
 | Whole flash writable by any app | yes (`0666`) | no |
 | SELinux | permissive | still permissive (enforcing is next); debug build, root over adb for us |
 | GPU driver | Mali r20p0 (2019, known exploited bugs) | Mali g15p0 userspace + Arm kbase g29p1 on 6.18 (or Panfrost) |
-| Video decoding | Allwinner OMX, hardware | V4L2 request on the same hardware, zero-copy to the display (compressed AFBC frames for HEVC), **faster than stock on every codec** (next build, tested live) |
+| Video decoding | Allwinner OMX, hardware | V4L2 request on the same hardware, zero-copy to the display (compressed AFBC frames for HEVC), **faster than stock on every codec** (build 3, installed) |
 | HDMI input latency (projector only) | ~150-160 ms | **~15-20 ms** (about one frame) |
 | Power key / remote | standby on mains-on, key or remote starts it | the same, in our own bootloader |
-| Idle CPU on the home screen | 12.7 % | **2.8 %** |
-| Boot to the home screen | **faster** (21.6 s) | 33.9 s (on the list) |
+| Idle CPU on the home screen | 12.7 % | **3-4 %** |
+| Boot to the home screen | 21.6 s | **22 s** (level since build 3: boot read prefetch, trimmed preload list) |
 
 ## Benchmarks
 
 Measured on the same unit, with the same tools on both systems: stock in December 2026 before we removed it, ours
-on 2026-12-11 installed on the eMMC. Raw numbers and method:
+on 2026-12-12 (build 3, installed on the eMMC). Raw numbers and method:
 [`docs/own-os-performance.md`](docs/own-os-performance.md).
 
 <p align="center">
-<img src="assets/bench-video-decode.svg" alt="Bar chart: hardware video decoding in frames per second, stock vs ours (next build, patches tested live). H.264 1080p same clip 126 vs 168.1; H.264 1080p30 114.5 vs 144.6; VP9 1080p60 173.8 vs 193; HEVC 1080p30 256 vs 272; HEVC 4K 66.9 vs 68.5; AV1 1080p30 124.2 vs 218.7; VP8 111.1 vs 143.9; MPEG-4 112.6 vs 150.9." width="760">
+<img src="assets/bench-video-decode.svg" alt="Bar chart: hardware video decoding in frames per second, stock vs ours (build 3, installed). H.264 1080p same clip 126 vs 165.1; H.264 1080p30 114.5 vs 145.9; VP9 1080p60 173.8 vs 201; HEVC 1080p30 256 vs 284.3; HEVC 4K 66.9 vs 70.2; AV1 1080p30 124.2 vs 207.4; VP8 111.1 vs 140.4; MPEG-4 112.6 vs 153.7." width="760">
 </p>
 
 <p align="center">
-<img src="assets/bench-app-start.svg" alt="Bar chart: time until an app is on screen in milliseconds, stock vs ours. YouTube cold 1405 vs 1057; Play Store cold 1192 vs 872; Play Store warm 239 vs 183; back to the home screen, ours 134." width="760">
+<img src="assets/bench-app-start.svg" alt="Bar chart: time until an app is on screen in milliseconds, stock vs ours. YouTube cold 1405 vs 991; Play Store cold 1192 vs 846; Play Store warm 239 vs 177; back to the home screen, ours 184." width="760">
 </p>
 
 | Test | Stock | Ours | Better |
 |---|---|---|---|
-| CPU, one core (sha256 of 256 MB) | 1.23-1.25 s | 0.92-0.98 s | ours, +25-33 % (64-bit) |
-| Idle CPU, home screen | 12.7 % | 2.8 % | ours |
-| Idle temperature | 74.5 °C | 77 °C | stock |
-| YouTube cold start | 1405 ms | 1037-1077 ms | ours |
-| Play Store cold / warm start | 1192 / 239 ms | 819-925 / 164-201 ms | ours |
-| Back to the home screen | - | 123-179 ms | |
+| CPU, one core (sha256 of 256 MB) | 1.23-1.25 s | 0.90-0.94 s | ours, +31-39 % (64-bit) |
+| Idle CPU, home screen | 12.7 % | 3.9-4.0 % (2 min after boot) | ours |
+| Idle temperature | 74.5 °C | 79-81 °C | stock |
+| YouTube cold start | 1405 ms | 983-999 ms | ours |
+| Play Store cold / warm start | 1192 / 239 ms | 812-879 / 176-186 ms | ours |
+| Back to the home screen | - | 156-235 ms | |
 | YouTube 1080p: decoder CPU | 12 % of a core | 9.3 % | ours |
 | HDMI input to picture (projector only, camera delay subtracted) | ~150-160 ms | ~15-20 ms | ours |
-| eMMC read | ~146 MB/s | 135-138 MB/s | about equal |
-| Boot (screen enabled) | 21.6 s | 33.9 s | stock |
-| Free memory after boot | 1357 MB | 981 MB | stock (we reserve 256 MB for the display, and run Google services) |
-| Decoding H.264 / HEVC / HEVC 4K / VP8 / VP9 / AV1 / MPEG-4 | 126 / 256 / 66.9 / 111 / 174 / 124 / 113 fps | 168 / 272 / 68.5 / 144 / 193 / 219 / 151 fps | ours (next build, patches tested live) |
+| eMMC read | ~146 MB/s | 119-141 MB/s | about equal |
+| Boot (screen enabled) | 21.6 s | 21.9-22.4 s | equal |
+| Free memory after boot | 1357 MB (2 min) | 862-866 MB (53 s), 930 MB later | stock (we reserve 256 MB for the display, and run Google services) |
+| Decoding H.264 / HEVC / HEVC 4K / VP8 / VP9 / AV1 / MPEG-4 | 126 / 256 / 66.9 / 111 / 174 / 124 / 113 fps | 165 / 284 / 70.2 / 140 / 201 / 207 / 154 fps | ours, every codec |
 
 **HDMI latency, how it is measured:** a PC flashes a window black/white on the projector's HDMI input and a camera
 watches the wall. The camera and the PC add their own delay, so we measured that chain alone too (same camera, same
 settings, filming the PC monitor: 263 ms) and subtracted it: stock 415-423 ms measured -> ~150-160 ms, ours 276-281 ms
 -> ~15-20 ms. The baseline still contains the PC monitor's own few milliseconds, so ours may be a little higher.
 
-**Video decoding:** the "ours" numbers come from kernel and codec patches measured live on the installed system
-(clock 600 MHz instead of 432 except while AV1 plays, tiled/AFBC reference frames, hardware MPEG-4 Part 2/H.263, AFBC
-frames straight to the display for HEVC); they go into the next build. HEVC 1080p is the median of the AFBC runs
-(261-280 fps), checked bit-exact and on the panel. MPEG-4 differs from the software decoder only by IDCT rounding
+**Video decoding:** measured on build 3 as installed (clock 600 MHz instead of 432 except while AV1 plays,
+tiled/AFBC reference frames, hardware MPEG-4 Part 2/H.263, AFBC frames straight to the display for HEVC). Each clip
+ran twice, each run started at 80 °C or cooler; the chart shows the mean (back to back at 88-95 °C they come out 5-10 %
+lower). HEVC output checked bit-exact and on the panel. MPEG-4 differs from the software decoder only by IDCT rounding
 (61-72 dB, as the MPEG-4 Part 2 standard allows).
 
 Where stock is still ahead, it's on our list. Where we're ahead, it's mostly 64-bit code, a modern kernel, and a lot
@@ -145,10 +145,11 @@ less running in the background.
 | Vendor kernel drivers reverse-engineered back to source | ✅ done (publishing after review) |
 | Mainline Linux 6.18 + U-Boot + device tree for the HY450 | ✅ done |
 | Android 17 with the closed Mali driver | ✅ **installed on the internal eMMC**, stock removed after a verified full backup |
-| Video at or above stock | ✅ mostly: zero-copy output, AV1/VP9 faster than stock, HEVC a bit behind |
+| Video at or above stock | ✅ every codec faster than stock (build 3, 2026-12-12) |
 | Projector features | ✅ HDMI input and focus keys; 🔨 keystone and picture modes in the build, only partly tested |
 | Daily-use tuning (quiet boot, power key, debloat, UI speed) | ✅ done 2026-12-11 ([`docs/performance.md`](docs/performance.md)) |
-| Boot time, SELinux enforcing, deep standby | 🔨 next |
+| Boot time | ✅ level with stock: 22 s (build 3) |
+| SELinux enforcing, deep standby | 🔨 next |
 
 As far as we know this is the first H713 projector running Android 17, and the first one running it from its own
 flash with its own bootloader.

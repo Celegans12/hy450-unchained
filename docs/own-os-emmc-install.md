@@ -399,3 +399,35 @@ Start long device jobs as `(cmd > log 2>&1 < /dev/null &)` (no nohup; ramtest_sh
 **Quiet boot + power gate verified (2026-12-11 ~15:05, user):** standby LED red at mains-on, power key -> blue + quiet
 boot, restart boots through, `reboot -p` -> standby, the remote's power key wakes it from the gate. Open: no power-off
 entry in our TvSettings menu (only Restart); power off is `adb shell reboot -p` for now.
+
+## Updating the installed system without FEL: one-shot update boot (2026-12-12 night)
+For every build after the install, so no cable swap or RAM test is needed. Offline-built and model-tested; **not yet
+run on the device** (the first run needs the user's OK: it writes hy450_system and hy450_vendor).
+- **Updater** `mods/mainline-hy450/usbhost/hy450update` (busybox sh, in the new ramdisk via 191; preinit runs it only
+  when the cmdline has `hy450.update=1`, eMMC mode, before Android's first stage, so system/vendor are not mounted).
+  Order: (1) verify everything (UPDATE.SUMS copied into the ramdisk; .gz images on userdata, boot files on
+  hy450_boot:/update, sizes vs partitions) - any mismatch: nothing written, exit 2, preinit `reboot -f` -> the old
+  build (GP4 is already cleared); (2) per partition `gunzip | dd conv=fsync`, page cache dropped, read back against
+  the raw sha, one retry, skipped if already equal; (3) boot files: current -> `<file>.prev`, update/<file> ->
+  `<file>` (renames, no extra space), read back. Result: hy450_boot:/hy450-log/update-result.txt (DONE / REFUSED /
+  FAILED) + update.log. exit 0 -> Android of the new build boots on.
+- **Update boot**: the try-once hook (boot.scr 4aecf7f7, RTC GP4 "TEST") sources test/boot.scr = the payload's
+  update.scr: the installed quiet bootargs + `hy450.update=1`, loading update/Image, update/hy450.dtb,
+  update/ramdisk.img. /data is not encrypted (fstab has no fileencryption), so the updater reads
+  /data/local/tmp/hy450-update directly (ext4, read-only mount).
+- **Tools**: `re/newos/231_update_payload.sh` (LABEL=..., WSL as root: payload into images/update-<label>/ from the
+  USB image + chain-work; checks the ramdisk carries the current hy450update and the installed bootargs match the
+  new cmdline) -> `re/newos/229_stage_update.sh check|stage|arm|result <label>` (Git Bash + adb; `stage` copies
+  files only and sha-checks them on the device; `arm` = THE WRITE: arms GP4 and reboots; `result` shows the log
+  and removes the staged .gz).
+- **Model test** `re/newos/230_update_model_test.sh` (loop-device model of the route-B layout, the projector's
+  busybox under qemu): no SUMS / bad .gz sha / image larger than its partition -> refused, partitions and boot
+  files untouched, nothing left mounted; full update -> both partitions = new images, boot files moved, .prev
+  kept, DONE; rerun -> refused (update/ empty), nothing written. FAILS=0 (2026-12-12 04:25). Bug found and fixed
+  on the way: reading UPDATE.SUMS from userdata in the loop kept it busy at unmount.
+- Expected time on the device: ~3 GiB system + 384 MiB vendor (gunzip + write + read back + pre-check), a few
+  minutes with the logo on the panel. U-Boot starts no watchdog (CONFIG_WATCHDOG_AUTOSTART off), so a long preinit
+  is safe.
+- **Rollback**: boot files only: `cd /mnt/vendor/hy450log; mv Image.prev Image` (and hy450.dtb, ramdisk.img,
+  bootlogo.bmp). system/vendor of the previous build are not kept on the device: a failed partition write means
+  FEL + 222 data with the previous payload (images/emmc-b-payload has 2e's).
