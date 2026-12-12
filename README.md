@@ -52,15 +52,15 @@ Ours now boots its own bootloader, Linux 6.18 and Android TV 17 from its own fla
 
 | | Stock firmware (July 2025) | Ours (December 2026) |
 |---|---|---|
-| Android | 11, security patch **2022-02-05** | **17** (AOSP, Android TV), patch level **2026-06-05** |
-| Kernel | 5.4.99 vendor fork, 32-bit userspace, source never published | **6.18.38 LTS** mainline + H713 patches, **64-bit** |
-| Bootloader | Allwinner boot0 + 32-bit U-Boot 2018.05; system and OTA signed with public test keys | Our **U-Boot 2026.07** + TF-A 2.15, built from source (the Android build itself is still test-key signed, see roadmap) |
+| Android | 11 (2020), security patch **2022-02-05** | **17** (2026, AOSP, Android TV), patch level **2026-06-05** |
+| Kernel | 5.4.99 (2021; the 5.4 series is from 2019) vendor fork, 32-bit userspace, source never published | **6.18.38 LTS** (2026) mainline + H713 patches, **64-bit** |
+| Bootloader | Allwinner boot0 + 32-bit U-Boot 2018.05 (May 2018); system and OTA signed with public test keys | Our **U-Boot 2026.07** (July 2026) + TF-A 2.15 (2026), built from source (the Android build itself is still test-key signed, see roadmap) |
 | Root backdoors | three (`wifi` setuid su, `qw`, `systemmixservice`) | none |
 | Adware, silent app store, telemetry | yes | none |
 | Whole flash writable by any app | yes (`0666`) | no |
 | SELinux | permissive | still permissive (enforcing is next); debug build, root over adb for us |
-| GPU driver | Mali r20p0 (2019, known exploited bugs) | Mali g15p0 userspace + Arm kbase g29p1 on 6.18 (or Panfrost) |
-| Video decoding | Allwinner OMX, hardware | V4L2 request on the same hardware, zero-copy to the display (compressed AFBC frames for HEVC), **faster than stock on every codec** (build 3, installed) |
+| GPU driver | Mali r20p0 (2019, known exploited bugs) | Mali g15p0 userspace (Rockchip Android 14 SDK, 2023-24) + Arm kbase g29p1 (2026) on 6.18, or Panfrost in Mesa 26.3 (2026) |
+| Video decoding | Allwinner OMX, hardware | V4L2 request on the same hardware through FFmpeg 9.0 (2026), zero-copy to the display (compressed AFBC frames for HEVC), **faster than stock on every codec** (build 3, installed) |
 | HDMI input latency (projector only) | ~150-160 ms | **~15-20 ms** (about one frame) |
 | Power key / remote | standby on mains-on, key or remote starts it | the same, in our own bootloader |
 | Idle CPU on the home screen | 12.7 % | **3-4 %** |
